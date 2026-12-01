@@ -1,193 +1,142 @@
-# SlololoW — AI Internet Speed Test
+# SlololoW — AI Internet Speed Test v2
 
-Web-based speed test where **Gemini AI adaptively controls the measurement process** — not just writes analysis, but actually decides how many probe rounds to run, detects ISP throttling patterns, and terminates once it's statistically confident.
+Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** menggunakan Cloudflare Pages/Functions + Gemini 2.5 Flash + Supabase PostgreSQL.
 
----
+## Fitur utama
 
-## How it works
-
-```
-Browser                      Backend (Node.js)              Gemini Flash
-  │                               │                              │
-  │── download probe (500 KB) ───►│                              │
-  │◄─────── timing result ────────│                              │
-  │── POST /api/ai-decision ─────►│── should I run more? ───────►│
-  │◄─── continue? confidence? ────│◄─────── yes/no + speed ──────│
-  │── download probe (2 MB) ─────►│                              │
-  │◄─────── timing result ────────│                              │
-  │── POST /api/ai-decision ─────►│── confident? ───────────────►│
-  │◄─── stop, 94% confidence ─────│◄──── 94%, stop ──────────────│
-  │                               │                              │
-  │── POST /api/ai-analyze ──────►│── write analysis ───────────►│
-  │◄──── score + prose + cases ───│◄─────── JSON report ──────────│
-  │                               │── save to Supabase ──────────►│
-```
-
-### What makes it different from regular speed tests
-
-| Feature | Regular test | SlololoW |
-|---|---|---|
-| Measurement rounds | Fixed (e.g. always 3) | AI decides based on variance |
-| Termination | Time-based | Confidence-based (stops at 85%+) |
-| ISP throttling detection | ❌ | ✅ AI spots speed drop patterns |
-| Analysis | Generic tiers | Personalized by ISP + connection type |
-| Data | Siloed | Open — stored in Supabase, queryable |
+| Fitur | Keterangan |
+|---|---|
+| **Idle + Loaded Latency** | 10 baseline ping → concurrent ping saat download/upload → deteksi bufferbloat |
+| **Bufferbloat Grade A–F** | Grading ilmiah berdasarkan delta idle vs loaded ping |
+| **Gemini 2.5 Flash AI** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia |
+| **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → 0 token Gemini terpakai |
+| **CIA Triad Security** | Turnstile + HMAC nonce + hashed IP + CSP headers + rate limit |
+| **Cloudflare `request.cf`** | ISP/kota/ASN dari edge Cloudflare — tanpa GeoIP API pihak ketiga |
+| **PWA** | Bisa di-install di Android/iOS home screen |
+| **Auto-rollup DB** | pg_cron pruning otomatis agar Supabase free tier tidak penuh |
 
 ---
 
-## Quick start
+## Arsitektur
 
-### 1. Clone and install
+```
+Browser (PWA)
+  ├── /api/ping          → CF Workers: idle ping + HMAC nonce
+  ├── /api/download      → CF Workers: streaming blob (max 5 MB / 4s)
+  ├── /api/upload        → CF Workers: upload sinkhole (max 2 MB)
+  ├── /api/analyze       → CF Workers: Turnstile → HMAC verify → rate limit
+  │                                   → quantized cache → Gemini 2.5 Flash
+  │                                   → Supabase insert (non-blocking)
+  └── /api/stats         → CF Workers: edge-cached (5 min) ISP leaderboard
+```
+
+---
+
+## Setup
+
+### 1. Fork & push ke GitHub
 
 ```bash
 git clone https://github.com/aprianto199304012025041002-wq/slololow
 cd slololow
-npm install
+git push origin main
 ```
 
-### 2. Get API keys
+### 2. Siapkan Supabase
 
-**Gemini (free):**
-1. Go to [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)
-2. Click "Create API key"
-3. Copy the key
+1. Buat project baru di [supabase.com](https://supabase.com)
+2. Masuk ke **SQL Editor** → paste dan jalankan `supabase_schema.sql`
+3. Aktifkan **pg_cron** di Dashboard → Extensions (untuk auto-rollup)
+4. Uncomment baris pg_cron di `supabase_schema.sql` lalu jalankan lagi
+5. Catat:
+   - Project URL: `https://xxxx.supabase.co`
+   - **Service Role Key** (bukan anon key — untuk write dari server)
+   - **Anon Key** (untuk read stats dari edge)
 
-**Supabase (free):**
-1. Go to [supabase.com](https://supabase.com) and create a project
-2. Run `schema.sql` in your project's SQL Editor
-3. Go to Settings → API and copy the Project URL and anon key
+### 3. Siapkan Gemini API
 
-### 3. Configure
+1. Buka [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)
+2. Klik **Create API key**
+3. Catat key-nya
+
+### 4. Siapkan Cloudflare Turnstile
+
+1. Login ke [dash.cloudflare.com](https://dash.cloudflare.com) → **Turnstile**
+2. Klik **Add site** → pilih **Invisible** → masukkan domain kamu
+3. Catat **Site Key** dan **Secret Key**
+4. Ganti `data-sitekey` di `public/index.html` dengan Site Key kamu
+
+### 5. Deploy ke Cloudflare Pages
+
+1. Login ke [dash.cloudflare.com](https://dash.cloudflare.com) → **Pages**
+2. Klik **Create application** → **Connect to Git** → pilih repo `slololow`
+3. Build settings:
+   - Build command: *(kosongkan)*
+   - Build output directory: `public`
+4. Setelah deploy, masuk ke **Settings → Environment variables** dan tambahkan:
+
+| Variable | Nilai |
+|---|---|
+| `GEMINI_API_KEY` | Key dari Google AI Studio |
+| `SUPABASE_URL` | `https://xxxx.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role key dari Supabase |
+| `SUPABASE_ANON_KEY` | Anon key dari Supabase |
+| `TURNSTILE_SECRET_KEY` | Secret key dari Cloudflare Turnstile |
+| `HMAC_SECRET_KEY` | String acak (min 32 karakter) untuk signing nonce |
+
+5. Redeploy → selesai!
+
+---
+
+## Penggunaan lokal (development)
+
+Install [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/):
 
 ```bash
-cp .env.example .env
-# Edit .env and fill in your keys
+npm install -g wrangler
+wrangler pages dev public --compatibility-date=2024-01-01
 ```
 
-### 4. Run
-
-```bash
-npm start
-# Server on http://localhost:3000
+Buat file `.dev.vars` (tidak di-commit):
+```
+GEMINI_API_KEY=...
+SUPABASE_URL=...
+SUPABASE_SERVICE_ROLE_KEY=...
+SUPABASE_ANON_KEY=...
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA  # test key
+HMAC_SECRET_KEY=random_string_min_32_chars_here_12345
 ```
 
 ---
 
-## Project structure
+## Struktur file
 
 ```
 slololow/
-├── index.html      Frontend — gauge UI, adaptive probe logic, Gemini stream
-├── server.js       Backend — Gemini API relay, Supabase storage, probe endpoints
-├── schema.sql      Supabase table + RLS policies + aggregate views
-├── package.json    Dependencies
-├── .env.example    Environment variable template
-└── README.md       This file
+├── public/
+│   ├── index.html          # UI: gauge, bufferbloat badge, AI diagnosis card, leaderboard
+│   ├── app.js              # Measurement engine: idle/loaded ping, multi-stream DL/UL
+│   ├── manifest.json       # PWA manifest
+│   └── sw.js               # Service Worker (network-first, never cache /api/*)
+├── functions/
+│   └── api/
+│       ├── ping.js         # RTT endpoint + Cloudflare metadata + HMAC nonce issuer
+│       ├── download.js     # Streaming payload (max 5 MB / 4s)
+│       ├── upload.js       # Upload sinkhole (max 2 MB)
+│       ├── analyze.js      # AI brain: Turnstile + HMAC + cache + Gemini + Supabase
+│       └── stats.js        # ISP leaderboard (edge-cached 5 min)
+├── supabase_schema.sql     # Tabel, RLS, view, pg_cron rollup
+├── .gitignore
+└── README.md
 ```
 
 ---
 
-## Deployment (free options)
+## Security
 
-### Railway
-```bash
-# Install Railway CLI
-npm install -g @railway/cli
-railway login
-railway init
-railway up
-# Set env vars in Railway dashboard
-```
-
-### Render
-1. Connect your GitHub repo on [render.com](https://render.com)
-2. Create a new Web Service, select Node
-3. Build command: `npm install`
-4. Start command: `npm start`
-5. Add environment variables in the dashboard
-
-### Vercel (serverless)
-Rename `server.js` → `api/index.js` and add:
-```js
-module.exports = app; // at the end, instead of app.listen
-```
-
----
-
-## Database schema highlights
-
-```sql
-speed_tests (
-  download_mbps, upload_mbps, ping_ms, jitter_ms, packet_loss_pct,
-  dns_ms, ttfb_ms,
-  dl_confidence, ul_confidence,   -- Gemini measurement confidence
-  isp_name, isp_city, isp_country,
-  connection_type, effective_type
-)
-```
-
-Views included: `isp_stats_24h`, `hourly_trend` — ready for a public dashboard.
-
----
-
-## API reference
-
-| Endpoint | Method | Purpose |
-|---|---|---|
-| `/api/probe?bytes=N` | GET | Download probe blob |
-| `/api/probe-upload` | POST | Upload measurement |
-| `/api/ping` | GET | Latency probe |
-| `/api/ai-decision` | POST | Gemini adaptive probe decision |
-| `/api/ai-analyze` | POST | Gemini final analysis + Supabase save |
-| `/api/stats` | GET | Community aggregate stats (24h) |
-
-### POST /api/ai-decision
-```json
-{
-  "phase": "download",
-  "probes": [{ "bytes": 500000, "durationMs": 312 }],
-  "context": { "deviceInfo": {}, "ispInfo": {} }
-}
-```
-Returns:
-```json
-{
-  "continue": true,
-  "confidence": 61,
-  "speed": 12.82,
-  "thinking": "High variance (CV 28%) after 1 probe — running another."
-}
-```
-
-### POST /api/ai-analyze
-```json
-{
-  "download": 85.3, "upload": 22.1, "ping": 18, "jitter": 3.2,
-  "packetLoss": 0, "dns": 12, "ttfb": 45,
-  "dlConfidence": 92, "ulConfidence": 87,
-  "isp": { "isp": "Telkom Indonesia", "city": "Jakarta", "country": "Indonesia" },
-  "device": { "connectionType": "wifi", "effectiveType": "4g" }
-}
-```
-Returns:
-```json
-{
-  "score": 78,
-  "prose": "Your <strong>85.3 Mbps</strong> download via Telkom Indonesia ...",
-  "cases": [
-    { "label": "4K streaming", "great": true, "ok": true },
-    ...
-  ]
-}
-```
-
----
-
-## Open source intent
-
-All test results are stored in a shared Supabase database. The goal is a crowdsourced, open dataset of real-world ISP performance — no paywalls, no corporate obfuscation. The database schema uses RLS so individual IP addresses are never publicly exposed.
-
-If you deploy your own instance, consider pointing it at a shared community Supabase project (or fork and run your own).
+- **Confidentiality**: Semua API key hanya di environment variables Cloudflare, tidak pernah di `public/`. IP di-hash dengan salt harian → tidak bisa dilacak antar hari.
+- **Integrity**: Cloudflare Turnstile (invisible CAPTCHA) + HMAC nonce (anti-replay, 3–60 detik window) + physics sanity check + PostgreSQL CHECK constraints.
+- **Availability**: Rate limit 3 req/60s per IP hash. Download cap 5 MB/4s, upload cap 2 MB/4s. Gemini circuit breaker (timeout 4.5s → fallback deterministik).
 
 ---
 

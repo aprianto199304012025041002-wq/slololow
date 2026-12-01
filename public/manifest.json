@@ -1,0 +1,29 @@
+{
+  "name": "SlololoW AI Speed Test",
+  "short_name": "SlololoW",
+  "description": "Tes kecepatan internet berbasis AI — diagnosa jaringan profesional dengan Gemini",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0a0f1e",
+  "theme_color": "#4f46e5",
+  "lang": "id",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "categories": ["utilities", "productivity"],
+  "prefer_related_applications": false
+}

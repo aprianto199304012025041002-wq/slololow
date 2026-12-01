@@ -1,0 +1,20 @@
+# Environment & secrets
+.env
+.dev.vars
+*.env.local
+
+# Cloudflare
+.wrangler/
+wrangler.toml
+
+# Node (not needed for CF Pages)
+node_modules/
+package-lock.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

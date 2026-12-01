@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0f1e">
+  <meta name="description" content="Tes kecepatan internet berbasis AI — diagnosa jaringan profesional, deteksi bufferbloat, gratis selamanya.">
+  <title>SlololoW — AI Speed Test</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            surface: '#0a0f1e',
+            card:    '#111827',
+            border:  '#1f2937',
+            muted:   '#374151',
+          },
+          fontFamily: {
+            mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Cloudflare Turnstile -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #0a0f1e; font-family: 'Inter', sans-serif; }
+
+    /* ── Gauge ─────────────────────────────────────── */
+    .gauge-track { stroke: #1f2937; }
+    .gauge-fill  { stroke-dasharray: 556 741; stroke-dashoffset: 556; transition: stroke-dashoffset 0.05s linear; }
+
+    /* ── Bufferbloat badge ─────────────────────────── */
+    .bloat-A { background: rgba(52,211,153,.15); color: #34d399; }
+    .bloat-B { background: rgba(96,165,250,.15); color: #60a5fa; }
+    .bloat-C { background: rgba(251,191,36,.15); color: #fbbf24; }
+    .bloat-D { background: rgba(251,146,60,.15); color: #fb923c; }
+    .bloat-F { background: rgba(248,113,113,.15); color: #f87171; }
+
+    /* ── Thinking stream ───────────────────────────── */
+    @keyframes cursor { 0%,100%{opacity:1} 50%{opacity:0} }
+    .cursor { animation: cursor .7s step-end infinite; }
+
+    /* ── Gauge glow ────────────────────────────────── */
+    .gauge-glow { filter: drop-shadow(0 0 10px rgba(99,102,241,.5)); }
+
+    /* ── Progress bar ──────────────────────────────── */
+    .prog-fill { width: 0; transition: width .3s ease; }
+
+    /* ── Score bar ─────────────────────────────────── */
+    .score-fill { width: 0%; transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+
+    /* ── Fade in ───────────────────────────────────── */
+    @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+    .fade-up { animation: fadeUp .5s ease forwards; }
+
+    /* ── Spinner ───────────────────────────────────── */
+    @keyframes spin { to{transform:rotate(360deg)} }
+    .spin { animation: spin 1s linear infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gauge-fill, .prog-fill, .score-fill { transition: none; }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-gray-100">
+
+  <!-- Header -->
+  <header class="border-b border-border/50 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <span class="font-semibold text-sm tracking-tight">SlololoW</span>
+        <span class="text-xs text-gray-500 ml-1">AI Speed Test</span>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-gray-500">
+        <span class="w-1.5 h-1.5 rounded-full bg-green-400 inline-block"></span>
+        <span id="edgeColo">Edge: —</span>
+        <span class="ml-2 hidden sm:inline">Gemini 2.5 Flash</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-8 space-y-6">
+
+    <!-- Gauge card -->
+    <div class="bg-card rounded-2xl border border-border p-6 flex flex-col items-center gap-4">
+
+      <!-- Gauge SVG -->
+      <div class="relative w-64 h-64">
+        <svg viewBox="0 0 290 290" class="w-full h-full overflow-visible">
+          <defs>
+            <linearGradient id="gDl" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#4f46e5"/>
+              <stop offset="100%" stop-color="#7c3aed"/>
+            </linearGradient>
+            <linearGradient id="gUl" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#7c3aed"/>
+              <stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+            <linearGradient id="gPing" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#0d9488"/>
+              <stop offset="100%" stop-color="#2dd4bf"/>
+            </linearGradient>
+          </defs>
+          <!-- Track -->
+          <path d="M 61.5 228.5 A 118 118 0 1 1 228.5 228.5"
+            class="gauge-track" fill="none" stroke-width="14" stroke-linecap="round"/>
+          <!-- Fill -->
+          <path id="gFill" d="M 61.5 228.5 A 118 118 0 1 1 228.5 228.5"
+            class="gauge-fill gauge-glow" fill="none" stroke="url(#gDl)"
+            stroke-width="14" stroke-linecap="round"/>
+        </svg>
+
+        <!-- Center readout -->
+        <div class="absolute inset-0 flex flex-col items-center justify-center pb-6">
+          <div id="gNum" class="font-mono text-5xl font-semibold tracking-tighter text-white">0</div>
+          <div id="gUnit" class="text-xs text-gray-400 mt-1">Mbps</div>
+          <div id="gPhase" class="text-xs text-gray-600 mt-0.5">ready</div>
+          <div id="gConf" class="text-xs text-teal-400 mt-0.5 opacity-0 transition-opacity font-mono">—</div>
+        </div>
+        <span class="absolute bottom-2 left-3 text-xs text-gray-700 font-mono">0</span>
+        <span id="gMax" class="absolute bottom-2 right-3 text-xs text-gray-700 font-mono">500</span>
+      </div>
+
+      <!-- ISP + bufferbloat row -->
+      <div class="flex flex-wrap items-center justify-center gap-3 text-xs">
+        <div id="ispPill" class="flex items-center gap-1.5 bg-muted/40 border border-border px-3 py-1.5 rounded-full text-gray-300 opacity-0 transition-opacity">
+          <svg class="w-3 h-3 text-indigo-400" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M9.293 2.293a1 1 0 011.414 0l7 7A1 1 0 0117 11h-1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-3a1 1 0 00-1-1H9a1 1 0 00-1 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-6H3a1 1 0 01-.707-1.707l7-7z"/>
+          </svg>
+          <span id="ispName">—</span>
+          <span class="text-gray-500">·</span>
+          <span id="ispCity">—</span>
+          <span class="text-gray-500">·</span>
+          <span class="text-gray-500 font-mono" id="ispProto">—</span>
+        </div>
+        <div id="bloatBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold">
+          Bufferbloat: <span id="bloatGrade">—</span>
+        </div>
+      </div>
+
+      <!-- AI thinking stream -->
+      <div id="thinkBox" class="hidden w-full bg-surface border border-indigo-900/40 rounded-xl px-4 py-3 text-xs text-indigo-300 leading-relaxed">
+        <span class="text-indigo-500 mr-1">✦</span>
+        <span id="thinkText"></span><span class="cursor text-indigo-400">▋</span>
+      </div>
+
+      <!-- Phase progress bars -->
+      <div id="progBars" class="hidden w-full space-y-2">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-20 text-right text-gray-500" id="progLabel">Download</span>
+          <div class="flex-1 h-1 bg-muted rounded-full overflow-hidden">
+            <div id="progFill" class="prog-fill h-full bg-indigo-500 rounded-full"></div>
+          </div>
+          <span id="progPct" class="w-8 text-gray-500 font-mono">0%</span>
+        </div>
+      </div>
+
+      <!-- Status + button -->
+      <div class="flex flex-col items-center gap-3">
+        <p class="text-sm text-gray-400" id="statusMsg">Siap untuk memulai pengukuran</p>
+        <button id="runBtn" onclick="startTest()"
+          class="bg-indigo-600 hover:bg-indigo-500 disabled:bg-muted disabled:text-gray-600
+                 text-white font-semibold text-sm px-10 py-3 rounded-xl transition-colors cursor-pointer disabled:cursor-default">
+          Mulai Tes
+        </button>
+        <!-- Invisible Turnstile widget -->
+        <div id="cf-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAABkMYinukE8nkU9" data-callback="onTurnstile" data-size="invisible"></div>
+      </div>
+    </div>
+
+    <!-- Metric cards -->
+    <div class="grid grid-cols-3 gap-3">
+      <div id="cardDl" class="bg-card border border-border rounded-xl p-4 text-center opacity-25 transition-opacity duration-500">
+        <div class="text-2xl font-mono font-semibold text-indigo-400" id="vDl">—</div>
+        <div class="text-xs text-gray-500 mt-0.5">Mbps</div>
+        <div class="text-xs text-gray-400 mt-2">Download</div>
+        <div class="text-xs text-gray-600 font-mono mt-1" id="ciDl"></div>
+      </div>
+      <div id="cardUl" class="bg-card border border-border rounded-xl p-4 text-center opacity-25 transition-opacity duration-500">
+        <div class="text-2xl font-mono font-semibold text-violet-400" id="vUl">—</div>
+        <div class="text-xs text-gray-500 mt-0.5">Mbps</div>
+        <div class="text-xs text-gray-400 mt-2">Upload</div>
+        <div class="text-xs text-gray-600 font-mono mt-1" id="ciUl"></div>
+      </div>
+      <div id="cardPing" class="bg-card border border-border rounded-xl p-4 text-center opacity-25 transition-opacity duration-500">
+        <div class="text-2xl font-mono font-semibold text-teal-400" id="vPing">—</div>
+        <div class="text-xs text-gray-500 mt-0.5">ms</div>
+        <div class="text-xs text-gray-400 mt-2">Ping</div>
+        <div class="text-xs text-gray-600 font-mono mt-1" id="ciJitter"></div>
+      </div>
+    </div>
+
+    <!-- Extra metrics -->
+    <div id="extraRow" class="grid grid-cols-4 gap-2 opacity-0 transition-opacity duration-500">
+      <div class="bg-card border border-border rounded-lg p-3 text-center">
+        <div class="text-sm font-mono text-gray-200" id="eLoadedPing">—</div>
+        <div class="text-xs text-gray-600 mt-1">Loaded Ping</div>
+      </div>
+      <div class="bg-card border border-border rounded-lg p-3 text-center">
+        <div class="text-sm font-mono text-gray-200" id="eJitter">—</div>
+        <div class="text-xs text-gray-600 mt-1">Jitter (ms)</div>
+      </div>
+      <div class="bg-card border border-border rounded-lg p-3 text-center">
+        <div class="text-sm font-mono text-gray-200" id="ePktLoss">—</div>
+        <div class="text-xs text-gray-600 mt-1">Pkt Loss</div>
+      </div>
+      <div class="bg-card border border-border rounded-lg p-3 text-center">
+        <div class="text-sm font-mono text-gray-200" id="eNetwork">—</div>
+        <div class="text-xs text-gray-600 mt-1">Koneksi</div>
+      </div>
+    </div>
+
+    <!-- AI diagnosis card -->
+    <div id="diagCard" class="hidden fade-up bg-card border border-border rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-border flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-sm font-bold">G</div>
+        <div>
+          <div class="text-sm font-semibold">Diagnosis Gemini AI</div>
+          <div class="text-xs text-gray-500">gemini-2.5-flash · adaptive probing</div>
+        </div>
+        <div id="cacheHit" class="ml-auto hidden text-xs text-teal-400 bg-teal-900/20 border border-teal-800/40 px-2 py-0.5 rounded-full">cache hit</div>
+      </div>
+
+      <div class="p-5 grid sm:grid-cols-2 gap-5">
+        <!-- Prose diagnosis -->
+        <div>
+          <div class="text-sm text-gray-300 leading-relaxed" id="diagProse"></div>
+          <div class="mt-3 p-3 bg-surface rounded-lg border border-border text-xs text-gray-400 leading-relaxed" id="diagTip">
+            <span class="text-amber-400">💡</span> <span id="diagTipText"></span>
+          </div>
+        </div>
+
+        <!-- QoE ratings -->
+        <div class="space-y-2" id="qoeList"></div>
+      </div>
+
+      <!-- Score bar -->
+      <div class="px-5 pb-5">
+        <div class="flex items-center gap-3">
+          <span class="text-xs text-gray-500 w-24 shrink-0">Skor Kualitas</span>
+          <div class="flex-1 h-2 bg-surface rounded-full overflow-hidden">
+            <div id="scoreFill" class="score-fill h-full rounded-full bg-gradient-to-r from-indigo-500 to-teal-500"></div>
+          </div>
+          <span class="font-mono text-sm text-white w-14 text-right" id="scoreNum">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ISP Leaderboard 24h -->
+    <div id="leaderboard" class="hidden bg-card border border-border rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-border flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-green-400 inline-block animate-pulse"></span>
+        <span class="text-sm font-semibold">Statistik ISP 24 Jam Terakhir</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead>
+            <tr class="border-b border-border text-gray-500">
+              <th class="px-4 py-2 text-left">ISP</th>
+              <th class="px-4 py-2 text-right">↓ DL</th>
+              <th class="px-4 py-2 text-right">↑ UL</th>
+              <th class="px-4 py-2 text-right">Ping</th>
+              <th class="px-4 py-2 text-right">Tes</th>
+            </tr>
+          </thead>
+          <tbody id="ispTable" class="text-gray-300"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

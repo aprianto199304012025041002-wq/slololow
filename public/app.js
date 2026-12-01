@@ -1,0 +1,479 @@
+/**
+ * SlololoW — Measurement Engine v2
+ * Idle + Loaded Latency / Bufferbloat detection
+ * Multi-stream download / upload
+ * Hardware telemetry context
+ */
+
+'use strict';
+
+// ── Arc constants ─────────────────────────────────────────────────────────────
+const ARC   = 556.07;
+const gFill = document.getElementById('gFill');
+gFill.style.strokeDasharray  = `${ARC} 741`;
+gFill.style.strokeDashoffset = ARC;
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let busy           = false;
+let turnstileToken = null;
+let probeNonce     = null;   // {nonce, token} from /api/ping
+
+// ── Turnstile callback ────────────────────────────────────────────────────────
+function onTurnstile(token) { turnstileToken = token; }
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const ui = {
+  num:    n  => { $('gNum').textContent = Math.round(n); },
+  unit:   s  => { $('gUnit').textContent = s; },
+  phase:  s  => { $('gPhase').textContent = s; },
+  conf:   s  => { const el = $('gConf'); el.textContent = s; el.style.opacity = s ? '1' : '0'; },
+  status: s  => { $('statusMsg').textContent = s; },
+  think:  s  => { $('thinkBox').classList.toggle('hidden', !s); $('thinkText').textContent = s || ''; },
+  color:  id => { gFill.setAttribute('stroke', `url(#${id})`); },
+  arc:    (val, max) => {
+    gFill.style.strokeDashoffset = ARC * (1 - Math.min(val / max, 1));
+    ui.num(val);
+  },
+  resetArc: () => { gFill.style.strokeDashoffset = ARC; $('gNum').textContent = '0'; },
+  prog:   (pct, label) => {
+    $('progBars').classList.remove('hidden');
+    $('progLabel').textContent = label;
+    $('progFill').style.width  = pct + '%';
+    $('progPct').textContent   = Math.round(pct) + '%';
+  },
+  hideProg: () => { $('progBars').classList.add('hidden'); },
+  lit:    id => { $(id).style.opacity = '1'; },
+};
+
+function animTo(target, max, ms) {
+  return new Promise(resolve => {
+    const t0 = performance.now();
+    (function step(now) {
+      const p = Math.min((now - t0) / ms, 1);
+      const e = 1 - Math.pow(1 - p, 3);
+      ui.arc(target * e, max);
+      p < 1 ? requestAnimationFrame(step) : resolve();
+    })(performance.now());
+  });
+}
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// ── Hardware telemetry ─────────────────────────────────────────────────────────
+function getHardwareTelemetry() {
+  const conn = navigator.connection || {};
+  return {
+    cpu_cores:        navigator.hardwareConcurrency || null,
+    device_memory_gb: navigator.deviceMemory || null,
+    effective_type:   conn.effectiveType || null,
+    downlink_estimate: conn.downlink || null,
+    rtt_estimate:     conn.rtt || null,
+    screen:           `${screen.width}x${screen.height}`,
+    pixel_ratio:      devicePixelRatio,
+  };
+}
+
+// ── Phase 1: Idle ping baseline (10 HEAD probes before any load) ───────────────
+async function measureIdlePing(rounds = 10) {
+  const times = [];
+  // Fetch nonce from first probe
+  const nonceRes = await fetch(`/api/ping?idle=1&_=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+  const nonceData = await nonceRes.json();
+  if (nonceData.nonce) probeNonce = { nonce: nonceData.nonce, token: nonceData.token };
+  if (nonceData.colo) $('edgeColo').textContent = `Edge: ${nonceData.colo}`;
+  times.push(nonceData.server_time_ms || nonceRes.headers.get('x-rtt-ms') || 20);
+
+  for (let i = 1; i < rounds; i++) {
+    const t0 = performance.now();
+    try {
+      await fetch(`/api/ping?_=${Date.now()}-${i}`, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+    } catch {}
+    times.push(performance.now() - t0);
+    if (i % 2 === 0) ui.prog((i / rounds) * 100, 'Idle ping');
+    await wait(80);
+  }
+
+  times.sort((a, b) => a - b);
+  const trimmed = times.slice(1, -1);
+  const avg     = trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
+  const jitter  = Math.max(...trimmed) - Math.min(...trimmed);
+  return { idle_ping_ms: +avg.toFixed(1), idle_jitter_ms: +jitter.toFixed(1) };
+}
+
+// ── Concurrent loaded ping (runs alongside download/upload) ───────────────────
+async function runLoadedPings(abortSignal, rounds = 8) {
+  const times = [];
+  for (let i = 0; i < rounds; i++) {
+    if (abortSignal.aborted) break;
+    const t0 = performance.now();
+    try {
+      await fetch(`/api/ping?loaded=1&_=${Date.now()}`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(2000)
+      });
+      times.push(performance.now() - t0);
+    } catch {}
+    await wait(200);
+  }
+  if (!times.length) return null;
+  return +(times.reduce((a, b) => a + b, 0) / times.length).toFixed(1);
+}
+
+// ── Phase 2: Download (multi-stream with early-stop at 5 MB / 4s) ─────────────
+async function measureDownload() {
+  const MAX_BYTES = 5_000_000;
+  const MAX_MS    = 4000;
+  const streams   = 3;
+
+  const loadedPingCtrl = new AbortController();
+  const loadedPingProm = runLoadedPings(loadedPingCtrl.signal);
+
+  let totalBytes = 0;
+  const t0 = performance.now();
+  const progressInterval = setInterval(() => {
+    const elapsed = performance.now() - t0;
+    const pct = Math.min(elapsed / MAX_MS * 100, 95);
+    const speedNow = totalBytes > 0 ? (totalBytes * 8 / 1e6) / (elapsed / 1000) : 0;
+    ui.prog(pct, 'Download');
+    ui.arc(speedNow, 500);
+    ui.num(speedNow);
+  }, 150);
+
+  // Launch N parallel streams
+  const streamWork = Array.from({ length: streams }, async () => {
+    try {
+      const res = await fetch(`/api/download?bytes=${Math.floor(MAX_BYTES / streams)}&_=${Date.now()}`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(MAX_MS + 1000)
+      });
+      const reader = res.body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (performance.now() - t0 > MAX_MS) { reader.cancel(); break; }
+      }
+    } catch {}
+  });
+
+  await Promise.all(streamWork);
+  clearInterval(progressInterval);
+  loadedPingCtrl.abort();
+
+  const elapsed = performance.now() - t0;
+  const download_loaded_ping_ms = await loadedPingProm;
+  const speed = +(totalBytes * 8 / 1e6 / (elapsed / 1000)).toFixed(2);
+  return { speed, elapsed, bytes: totalBytes, download_loaded_ping_ms };
+}
+
+// ── Phase 3: Upload (early-stop at 2 MB / 4s) ────────────────────────────────
+async function measureUpload() {
+  const MAX_BYTES = 2_000_000;
+  const MAX_MS    = 4000;
+  const chunkSize = 100_000;
+
+  const loadedPingCtrl = new AbortController();
+  const loadedPingProm = runLoadedPings(loadedPingCtrl.signal);
+
+  let totalBytes = 0;
+  const t0 = performance.now();
+  const progressInterval = setInterval(() => {
+    const elapsed = performance.now() - t0;
+    const pct = Math.min(elapsed / MAX_MS * 100, 95);
+    const speedNow = totalBytes > 0 ? (totalBytes * 8 / 1e6) / (elapsed / 1000) : 0;
+    ui.prog(pct, 'Upload');
+    ui.arc(speedNow, 200);
+    ui.num(speedNow);
+  }, 150);
+
+  while (totalBytes < MAX_BYTES && performance.now() - t0 < MAX_MS) {
+    const remaining = MAX_BYTES - totalBytes;
+    const chunk     = new Uint8Array(Math.min(chunkSize, remaining));
+    // partial random fill
+    if (chunk.byteLength <= 65536) crypto.getRandomValues(chunk);
+    try {
+      await fetch('/api/upload', {
+        method: 'POST',
+        body:   chunk,
+        headers: { 'Content-Type': 'application/octet-stream', 'X-Chunk': totalBytes },
+        cache:  'no-store',
+        signal: AbortSignal.timeout(3000)
+      });
+      totalBytes += chunk.byteLength;
+    } catch { break; }
+  }
+
+  clearInterval(progressInterval);
+  loadedPingCtrl.abort();
+
+  const elapsed = performance.now() - t0;
+  const upload_loaded_ping_ms = await loadedPingProm;
+  const speed = +(totalBytes * 8 / 1e6 / (elapsed / 1000)).toFixed(2);
+  return { speed, elapsed, bytes: totalBytes, upload_loaded_ping_ms };
+}
+
+// ── Packet loss estimate ──────────────────────────────────────────────────────
+async function estimatePacketLoss(rounds = 10) {
+  let lost = 0;
+  await Promise.all(Array.from({ length: rounds }, async (_, i) => {
+    await wait(i * 60);
+    try {
+      await fetch(`/api/ping?loss=1&_=${Date.now()}-${i}`, {
+        cache: 'no-store', signal: AbortSignal.timeout(2000)
+      });
+    } catch { lost++; }
+  }));
+  return +((lost / rounds) * 100).toFixed(1);
+}
+
+// ── Bufferbloat grader (pure client-side initial estimate) ───────────────────
+function gradeBufferbloat(idle_ping, download_loaded_ping) {
+  if (!download_loaded_ping) return null;
+  const delta = download_loaded_ping - idle_ping;
+  if (delta < 5)   return 'A';
+  if (delta < 30)  return 'B';
+  if (delta < 60)  return 'C';
+  if (delta < 200) return 'D';
+  return 'F';
+}
+
+// ── Render bufferbloat badge ──────────────────────────────────────────────────
+function showBloatBadge(grade) {
+  if (!grade) return;
+  const el = $('bloatBadge');
+  el.classList.remove('hidden');
+  el.classList.add('flex');
+  el.className = el.className.replace(/bloat-[A-F]/, '') + ` bloat-${grade}`;
+  $('bloatGrade').textContent = `Grade ${grade}`;
+}
+
+// ── Render AI diagnosis card ──────────────────────────────────────────────────
+function renderDiag(d) {
+  const card = $('diagCard');
+  card.classList.remove('hidden');
+
+  $('diagProse').textContent   = d.diagnosis_id || '—';
+  $('diagTipText').textContent = d.actionable_tip_id || '—';
+
+  if (d.from_cache) $('cacheHit').classList.remove('hidden');
+
+  // QoE ratings
+  const qoe = d.qoe_ratings || {};
+  const labels = {
+    streaming_4k:      '4K Streaming',
+    video_call:        'Video Call',
+    competitive_gaming:'Gaming Kompetitif',
+  };
+  const colorMap = {
+    Excellent: 'text-green-400',
+    Good:      'text-blue-400',
+    Fair:      'text-amber-400',
+    Poor:      'text-red-400',
+  };
+  $('qoeList').innerHTML = Object.entries(labels).map(([k, label]) => {
+    const rating = qoe[k] || '—';
+    const color  = colorMap[rating] || 'text-gray-400';
+    return `<div class="bg-surface border border-border rounded-lg px-4 py-3 flex items-center justify-between">
+      <span class="text-xs text-gray-300">${label}</span>
+      <span class="text-xs font-semibold ${color}">${rating}</span>
+    </div>`;
+  }).join('');
+
+  // Score (0-100 from bufferbloat_grade + qoe)
+  const gradeScore = { A: 100, B: 80, C: 60, D: 40, F: 20 };
+  const qoeScore   = { Excellent: 100, Good: 75, Fair: 50, Poor: 25 };
+  const qoeValues  = Object.values(qoe).map(v => qoeScore[v] || 50);
+  const qoeMean    = qoeValues.length ? qoeValues.reduce((a, b) => a + b, 0) / qoeValues.length : 50;
+  const bloatScore = gradeScore[d.bufferbloat_grade] || 60;
+  const score      = Math.round(bloatScore * 0.4 + qoeMean * 0.6);
+
+  $('scoreNum').textContent = `${score}/100`;
+  setTimeout(() => { $('scoreFill').style.width = score + '%'; }, 100);
+
+  // Bufferbloat badge (from AI, overrides client estimate)
+  if (d.bufferbloat_grade) showBloatBadge(d.bufferbloat_grade);
+
+  // Inferred network type
+  if (d.inferred_network) $('eNetwork').textContent = d.inferred_network.split(' ')[0] || '—';
+}
+
+// ── Load ISP leaderboard ──────────────────────────────────────────────────────
+async function loadLeaderboard() {
+  try {
+    const res  = await fetch('/api/stats');
+    const data = await res.json();
+    if (!data?.length) return;
+
+    $('leaderboard').classList.remove('hidden');
+    $('ispTable').innerHTML = data.map((r, i) => `
+      <tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
+        <td class="px-4 py-2.5 font-medium text-gray-200">
+          <span class="text-gray-600 mr-2">${i + 1}</span>${r.isp_name || '—'}
+        </td>
+        <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps}</td>
+        <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps}</td>
+        <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms}</td>
+        <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
+      </tr>`).join('');
+  } catch {}
+}
+
+// ── Main test runner ──────────────────────────────────────────────────────────
+async function startTest() {
+  if (busy) return;
+  busy = true;
+
+  const btn = $('runBtn');
+  btn.disabled = true;
+
+  // Reset UI
+  $('diagCard').classList.add('hidden');
+  $('cacheHit').classList.add('hidden');
+  $('bloatBadge').classList.add('hidden');
+  $('bloatBadge').classList.remove('flex');
+  $('ispPill').style.opacity = '0';
+  $('extraRow').style.opacity = '0';
+  ['cardDl', 'cardUl', 'cardPing'].forEach(id => $(id).style.opacity = '0.25');
+  ['vDl','vUl','vPing','ciDl','ciUl','ciJitter'].forEach(id => $(id).textContent = '—');
+  ui.resetArc(); ui.think(null); ui.hideProg();
+
+  try {
+    const hw = getHardwareTelemetry();
+
+    // ── 1. Idle ping ──────────────────────────────────────────────────────────
+    ui.status('Mengukur latency baseline…');
+    ui.phase('idle ping');
+    ui.color('gPing');
+    ui.unit('ms');
+    $('gMax').textContent = '150';
+    $('progBars').classList.remove('hidden');
+
+    const { idle_ping_ms, idle_jitter_ms } = await measureIdlePing(10);
+    await animTo(idle_ping_ms, 150, 600);
+
+    $('vPing').textContent   = idle_ping_ms;
+    $('ciJitter').textContent = `jitter ${idle_jitter_ms}ms`;
+    $('cardPing').style.opacity = '1';
+
+    // ── 2. Download ───────────────────────────────────────────────────────────
+    ui.status('Mengukur kecepatan unduh…');
+    ui.phase('download');
+    ui.color('gDl');
+    ui.unit('Mbps');
+    $('gMax').textContent = '500';
+    ui.resetArc();
+    ui.think('Menganalisa pola throughput multi-stream…');
+
+    const dl = await measureDownload();
+    await animTo(dl.speed, 500, 400);
+    ui.think(null);
+
+    $('vDl').textContent = dl.speed.toFixed(1);
+    $('cardDl').style.opacity = '1';
+
+    // Client-side bufferbloat estimate
+    const bloatEstimate = gradeBufferbloat(idle_ping_ms, dl.download_loaded_ping_ms);
+    if (bloatEstimate) showBloatBadge(bloatEstimate);
+
+    // ── 3. Upload ─────────────────────────────────────────────────────────────
+    ui.status('Mengukur kecepatan unggah…');
+    ui.phase('upload');
+    ui.color('gUl');
+    ui.unit('Mbps');
+    $('gMax').textContent = '200';
+    ui.resetArc();
+    ui.think('Mengukur throughput unggah…');
+
+    const ul = await measureUpload();
+    await animTo(ul.speed, 200, 400);
+    ui.think(null);
+
+    $('vUl').textContent = ul.speed.toFixed(1);
+    $('cardUl').style.opacity = '1';
+
+    // ── 4. Packet loss ────────────────────────────────────────────────────────
+    ui.status('Mengukur packet loss…');
+    ui.phase('packet loss');
+    const pktLoss = await estimatePacketLoss(10);
+
+    // Show extra row
+    $('eLoadedPing').textContent = dl.download_loaded_ping_ms ? `${dl.download_loaded_ping_ms}ms` : '—';
+    $('eJitter').textContent     = idle_jitter_ms;
+    $('ePktLoss').textContent    = `${pktLoss}%`;
+    $('eNetwork').textContent    = hw.effective_type || '—';
+    $('extraRow').style.opacity  = '1';
+
+    // ── 5. AI analysis ────────────────────────────────────────────────────────
+    ui.status('Meminta diagnosis AI dari Gemini…');
+    ui.phase('analyzing');
+    ui.think('Menyintesis semua data probe untuk diagnosis akhir…');
+
+    const payload = {
+      idle_ping_ms,
+      idle_jitter_ms,
+      download_mbps:              dl.speed,
+      upload_mbps:                ul.speed,
+      download_loaded_ping_ms:    dl.download_loaded_ping_ms,
+      upload_loaded_ping_ms:      ul.upload_loaded_ping_ms,
+      packet_loss_pct:            pktLoss,
+      hardware:                   hw,
+      turnstile_token:            turnstileToken || '',
+      nonce_token:                probeNonce?.token || '',
+    };
+
+    const analyzeRes = await fetch('/api/analyze', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload),
+      signal:  AbortSignal.timeout(12000),
+    });
+
+    const result = await analyzeRes.json();
+    ui.think(null);
+
+    if (result.error) {
+      ui.status(`Peringatan: ${result.error}`);
+    }
+
+    // Show ISP pill from CF metadata
+    if (result.isp_name) {
+      $('ispName').textContent   = result.isp_name;
+      $('ispCity').textContent   = `${result.city || '—'}, ${result.country || '—'}`;
+      $('ispProto').textContent  = result.http_protocol || '';
+      if (result.colo) $('edgeColo').textContent = `Edge: ${result.colo}`;
+      $('ispPill').style.opacity = '1';
+    }
+
+    // Render diagnosis card
+    renderDiag(result);
+
+    // Reset gauge to show download
+    ui.color('gDl');
+    ui.unit('Mbps');
+    ui.phase('download');
+    $('gMax').textContent = '500';
+    ui.conf(null);
+    ui.arc(dl.speed, 500);
+
+    ui.status('Tes selesai');
+    btn.textContent = 'Ulangi Tes';
+
+  } catch (err) {
+    console.error(err);
+    ui.status('Terjadi kesalahan. Coba lagi.');
+    ui.think(null);
+  } finally {
+    busy    = false;
+    btn.disabled = false;
+    ui.hideProg();
+    // Load leaderboard
+    loadLeaderboard();
+    // Reset Turnstile for next run
+    if (window.turnstile) window.turnstile.reset();
+    turnstileToken = null;
+  }
+}
+
+// Load leaderboard on page load
+loadLeaderboard();
