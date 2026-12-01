@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SpeedSense — AI Speed Test</title>
+  <title>SlololoW — AI Speed Test</title>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Space+Mono&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -37,7 +37,6 @@
       align-items: center;
     }
 
-    /* Subtle ambient glow behind gauge */
     body::before {
       content: '';
       position: fixed;
@@ -55,20 +54,14 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 820px;
+      max-width: 860px;
       padding: 28px 24px 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
-    .wordmark {
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
-      color: var(--t1);
-    }
-
+    .wordmark { font-size: 15px; font-weight: 600; letter-spacing: -0.025em; }
     .wordmark em { font-style: normal; color: var(--blue); }
 
     .model-pill {
@@ -85,10 +78,9 @@
 
     .model-pill::before {
       content: '';
-      width: 6px;
-      height: 6px;
+      width: 6px; height: 6px;
       border-radius: 50%;
-      background: var(--violet-l);
+      background: #4285F4;
       flex-shrink: 0;
     }
 
@@ -97,7 +89,7 @@
       z-index: 1;
       flex: 1;
       width: 100%;
-      max-width: 820px;
+      max-width: 860px;
       padding: 40px 24px 60px;
       display: flex;
       flex-direction: column;
@@ -105,22 +97,16 @@
       gap: 32px;
     }
 
-    /* ── Gauge ─────────────────────────────────────────────── */
+    /* ── Gauge ──────────────────────────────────────── */
     .gauge-wrap {
       position: relative;
-      width: 290px;
-      height: 290px;
+      width: 290px; height: 290px;
       flex-shrink: 0;
     }
 
-    .gauge-wrap svg {
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-    }
+    .gauge-wrap svg { width: 100%; height: 100%; overflow: visible; }
 
     #arcFill {
-      transition: none;
       filter: drop-shadow(0 0 8px rgba(99,102,241,0.45));
     }
 
@@ -132,7 +118,6 @@
       align-items: center;
       justify-content: center;
       pointer-events: none;
-      /* nudge up slightly so it sits in the visual center of the arc */
       padding-bottom: 20px;
     }
 
@@ -147,7 +132,16 @@
     }
 
     .g-unit { font-size: 12px; color: var(--t2); margin-top: 7px; }
-    .g-phase { font-size: 11px; color: var(--t3); margin-top: 4px; letter-spacing: 0.03em; }
+    .g-phase { font-size: 11px; color: var(--t3); margin-top: 4px; }
+    .g-confidence {
+      font-size: 10px;
+      color: var(--teal-l);
+      margin-top: 3px;
+      font-family: 'Space Mono', monospace;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .g-confidence.show { opacity: 1; }
 
     .g-min, .g-max {
       position: absolute;
@@ -156,11 +150,49 @@
       color: var(--t3);
       font-family: 'Space Mono', monospace;
     }
-
     .g-min { left: 14px; }
     .g-max { right: 14px; }
 
-    /* ── Controls ──────────────────────────────────────────── */
+    /* ── AI thinking stream ─────────────────────────── */
+    .ai-thinking {
+      width: 100%;
+      max-width: 500px;
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 13px;
+      color: var(--t2);
+      line-height: 1.6;
+      min-height: 48px;
+      display: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ai-thinking.show { display: block; }
+
+    .ai-thinking::before {
+      content: '✦ ';
+      color: var(--violet-l);
+    }
+
+    .thinking-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 13px;
+      background: var(--violet-l);
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: cursor-blink 0.8s step-end infinite;
+    }
+
+    @keyframes cursor-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* ── Controls ───────────────────────────────────── */
     .controls {
       display: flex;
       flex-direction: column;
@@ -178,8 +210,7 @@
     }
 
     .blink-dot {
-      width: 7px;
-      height: 7px;
+      width: 7px; height: 7px;
       border-radius: 50%;
       background: var(--blue);
       flex-shrink: 0;
@@ -211,21 +242,19 @@
 
     .run-btn:hover:not(:disabled) { background: #2563EB; }
     .run-btn:active:not(:disabled) { transform: scale(0.97); }
-
     .run-btn:disabled {
       background: var(--s2);
       color: var(--t3);
       cursor: default;
-      transform: none;
     }
 
-    /* ── Metric cards ──────────────────────────────────────── */
+    /* ── Metrics ────────────────────────────────────── */
     .metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
       width: 100%;
-      max-width: 480px;
+      max-width: 500px;
     }
 
     .m-card {
@@ -252,8 +281,43 @@
 
     .m-sub { font-size: 11px; color: var(--t3); margin-top: 2px; }
     .m-label { font-size: 12px; color: var(--t2); margin-top: 10px; }
+    .m-ci {
+      font-size: 10px;
+      color: var(--t3);
+      font-family: 'Space Mono', monospace;
+      margin-top: 4px;
+    }
 
-    /* ── AI box ────────────────────────────────────────────── */
+    /* ── Extra metrics row ──────────────────────────── */
+    .extra-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 500px;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+
+    .extra-metrics.show { opacity: 1; }
+
+    .e-card {
+      background: var(--s2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 10px;
+      text-align: center;
+    }
+
+    .e-num {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      color: var(--t1);
+    }
+
+    .e-label { font-size: 10px; color: var(--t3); margin-top: 4px; }
+
+    /* ── AI Analysis ────────────────────────────────── */
     .ai-box {
       width: 100%;
       background: var(--s1);
@@ -276,9 +340,8 @@
     }
 
     .ai-icon {
-      width: 30px;
-      height: 30px;
-      background: linear-gradient(135deg, #4338CA 0%, #7C3AED 100%);
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, #4285F4 0%, #34A853 100%);
       border-radius: 7px;
       display: grid;
       place-items: center;
@@ -330,7 +393,7 @@
 
     .pill-great { background: rgba(52,211,153,0.14); color: var(--green-l); }
     .pill-ok    { background: rgba(252,211,77,0.12);  color: var(--amber-l); }
-    .pill-poor  { background: rgba(252,165,165,0.14); color: var(--red-l);   }
+    .pill-poor  { background: rgba(252,165,165,0.14); color: var(--red-l); }
 
     .ai-foot {
       padding: 14px 22px;
@@ -354,7 +417,7 @@
     .score-fill {
       height: 100%;
       border-radius: 3px;
-      background: linear-gradient(90deg, var(--blue), var(--violet-l));
+      background: linear-gradient(90deg, #4285F4, #34A853);
       width: 0;
       transition: width 1s ease;
     }
@@ -367,38 +430,87 @@
       margin-left: auto;
     }
 
-    /* ── Dev note ──────────────────────────────────────────── */
-    .dev-note {
+    /* ── ISP info ───────────────────────────────────── */
+    .isp-bar {
       width: 100%;
-      padding: 16px 20px;
-      background: rgba(59,130,246,0.05);
-      border: 1px solid rgba(59,130,246,0.14);
-      border-radius: 8px;
+      max-width: 500px;
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
       font-size: 12px;
-      line-height: 1.65;
       color: var(--t2);
+      opacity: 0;
+      transition: opacity 0.5s;
     }
 
-    .dev-note b { color: var(--blue-l); font-weight: 500; }
+    .isp-bar.show { opacity: 1; }
+    .isp-bar span { color: var(--t1); font-weight: 500; }
 
-    .dev-note code {
+    /* ── Community stats ────────────────────────────── */
+    .community {
+      width: 100%;
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .community.show { display: block; }
+
+    .comm-head {
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--t1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .comm-head::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green-l);
+    }
+
+    .comm-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+    }
+
+    .comm-cell {
+      background: var(--s1);
+      padding: 16px;
+      text-align: center;
+    }
+
+    .comm-num {
       font-family: 'Space Mono', monospace;
-      font-size: 11px;
-      background: rgba(59,130,246,0.12);
-      color: var(--blue-l);
-      padding: 1px 5px;
-      border-radius: 3px;
+      font-size: 22px;
+      color: var(--t1);
     }
+
+    .comm-label { font-size: 11px; color: var(--t2); margin-top: 4px; }
 
     @media (max-width: 560px) {
       .ai-cols { grid-template-columns: 1fr; }
       .g-num { font-size: 46px; }
       .gauge-wrap { width: 260px; height: 260px; }
+      .extra-metrics { grid-template-columns: repeat(2, 1fr); }
+      .comm-grid { grid-template-columns: 1fr 1fr; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .ai-box { transition: none; }
-      .score-fill { transition: none; }
+      .ai-box, .score-fill { transition: none; }
       .blink-dot { animation: none; opacity: 1; }
     }
   </style>
@@ -406,21 +518,14 @@
 <body>
 
 <header>
-  <div class="wordmark">Speed<em>Sense</em></div>
-  <div class="model-pill">AI-powered · claude-sonnet-4-6</div>
+  <div class="wordmark">Slolo<em>loW</em></div>
+  <div class="model-pill">Gemini AI · adaptive measurement</div>
 </header>
 
 <main>
 
   <!-- Gauge -->
   <div class="gauge-wrap">
-    <!--
-      SVG gauge: center (145,145), r=118
-      Arc from 135° to 45° CW (270° span)
-      Start: (145 + 118·cos135°, 145 + 118·sin135°) = (61.5, 228.5)
-      End:   (145 + 118·cos45°,  145 + 118·sin45°)  = (228.5, 228.5)
-      Circumference = 2π·118 = 741.4; arc = 270/360 × 741.4 = 556.1
-    -->
     <svg viewBox="0 0 290 290" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="gDl" x1="0" y1="0" x2="1" y2="0">
@@ -436,40 +541,34 @@
           <stop offset="100%" stop-color="#2DD4BF"/>
         </linearGradient>
       </defs>
-
-      <!-- Background track -->
-      <path
-        d="M 61.5 228.5 A 118 118 0 1 1 228.5 228.5"
-        stroke="#121726"
-        stroke-width="13"
-        stroke-linecap="round"
-      />
-
-      <!-- Tick marks at 25%, 50%, 75% of arc -->
-      <!-- 25%: 135+67.5=202.5°; 50%: 270°; 75%: 337.5° -->
-      <!-- outer r=126, inner r=112 -->
+      <path d="M 61.5 228.5 A 118 118 0 1 1 228.5 228.5"
+        stroke="#121726" stroke-width="13" stroke-linecap="round"/>
+      <!-- tick marks at 25%, 50%, 75% -->
       <line x1="27.9" y1="98.5"  x2="43.1" y2="104.9" stroke="#1C2236" stroke-width="2" stroke-linecap="round"/>
       <line x1="145"  y1="27"    x2="145"  y2="42"     stroke="#1C2236" stroke-width="2" stroke-linecap="round"/>
       <line x1="262.1" y1="98.5" x2="246.9" y2="104.9" stroke="#1C2236" stroke-width="2" stroke-linecap="round"/>
-
-      <!-- Value fill arc -->
-      <path
-        id="arcFill"
+      <path id="arcFill"
         d="M 61.5 228.5 A 118 118 0 1 1 228.5 228.5"
-        stroke="url(#gDl)"
-        stroke-width="13"
-        stroke-linecap="round"
-      />
+        stroke="url(#gDl)" stroke-width="13" stroke-linecap="round"/>
     </svg>
-
     <div class="gauge-center">
       <div class="g-num" id="gNum">0</div>
       <div class="g-unit" id="gUnit">Mbps</div>
       <div class="g-phase" id="gPhase">ready</div>
+      <div class="g-confidence" id="gConf"></div>
     </div>
-
     <span class="g-min">0</span>
     <span class="g-max" id="gMax">500</span>
+  </div>
+
+  <!-- ISP info bar -->
+  <div class="isp-bar" id="ispBar">
+    📍 <span id="ispName">—</span> &nbsp;·&nbsp; <span id="ispCity">—</span> &nbsp;·&nbsp; IP: <span id="ispIp">—</span>
+  </div>
+
+  <!-- AI thinking stream -->
+  <div class="ai-thinking" id="aiThinking">
+    <span id="thinkingText"></span><span class="thinking-cursor"></span>
   </div>
 
   <!-- Controls -->
@@ -487,26 +586,49 @@
       <div class="m-num" id="vDl">—</div>
       <div class="m-sub">Mbps</div>
       <div class="m-label">Download</div>
+      <div class="m-ci" id="ciDl"></div>
     </div>
     <div class="m-card" id="mUl">
       <div class="m-num" id="vUl">—</div>
       <div class="m-sub">Mbps</div>
       <div class="m-label">Upload</div>
+      <div class="m-ci" id="ciUl"></div>
     </div>
     <div class="m-card" id="mPing">
       <div class="m-num" id="vPing">—</div>
       <div class="m-sub">ms</div>
       <div class="m-label">Ping</div>
+      <div class="m-ci" id="ciPing"></div>
+    </div>
+  </div>
+
+  <!-- Extra metrics -->
+  <div class="extra-metrics" id="extraMetrics">
+    <div class="e-card">
+      <div class="e-num" id="eJitter">—</div>
+      <div class="e-label">Jitter (ms)</div>
+    </div>
+    <div class="e-card">
+      <div class="e-num" id="eDns">—</div>
+      <div class="e-label">DNS (ms)</div>
+    </div>
+    <div class="e-card">
+      <div class="e-num" id="eTtfb">—</div>
+      <div class="e-label">TTFB (ms)</div>
+    </div>
+    <div class="e-card">
+      <div class="e-num" id="ePktLoss">—</div>
+      <div class="e-label">Pkt Loss</div>
     </div>
   </div>
 
   <!-- AI analysis -->
   <div class="ai-box" id="aiBox">
     <div class="ai-head">
-      <div class="ai-icon">✦</div>
+      <div class="ai-icon">G</div>
       <div>
-        <h3>AI Analysis</h3>
-        <p>Interpreting your connection quality</p>
+        <h3>Gemini AI Analysis</h3>
+        <p>Adaptive measurement · confidence-based termination</p>
       </div>
     </div>
     <div class="ai-cols">
@@ -520,31 +642,39 @@
     </div>
   </div>
 
-  <!-- Integration note -->
-  <div class="dev-note" id="devNote" style="display:none">
-    <b>Integration note</b> — This prototype simulates measurements. In production:
-    (1) replace <code>simulate()</code> with real measurements via Cloudflare Speed API, iperf3, or M-Lab NDT;
-    (2) POST the JSON result to your backend;
-    (3) forward to <code>claude.messages.create()</code> with a system prompt for live streamed AI narration.
-    The analysis card above maps directly to a streamed Claude response.
+  <!-- Community stats -->
+  <div class="community" id="community">
+    <div class="comm-head">Community results (last 24h)</div>
+    <div class="comm-grid">
+      <div class="comm-cell">
+        <div class="comm-num" id="cAvgDl">—</div>
+        <div class="comm-label">Avg download</div>
+      </div>
+      <div class="comm-cell">
+        <div class="comm-num" id="cAvgUl">—</div>
+        <div class="comm-label">Avg upload</div>
+      </div>
+      <div class="comm-cell">
+        <div class="comm-num" id="cTotal">—</div>
+        <div class="comm-label">Tests today</div>
+      </div>
+    </div>
   </div>
 
 </main>
 
 <script>
-  // ── Arc constants ──────────────────────────────────────────────────────────
-  // center(145,145), r=118. Arc = 270°.
-  // circumference = 2π·118 = 741.42; arc length = 741.42·(270/360) = 556.07
-  const ARC = 556.07;
-  const CIRC = 741.42;
+  // ── Config ─────────────────────────────────────────────────────────────────
+  const API_BASE = '/api'; // your backend URL e.g. https://your-app.vercel.app/api
 
+  // ── Arc constants ──────────────────────────────────────────────────────────
+  const ARC = 556.07, CIRC = 741.42;
   const arcFill = document.getElementById('arcFill');
   arcFill.style.strokeDasharray  = `${ARC} ${CIRC}`;
-  arcFill.style.strokeDashoffset = ARC; // start empty
+  arcFill.style.strokeDashoffset = ARC;
 
   function setArc(val, maxVal) {
-    const pct = Math.min(val / maxVal, 1);
-    arcFill.style.strokeDashoffset = ARC * (1 - pct);
+    arcFill.style.strokeDashoffset = ARC * (1 - Math.min(val / maxVal, 1));
     document.getElementById('gNum').textContent = Math.round(val);
   }
 
@@ -553,58 +683,170 @@
     document.getElementById('gNum').textContent = '0';
   }
 
-  function setColor(gradId) {
-    arcFill.setAttribute('stroke', `url(#${gradId})`);
-  }
+  function setColor(id) { arcFill.setAttribute('stroke', `url(#${id})`); }
 
-  // ── Simulation ─────────────────────────────────────────────────────────────
-  // ↓ Replace with real speed test API calls in production
-  function simulate() {
+  // ── Collect device info ────────────────────────────────────────────────────
+  function getDeviceInfo() {
+    const nav = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
     return {
-      download: +(Math.random() * 180 + 20).toFixed(1),
-      upload:   +(Math.random() * 70 + 10).toFixed(1),
-      ping:     +(Math.random() * 55 + 8).toFixed(0),
-      jitter:   +(Math.random() * 14 + 2).toFixed(1),
+      effectiveType: nav.effectiveType || 'unknown',
+      connectionType: nav.type || 'unknown',
+      downlinkEstimate: nav.downlink || null,
+      rttEstimate: nav.rtt || null,
+      userAgent: navigator.userAgent,
+      language: navigator.language,
+      platform: navigator.platform,
+      cores: navigator.hardwareConcurrency || null,
+      memory: navigator.deviceMemory || null,
+      screenWidth: screen.width,
+      screenHeight: screen.height,
+      pixelRatio: window.devicePixelRatio,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     };
   }
 
-  // ── AI analysis ────────────────────────────────────────────────────────────
-  // ↓ Replace with claude.messages.create() + stream in production
-  function aiAnalyze({ download: dl, upload: ul, ping, jitter }) {
-    // Quality score (0–100)
+  // ── Measure DNS + TTFB via Performance API ─────────────────────────────────
+  function measureNetworkTiming() {
+    const entries = performance.getEntriesByType('navigation');
+    if (entries.length === 0) return { dns: null, ttfb: null };
+    const nav = entries[0];
+    return {
+      dns:  Math.round(nav.domainLookupEnd - nav.domainLookupStart),
+      ttfb: Math.round(nav.responseStart - nav.requestStart),
+    };
+  }
+
+  // ── Fetch ISP info ─────────────────────────────────────────────────────────
+  async function fetchISP() {
+    try {
+      const r = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(4000) });
+      const d = await r.json();
+      return { ip: d.ip, isp: d.org, city: d.city, region: d.region, country: d.country_name };
+    } catch {
+      return { ip: '—', isp: '—', city: '—', region: '—', country: '—' };
+    }
+  }
+
+  // ── Raw probe measurements ─────────────────────────────────────────────────
+  // These are sent to backend; Gemini AI decides how many rounds are needed
+  async function runProbe(type = 'download', bytes = 1_000_000) {
+    const t0 = performance.now();
+    try {
+      if (type === 'download') {
+        // Download probe: fetch from backend test endpoint
+        await fetch(`${API_BASE}/probe?bytes=${bytes}&_=${Date.now()}`, {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000)
+        });
+      } else {
+        // Upload probe: POST random bytes to backend
+        const body = new Uint8Array(bytes);
+        crypto.getRandomValues(body.slice(0, Math.min(bytes, 65536)));
+        await fetch(`${API_BASE}/probe-upload`, {
+          method: 'POST',
+          body,
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000)
+        });
+      }
+    } catch { /* timeout = very slow connection, still record */ }
+    return { bytes, durationMs: performance.now() - t0 };
+  }
+
+  async function measurePing(rounds = 5) {
+    const times = [];
+    for (let i = 0; i < rounds; i++) {
+      const t0 = performance.now();
+      try {
+        await fetch(`${API_BASE}/ping?_=${Date.now()}`, {
+          cache: 'no-store', signal: AbortSignal.timeout(3000)
+        });
+      } catch {}
+      times.push(performance.now() - t0);
+      await wait(100);
+    }
+    times.sort((a, b) => a - b);
+    const trimmed = times.slice(1, -1); // drop min/max
+    const avg = trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
+    const jitter = Math.max(...trimmed) - Math.min(...trimmed);
+    return { ping: Math.round(avg), jitter: +jitter.toFixed(1) };
+  }
+
+  // ── Packet loss estimate ───────────────────────────────────────────────────
+  async function estimatePacketLoss(rounds = 10) {
+    let failed = 0;
+    const promises = Array.from({ length: rounds }, async (_, i) => {
+      await wait(i * 50);
+      try {
+        await fetch(`${API_BASE}/ping?_=${Date.now()}-${i}`, {
+          cache: 'no-store', signal: AbortSignal.timeout(2000)
+        });
+      } catch { failed++; }
+    });
+    await Promise.all(promises);
+    return +((failed / rounds) * 100).toFixed(1);
+  }
+
+  // ── Ask Gemini: continue or stop? ──────────────────────────────────────────
+  async function askGemini(phase, probes, context) {
+    try {
+      const res = await fetch(`${API_BASE}/ai-decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phase, probes, context }),
+        signal: AbortSignal.timeout(10000)
+      });
+      return await res.json();
+      // Returns: { continue: bool, confidence: number, thinking: string, speed?: number }
+    } catch {
+      // Fallback: basic calculation if backend unreachable
+      const speeds = probes.map(p => (p.bytes * 8 / 1e6) / (p.durationMs / 1000));
+      const avg = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+      return { continue: probes.length < 3, confidence: 70, thinking: 'Calculating...', speed: avg };
+    }
+  }
+
+  // ── Ask Gemini: final analysis ─────────────────────────────────────────────
+  async function askGeminiAnalysis(data) {
+    try {
+      const res = await fetch(`${API_BASE}/ai-analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        signal: AbortSignal.timeout(15000)
+      });
+      return await res.json();
+    } catch {
+      return fallbackAnalysis(data);
+    }
+  }
+
+  function fallbackAnalysis({ download, upload, ping, jitter }) {
     let score = 0;
-    score += Math.min(dl / 200, 1) * 40;
-    score += Math.min(ul / 100, 1) * 30;
+    score += Math.min(download / 200, 1) * 40;
+    score += Math.min(upload / 100, 1) * 30;
     score += (1 - Math.min(ping / 100, 1)) * 20;
-    score += (1 - Math.min(jitter / 20,  1)) * 10;
+    score += (1 - Math.min(jitter / 20, 1)) * 10;
     score = Math.round(score);
+    return {
+      score,
+      prose: `Your connection delivers <strong>${download} Mbps</strong> download and <strong>${upload} Mbps</strong> upload with <strong>${ping}ms</strong> latency. (AI backend offline — connect backend for full Gemini analysis.)`,
+      cases: [
+        { label: '4K streaming',  great: download >= 50, ok: download >= 25 },
+        { label: 'Video calls',   great: upload >= 10 && ping <= 30, ok: upload >= 3 && ping <= 60 },
+        { label: 'Cloud gaming',  great: download >= 35 && ping <= 20, ok: download >= 15 && ping <= 50 },
+        { label: 'Large uploads', great: upload >= 50, ok: upload >= 15 },
+        { label: 'Smart home',    great: download >= 50, ok: true },
+      ]
+    };
+  }
 
-    // Natural-language verdict
-    let prose;
-    if (score >= 78) {
-      prose = `Your connection is <strong>performing well above typical home speeds</strong>. At ${dl} Mbps down and ${ul} Mbps up, you have genuine headroom — multiple people streaming, working, and backing up files simultaneously without contention. ${ping <= 20 ? `Latency at ${ping}ms is excellent for gaming and real-time calls.` : `Latency at ${ping}ms is solid for most tasks.`}`;
-    } else if (score >= 55) {
-      prose = `Your connection is <strong>capable for most daily use</strong>. ${dl} Mbps handles 4K streaming and video calls, though running several heavy tasks in parallel may introduce brief slowdowns. ${ul < 20 ? `Upload at ${ul} Mbps could feel sluggish for large file transfers or live-streaming.` : `Upload is solid at ${ul} Mbps.`}${ping > 40 ? ` Ping of ${ping}ms is a little elevated — worth checking wired vs. Wi-Fi.` : ''}`;
-    } else if (score >= 32) {
-      prose = `Your connection shows <strong>moderate performance</strong>. Single-device HD streaming and light browsing will work fine, but parallel usage will compete for bandwidth. ${jitter > 10 ? `Jitter at ${jitter}ms suggests some instability — this often points to Wi-Fi interference or router congestion rather than an ISP issue.` : `Jitter is stable at ${jitter}ms.`}`;
-    } else {
-      prose = `Your connection is <strong>running below expected levels</strong>. At ${dl} Mbps, even standard HD streaming may buffer during peak use. Try running this test over a wired connection to rule out Wi-Fi. If results are still low, contact your ISP — this may indicate line degradation or a provisioning issue.`;
-    }
-
-    if (jitter > 12) {
-      prose += ` Elevated jitter (${jitter}ms) may cause audio dropouts in calls.`;
-    }
-
-    // Use-case assessments
-    const cases = [
-      { label: '4K streaming',  great: dl >= 50,              ok: dl >= 25 },
-      { label: 'Video calls',   great: ul >= 10 && ping <= 30, ok: ul >= 3 && ping <= 60 },
-      { label: 'Cloud gaming',  great: dl >= 35 && ping <= 20, ok: dl >= 15 && ping <= 50 },
-      { label: 'Large uploads', great: ul >= 50,              ok: ul >= 15 },
-      { label: 'Smart home',    great: dl >= 50,              ok: true },
-    ];
-
-    return { score, prose, cases };
+  // ── Fetch community stats ──────────────────────────────────────────────────
+  async function fetchCommunityStats() {
+    try {
+      const res = await fetch(`${API_BASE}/stats`);
+      return await res.json();
+    } catch { return null; }
   }
 
   // ── Animate gauge ──────────────────────────────────────────────────────────
@@ -613,7 +855,7 @@
       const start = performance.now();
       (function step(now) {
         const p = Math.min((now - start) / ms, 1);
-        const e = 1 - Math.pow(1 - p, 3); // ease-out cubic
+        const e = 1 - Math.pow(1 - p, 3);
         setArc(target * e, maxVal);
         p < 1 ? requestAnimationFrame(step) : resolve();
       })(performance.now());
@@ -622,7 +864,17 @@
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  // ── Test runner ────────────────────────────────────────────────────────────
+  function showThinking(text) {
+    const el = document.getElementById('aiThinking');
+    document.getElementById('thinkingText').textContent = text;
+    el.classList.add('show');
+  }
+
+  function hideThinking() {
+    document.getElementById('aiThinking').classList.remove('show');
+  }
+
+  // ── Main runner ────────────────────────────────────────────────────────────
   let busy = false;
 
   async function run() {
@@ -637,54 +889,157 @@
     btn.disabled = true;
     dot.classList.add('on');
     document.getElementById('aiBox').classList.remove('show');
+    document.getElementById('extraMetrics').classList.remove('show');
+    document.getElementById('ispBar').classList.remove('show');
+    document.getElementById('community').classList.remove('show');
+    hideThinking();
     ['mDl','mUl','mPing'].forEach(id => document.getElementById(id).classList.remove('lit'));
-    ['vDl','vUl','vPing'].forEach(id => document.getElementById(id).textContent = '—');
+    ['vDl','vUl','vPing','ciDl','ciUl','ciPing'].forEach(id => document.getElementById(id).textContent = '—');
     resetArc();
 
-    const r = simulate(); // ← swap for real measurements
+    // Collect device info + ISP in parallel
+    msg.textContent = 'Collecting network info…';
+    const [deviceInfo, timing, ispInfo] = await Promise.all([
+      Promise.resolve(getDeviceInfo()),
+      Promise.resolve(measureNetworkTiming()),
+      fetchISP()
+    ]);
 
-    // Phase 1 — Download
+    // Show ISP bar
+    document.getElementById('ispName').textContent = ispInfo.isp || '—';
+    document.getElementById('ispCity').textContent = `${ispInfo.city}, ${ispInfo.country}`;
+    document.getElementById('ispIp').textContent = ispInfo.ip;
+    document.getElementById('ispBar').classList.add('show');
+
+    // ── Phase 1: Download (AI-adaptive) ──────────────────────────────────────
     setColor('gDl');
     document.getElementById('gUnit').textContent = 'Mbps';
     document.getElementById('gPhase').textContent = 'download';
     document.getElementById('gMax').textContent = '500';
-    msg.textContent = 'Testing download…';
-    await animTo(r.download, 500, 3200);
-    document.getElementById('vDl').textContent = r.download.toFixed(1);
-    document.getElementById('mDl').classList.add('lit');
-    await wait(500);
+    msg.textContent = 'AI is probing download…';
 
-    // Phase 2 — Upload
+    const dlProbes = [];
+    let dlSpeed = 0, dlConf = 0, dlRound = 0;
+
+    while (true) {
+      dlRound++;
+      const probeSize = dlRound === 1 ? 500_000 : 2_000_000; // start small
+      msg.textContent = `AI probing download (round ${dlRound})…`;
+      showThinking('Sending probe, analyzing throughput pattern…');
+
+      const probe = await runProbe('download', probeSize);
+      dlProbes.push(probe);
+
+      const decision = await askGemini('download', dlProbes, { deviceInfo, ispInfo });
+      dlSpeed = decision.speed || (probe.bytes * 8 / 1e6) / (probe.durationMs / 1000);
+      dlConf = decision.confidence || 70;
+
+      showThinking(decision.thinking || 'Analyzing…');
+      document.getElementById('gConf').textContent = `${dlConf}% confident`;
+      document.getElementById('gConf').classList.add('show');
+      await animTo(dlSpeed, 500, 600);
+
+      if (!decision.continue || dlRound >= 5) break;
+      await wait(300);
+    }
+
+    document.getElementById('vDl').textContent = dlSpeed.toFixed(1);
+    document.getElementById('ciDl').textContent = `±${(dlSpeed * (1 - dlConf/100) * 0.5).toFixed(1)} Mbps`;
+    document.getElementById('mDl').classList.add('lit');
+    hideThinking();
+    await wait(400);
+
+    // ── Phase 2: Upload (AI-adaptive) ────────────────────────────────────────
     setColor('gUl');
     document.getElementById('gPhase').textContent = 'upload';
     document.getElementById('gMax').textContent = '200';
-    msg.textContent = 'Testing upload…';
+    msg.textContent = 'AI is probing upload…';
     resetArc();
-    await wait(80);
-    await animTo(r.upload, 200, 2600);
-    document.getElementById('vUl').textContent = r.upload.toFixed(1);
-    document.getElementById('mUl').classList.add('lit');
-    await wait(500);
+    document.getElementById('gConf').classList.remove('show');
 
-    // Phase 3 — Ping
+    const ulProbes = [];
+    let ulSpeed = 0, ulConf = 0, ulRound = 0;
+
+    while (true) {
+      ulRound++;
+      msg.textContent = `AI probing upload (round ${ulRound})…`;
+      showThinking('Measuring upload throughput curve…');
+
+      const probe = await runProbe('upload', 500_000);
+      ulProbes.push(probe);
+
+      const decision = await askGemini('upload', ulProbes, { deviceInfo, ispInfo });
+      ulSpeed = decision.speed || (probe.bytes * 8 / 1e6) / (probe.durationMs / 1000);
+      ulConf = decision.confidence || 70;
+
+      showThinking(decision.thinking || 'Analyzing…');
+      document.getElementById('gConf').textContent = `${ulConf}% confident`;
+      document.getElementById('gConf').classList.add('show');
+      await animTo(ulSpeed, 200, 600);
+
+      if (!decision.continue || ulRound >= 5) break;
+      await wait(300);
+    }
+
+    document.getElementById('vUl').textContent = ulSpeed.toFixed(1);
+    document.getElementById('ciUl').textContent = `±${(ulSpeed * (1 - ulConf/100) * 0.5).toFixed(1)} Mbps`;
+    document.getElementById('mUl').classList.add('lit');
+    hideThinking();
+    await wait(400);
+
+    // ── Phase 3: Ping + extras ────────────────────────────────────────────────
     setColor('gPing');
     document.getElementById('gUnit').textContent = 'ms';
     document.getElementById('gPhase').textContent = 'latency';
     document.getElementById('gMax').textContent = '150';
-    msg.textContent = 'Measuring latency…';
+    document.getElementById('gConf').classList.remove('show');
+    msg.textContent = 'Measuring latency & packet loss…';
     resetArc();
-    await wait(80);
-    await animTo(r.ping, 150, 1600);
-    document.getElementById('vPing').textContent = r.ping;
+
+    showThinking('Running ping rounds and packet loss estimation…');
+    const [{ ping, jitter }, packetLoss] = await Promise.all([
+      measurePing(6),
+      estimatePacketLoss(10)
+    ]);
+    hideThinking();
+
+    await animTo(ping, 150, 1000);
+    document.getElementById('vPing').textContent = ping;
+    document.getElementById('ciPing').textContent = `jitter ${jitter}ms`;
     document.getElementById('mPing').classList.add('lit');
+
+    // Extra metrics
+    document.getElementById('eJitter').textContent = jitter;
+    document.getElementById('eDns').textContent = timing.dns !== null ? timing.dns : '—';
+    document.getElementById('eTtfb').textContent = timing.ttfb !== null ? timing.ttfb : '—';
+    document.getElementById('ePktLoss').textContent = `${packetLoss}%`;
+    document.getElementById('extraMetrics').classList.add('show');
+    await wait(400);
+
+    // ── Phase 4: Gemini full analysis ─────────────────────────────────────────
+    msg.textContent = 'Gemini is writing your analysis…';
+    document.getElementById('gPhase').textContent = 'analyzing';
+    showThinking('Synthesizing all probe data for final diagnosis…');
     await wait(500);
 
-    // Phase 4 — AI
-    msg.textContent = 'AI is interpreting results…';
-    document.getElementById('gPhase').textContent = 'analyzing';
-    await wait(1800);
+    const analysisData = {
+      download: +dlSpeed.toFixed(1),
+      upload: +ulSpeed.toFixed(1),
+      ping,
+      jitter,
+      packetLoss,
+      dns: timing.dns,
+      ttfb: timing.ttfb,
+      dlProbeRounds: dlRound,
+      dlConfidence: dlConf,
+      ulProbeRounds: ulRound,
+      ulConfidence: ulConf,
+      isp: ispInfo,
+      device: deviceInfo,
+    };
 
-    const { score, prose, cases } = aiAnalyze(r); // ← swap for Claude API call
+    const { score, prose, cases } = await askGeminiAnalysis(analysisData);
+    hideThinking();
 
     document.getElementById('aiProse').innerHTML = prose;
     document.getElementById('ucList').innerHTML = cases.map(c => {
@@ -698,18 +1053,27 @@
     await wait(400);
     document.getElementById('sFill').style.width = score + '%';
 
-    // Restore gauge to show download result
+    // Reset gauge to show download
     setColor('gDl');
     document.getElementById('gUnit').textContent = 'Mbps';
     document.getElementById('gPhase').textContent = 'download';
     document.getElementById('gMax').textContent = '500';
-    setArc(r.download, 500);
+    document.getElementById('gConf').classList.remove('show');
+    setArc(dlSpeed, 500);
+
+    // Community stats
+    const stats = await fetchCommunityStats();
+    if (stats) {
+      document.getElementById('cAvgDl').textContent = `${stats.avgDownload} Mbps`;
+      document.getElementById('cAvgUl').textContent = `${stats.avgUpload} Mbps`;
+      document.getElementById('cTotal').textContent = stats.totalTests;
+      document.getElementById('community').classList.add('show');
+    }
 
     dot.classList.remove('on');
     msg.textContent = 'Test complete';
     btn.textContent = 'Run Again';
     btn.disabled = false;
-    document.getElementById('devNote').style.display = 'block';
     busy = false;
   }
 </script>
