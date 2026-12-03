@@ -80,6 +80,7 @@ git push origin main
 | `GEMINI_API_KEY` | Key dari Google AI Studio |
 | `SUPABASE_URL` | `https://xxxx.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role key dari Supabase |
+| `AES_KEY` | 32-byte hex key untuk enkripsi IP | `openssl rand -hex 32` |
 | `SUPABASE_ANON_KEY` | Anon key dari Supabase |
 | `TURNSTILE_SECRET_KEY` | Secret key dari Cloudflare Turnstile |
 | `HMAC_SECRET_KEY` | String acak (min 32 karakter) untuk signing nonce |
