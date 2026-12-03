@@ -60,6 +60,54 @@ function animTo(target, max, ms) {
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
+// ── GPS location (with CF fallback) ───────────────────────────────────────────
+/**
+ * Request browser GPS. Resolves with {latitude, longitude, accuracy_m, source}
+ * - source='gps'       → user allowed, koordinat tepat
+ * - source='cf'        → user tolak/timeout, fallback ke koordinat Cloudflare (city-level)
+ * - source='none'      → keduanya tidak tersedia
+ *
+ * Timeout 8s supaya tidak memblokir tes terlalu lama.
+ */
+async function getUserLocation(cfLat, cfLon) {
+  if (!navigator.geolocation) {
+    return cfLat != null
+      ? { latitude: cfLat, longitude: cfLon, accuracy_m: null, source: 'cf' }
+      : { latitude: null,  longitude: null,  accuracy_m: null, source: 'none' };
+  }
+
+  return new Promise(resolve => {
+    const timer = setTimeout(() => {
+      // Timeout → fallback ke CF
+      resolve(cfLat != null
+        ? { latitude: cfLat, longitude: cfLon, accuracy_m: null, source: 'cf' }
+        : { latitude: null,  longitude: null,  accuracy_m: null, source: 'none' }
+      );
+    }, 8000);
+
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        clearTimeout(timer);
+        resolve({
+          latitude:   pos.coords.latitude,
+          longitude:  pos.coords.longitude,
+          accuracy_m: Math.round(pos.coords.accuracy),
+          source:     'gps',
+        });
+      },
+      () => {
+        // Ditolak user → fallback ke CF
+        clearTimeout(timer);
+        resolve(cfLat != null
+          ? { latitude: cfLat, longitude: cfLon, accuracy_m: null, source: 'cf' }
+          : { latitude: null,  longitude: null,  accuracy_m: null, source: 'none' }
+        );
+      },
+      { enableHighAccuracy: true, timeout: 7500, maximumAge: 60000 }
+    );
+  });
+}
+
 // ── Hardware telemetry ─────────────────────────────────────────────────────────
 function getHardwareTelemetry() {
   const conn = navigator.connection || {};
@@ -80,7 +128,11 @@ async function measureIdlePing(rounds = 10) {
   // Fetch nonce from first probe
   const nonceRes = await fetch(`/api/ping?idle=1&_=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
   const nonceData = await nonceRes.json();
-  if (nonceData.nonce) probeNonce = { nonce: nonceData.nonce, token: nonceData.token };
+  if (nonceData.token) probeNonce = {
+    token:     nonceData.token,
+    latitude:  nonceData.latitude  ?? null,
+    longitude: nonceData.longitude ?? null,
+  };
   if (nonceData.colo) $('edgeColo').textContent = `Edge: ${nonceData.colo}`;
   times.push(nonceData.server_time_ms || nonceRes.headers.get('x-rtt-ms') || 20);
 
@@ -356,6 +408,13 @@ async function startTest() {
     $('ciJitter').textContent = `jitter ${idle_jitter_ms}ms`;
     $('cardPing').style.opacity = '1';
 
+    // ── 1b. GPS (paralel saat idle ping selesai, CF coords sudah ada dari probeNonce) ─
+    // Minta GPS sekarang — popup muncul di sini, tidak memblokir pengukuran karena
+    // kita await-nya baru di step AI analysis (ada ~8s jendela untuk user respond)
+    const cfLat = probeNonce?.latitude  ?? null;
+    const cfLon = probeNonce?.longitude ?? null;
+    const gpsPromise = getUserLocation(cfLat, cfLon);
+
     // ── 2. Download ───────────────────────────────────────────────────────────
     ui.status('Mengukur kecepatan unduh…');
     ui.phase('download');
@@ -409,6 +468,9 @@ async function startTest() {
     ui.phase('analyzing');
     ui.think('Menyintesis semua data probe untuk diagnosis akhir…');
 
+    // Tunggu GPS (sudah diminta sejak idle ping selesai, jadi ada ~8s window)
+    const loc = await gpsPromise;
+
     const payload = {
       idle_ping_ms,
       idle_jitter_ms,
@@ -418,6 +480,11 @@ async function startTest() {
       upload_loaded_ping_ms:      ul.upload_loaded_ping_ms,
       packet_loss_pct:            pktLoss,
       hardware:                   hw,
+      // Lokasi: GPS jika diizinkan, CF city-level sebagai fallback
+      gps_latitude:               loc.latitude,
+      gps_longitude:              loc.longitude,
+      gps_accuracy_m:             loc.accuracy_m,
+      location_source:            loc.source,   // 'gps' | 'cf' | 'none'
       turnstile_token:            turnstileToken || '',
       nonce_token:                probeNonce?.token || '',
     };

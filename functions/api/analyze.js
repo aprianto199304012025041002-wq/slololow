@@ -225,8 +225,23 @@ export async function onRequestPost({ request, env, context }) {
   // 6. Encrypt IP (non-blocking on failure)
   const ip_encrypted = await encryptIP(clientIP, env.AES_KEY).catch(() => null);
 
-  // 7. Reverse geocode (Nominatim) — 3s timeout, fails gracefully
-  const revGeo = await reverseGeocode(geo.latitude, geo.longitude);
+  // 7. Pilih koordinat terbaik: GPS user (akurat) → CF city-level (fallback)
+  const gpsLat = parseFloat(body.gps_latitude);
+  const gpsLon = parseFloat(body.gps_longitude);
+  const hasGPS = !isNaN(gpsLat) && !isNaN(gpsLon);
+
+  const finalLat = hasGPS ? gpsLat : geo.latitude;
+  const finalLon = hasGPS ? gpsLon : geo.longitude;
+  const locationSource = body.location_source || (hasGPS ? 'gps' : 'cf');
+
+  // Override geo coords jika GPS tersedia
+  if (hasGPS) {
+    geo.latitude  = gpsLat;
+    geo.longitude = gpsLon;
+  }
+
+  // Reverse geocode (Nominatim) — 3s timeout, fails gracefully
+  const revGeo = await reverseGeocode(finalLat, finalLon);
 
   // 8. Quantized AI cache
   const cacheKey = quantizedKey(geo.isp_asn, geo.city, metrics.dl, metrics.ping, body.bufferbloat_grade);
@@ -285,6 +300,8 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     kecamatan:               revGeo.kecamatan   ?? null,
     kabupaten:               revGeo.kabupaten   ?? null,
     display_address:         revGeo.display_addr ?? null,
+    location_source:         locationSource,
+    gps_accuracy_m:          hasGPS ? (parseFloat(body.gps_accuracy_m) || null) : null,
     http_protocol:           geo.http_protocol,
     edge_colo:               geo.edge_colo,
     idle_ping_ms:            metrics.ping,

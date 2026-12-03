@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS test_samples (
   kecamatan                TEXT,                           -- city_district / town
   kabupaten                TEXT,                           -- county / regency
   display_address          TEXT,                           -- full display_name from Nominatim
+  location_source          TEXT,                           -- 'gps' | 'cf' | 'none'
+  gps_accuracy_m           FLOAT4,                         -- GPS accuracy radius (meter), null jika CF fallback
 
   -- Network layer
   http_protocol            TEXT,
