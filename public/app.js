@@ -460,7 +460,7 @@ async function startTest() {
     $('eLoadedPing').textContent = dl.download_loaded_ping_ms ? `${dl.download_loaded_ping_ms}ms` : '—';
     $('eJitter').textContent     = idle_jitter_ms;
     $('ePktLoss').textContent    = `${pktLoss}%`;
-    $('eNetwork').textContent    = hw.effective_type || '—';
+    $('eNetwork').textContent    = finalNetwork;
     $('extraRow').style.opacity  = '1';
 
     // ── 5. AI analysis ────────────────────────────────────────────────────────
@@ -471,6 +471,22 @@ async function startTest() {
     // Tunggu GPS (sudah diminta sejak idle ping selesai, jadi ada ~8s window)
     const loc = await gpsPromise;
 
+    // Hitung bufferbloat final (pakai loaded ping download)
+    const finalBloatGrade = gradeBufferbloat(idle_ping_ms, dl.download_loaded_ping_ms);
+
+    // Infer tipe jaringan dari kecepatan + effective_type
+    const inferNetwork = (dl, ul, et) => {
+      if (et === '4g' && dl < 50)  return '4G';
+      if (et === '3g')              return '3G';
+      if (et === '2g' || et === 'slow-2g') return '2G';
+      if (dl >= 500 || ul >= 200)   return 'Fiber 10G';
+      if (dl >= 100)                return 'Fiber';
+      if (dl >= 20)                 return 'Cable/HFC';
+      if (dl >= 5)                  return 'DSL';
+      return 'Unknown';
+    };
+    const finalNetwork = inferNetwork(dl.speed, ul.speed, hw.effective_type);
+
     const payload = {
       idle_ping_ms,
       idle_jitter_ms,
@@ -479,12 +495,15 @@ async function startTest() {
       download_loaded_ping_ms:    dl.download_loaded_ping_ms,
       upload_loaded_ping_ms:      ul.upload_loaded_ping_ms,
       packet_loss_pct:            pktLoss,
-      hardware:                   hw,
+      bufferbloat_grade:          finalBloatGrade,
+      inferred_network:           finalNetwork,
+      hardware_concurrency:       hw.cpu_cores,
+      device_memory_gb:           hw.device_memory_gb,
       // Lokasi: GPS jika diizinkan, CF city-level sebagai fallback
       gps_latitude:               loc.latitude,
       gps_longitude:              loc.longitude,
       gps_accuracy_m:             loc.accuracy_m,
-      location_source:            loc.source,   // 'gps' | 'cf' | 'none'
+      location_source:            loc.source,
       turnstile_token:            turnstileToken || '',
       nonce_token:                probeNonce?.token || '',
     };
