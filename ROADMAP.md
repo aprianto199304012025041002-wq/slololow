@@ -268,6 +268,54 @@ Data yang terkumpul bisa diolah menjadi:
 
 ---
 
+## Keputusan Desain & Alasan
+
+Bagian ini mencatat keputusan teknis spesifik beserta alasannya, agar tidak diubah tanpa memahami konteksnya.
+
+### GPS popup timing
+GPS diminta **setelah idle ping selesai**, bukan di awal. Alasan:
+- Idle ping (~3 detik) memberi waktu CF metadata (`latitude`/`longitude`) sudah tersedia sebagai fallback
+- Download + upload berjalan ~8 detik setelah idle ping — cukup window untuk user merespons popup
+- Jika popup muncul di awal, user mungkin tolak karena belum paham konteksnya
+- Pengukuran tidak terblokir sama sekali — GPS di-await baru saat step AI analysis
+
+### Akurasi koordinat CF vs GPS
+- **Koordinat Cloudflare** (`request.cf.latitude/longitude`) = titik pusat kota/region ISP, bukan lokasi user
+- Nominatim pada koordinat CF → kelurahan area pusat kota, **bukan kelurahan user**
+- **GPS browser** = lokasi tepat user (akurasi 10–30m tergantung device)
+- Kolom `location_source` (`'gps'`/`'cf'`/`'none'`) menandai mana yang dipakai — penting untuk filter analitik agar tidak campur aduk akurasi
+- Untuk statistik ISP per wilayah: data `location_source='cf'` tetap berguna karena ISP biasanya melayani area kota, bukan per kelurahan
+
+### Hardware disimpan sebagai kolom terpisah, bukan JSONB
+Keputusan: `hardware_concurrency` dan `device_memory_gb` disimpan sebagai kolom flat, bukan satu kolom JSONB `hardware`.
+Alasan:
+- Queryable langsung (`WHERE device_memory_gb < 2`) tanpa JSON operator
+- Index-able untuk analitik korelasi device vs performa
+- Data lain dari `navigator.connection` (effectiveType, downlink, rtt) tidak disimpan ke DB karena sudah ter-cover oleh `inferred_network` dan pengukuran aktual
+
+### Supabase free tier — risiko pause
+Supabase free tier akan **pause otomatis jika tidak ada aktivitas selama 1 minggu**. Mitigasi:
+- Jika traffic organik sudah ada, tidak akan pause
+- Jika masih sepi: buat cron job eksternal (misalnya Cloudflare Worker scheduled) yang ping Supabase setiap 3 hari
+- Alternatif jangka panjang: upgrade ke Supabase Pro ($25/bulan) atau migrasi ke D1
+
+### Filosofi pengembangan
+SlololoW dibangun dengan pendekatan **vibe coding yang terstruktur** — bukan vibe coding liar. Perbedaannya:
+
+| Vibe coding liar | SlololoW |
+|-----------------|----------|
+| Fitur dulu, arsitektur belakangan | Blueprint V2 ditetapkan sebelum kode ditulis |
+| Security ditambal setelah incident | CIA Triad dirancang dari awal (HMAC, Turnstile, enkripsi IP, RLS) |
+| Tidak ada dokumentasi | ROADMAP.md sebagai source of truth |
+| Langsung ke `main` | Branch strategy dev/main |
+| "Nanti aja dipikirin" | Scale-up plan sudah terdokumentasi sejak awal |
+
+Pola yang dihindari: *fitur jalan → deploy → viral → panik tambal security → rewrite arsitektur → technical debt → burnout.*
+
+Yang tetap perlu diingat: kode ditulis AI belum tentu benar secara kriptografi — implementasi AES-GCM dan HMAC **wajib diaudit manusia** sebelum data sensitif nyata masuk production.
+
+---
+
 ## Catatan Teknis Penting untuk Agent AI
 
 1. **Jangan ubah arsitektur utama** (Cloudflare Pages/Functions + Supabase) tanpa alasan kuat dan tulis di bagian Perubahan Arah.
