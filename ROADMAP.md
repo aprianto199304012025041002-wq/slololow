@@ -29,7 +29,7 @@ Browser (public/)
 
 Cloudflare Functions (functions/api/)
   ├── ping.js          — Baseline ping + HMAC nonce + seluruh CF geo metadata
-  ├── download.js      — Stream download (max 5 MB, 4s budget, pseudo-random fill)
+  ├── download.js      — Stream download (max 25 MB, 4s budget, pseudo-random fill)
   ├── upload.js        — Drain upload body (max 2 MB)
   ├── analyze.js       — Pipeline utama: Turnstile → HMAC → rate limit → GPS → Nominatim → AI cache → Gemini → Supabase
   └── stats.js         — Leaderboard ISP (CF cache 5 menit → Supabase view)
@@ -137,6 +137,18 @@ Perubahan:
 - `hardware_concurrency` dan `device_memory_gb` dikirim eksplisit
 - UI `eNetwork` sekarang tampilkan `inferred_network` bukan raw `effectiveType`
 
+### v1.4 — Naikkan download cap ke 25 MB
+**Commit:** `eb323ee`
+**Alasan:** 5 MB terlalu kecil untuk koneksi cepat (Fiber 100 Mbps habis dalam <1 detik, tidak akurat). 25 MB layak karena:
+- Cloudflare zero egress fee — tidak ada biaya bandwidth
+- Streaming adalah I/O-bound — network wait tidak dihitung sebagai CPU time (limit 10ms)
+- Hard cap 4 detik sudah ada di kode, mencegah request liar
+- Default request size juga naik dari 2 MB → 5 MB
+
+Perubahan:
+- `download.js`: hard cap `5_000_000` → `25_000_000` bytes
+- `download.js`: default bytes `2000000` → `5000000`
+
 ---
 
 ## Rencana ke Depan
@@ -147,6 +159,18 @@ Perubahan:
 - [ ] **Error state UI** — tampilan proper jika Turnstile gagal, rate limit kena, atau koneksi timeout
 - [ ] **Gemini budget cap** — set hard limit di Google AI Studio agar tidak boncos
 - [ ] **Setup Cloudflare Pages** — connect repo GitHub, set semua env vars, deploy pertama
+- [ ] **Run supabase_schema.sql** — eksekusi di Supabase SQL Editor untuk buat tabel + index + view
+
+### Sudah Selesai ✅
+- [x] **Arsitektur Cloudflare Pages/Functions** — zero-cost, edge serverless
+- [x] **Supabase schema 35 kolom** — `supabase_schema.sql` siap dijalankan
+- [x] **AES-256-GCM IP encryption** — IP tersimpan terenkripsi, tidak pernah plain text
+- [x] **Full CF geo metadata** — ASN, kota, region, lat/lon, timezone, postalCode, dll
+- [x] **Nominatim reverse geocoding** — kelurahan/kecamatan/kabupaten dari koordinat
+- [x] **GPS browser + CF fallback** — GPS 8s timeout → fallback otomatis ke koordinat CF
+- [x] **Fix 4 kolom null** — bufferbloat_grade, inferred_network, hardware_concurrency, device_memory_gb
+- [x] **ROADMAP.md** — source of truth untuk semua developer dan AI agent
+- [x] **Download cap 25 MB** — naik dari 5 MB, feasible karena I/O-bound + zero egress fee
 
 ### Prioritas Sedang
 - [ ] **Sentry error tracking** (free tier) — monitoring error production
