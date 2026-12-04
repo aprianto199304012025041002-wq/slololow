@@ -1,13 +1,13 @@
 /**
  * /api/download — Adaptive streaming payload generator
- * Hard cap: 5 MB max · 4s server-side stream budget
+ * Hard cap: 25 MB max · 4s server-side stream budget
  * Zero npm dependencies
  */
 
 export async function onRequest(context) {
   const { request } = context;
   const url   = new URL(request.url);
-  const bytes = Math.min(parseInt(url.searchParams.get('bytes') || '2000000'), 5_000_000);
+  const bytes = Math.min(parseInt(url.searchParams.get('bytes') || '5000000'), 25_000_000);
 
   // Streaming response — CF Workers support ReadableStream
   let sent = 0;
