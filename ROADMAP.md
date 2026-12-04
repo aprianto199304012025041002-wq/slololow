@@ -167,6 +167,107 @@ Perubahan:
 
 ---
 
+## Strategi Skalabilitas
+
+### Ekspektasi realistis
+Proyeksi awal: **puluhan tes/hari** dari lingkaran teman/komunitas kecil. Free tier lebih dari cukup untuk jangka panjang sebelum perlu upgrade apapun.
+
+### Kapasitas free tier saat ini
+
+| Layanan | Limit Free | Estimasi Kapasitas |
+|---------|-----------|-------------------|
+| Cloudflare Pages/Functions | 100.000 req/hari | ~20.000 tes/hari (1 tes ≈ 5 req) |
+| Supabase DB | 500 MB | ~2–5 juta baris (dengan rollup 30 hari) |
+| Supabase koneksi | 60 koneksi | Bottleneck pertama jika spike |
+| Supabase bandwidth | 5 GB/bulan | Aman untuk skala kecil-menengah |
+| Gemini 2.5 Flash | Quota harian | Dilindungi quantized cache (1 jam) |
+| Nominatim | 1 req/detik | Aman (1 call per tes) |
+
+### Tahapan scale-up
+
+**Fase 1 — Saat ini (0–1.000 tes/hari):**
+Free tier semua layanan. Tidak ada yang perlu diubah.
+
+**Fase 2 — Komunitas (1.000–20.000 tes/hari):**
+- Monitor Supabase connection pool — jika mulai bottleneck, aktifkan **PgBouncer** (tersedia di Supabase free)
+- Set Gemini budget alert di Google AI Studio
+- Pertimbangkan Cloudflare Workers Paid ($5/bulan) untuk headroom
+
+**Fase 3 — Skala nasional (>20.000 tes/hari):**
+- **Cloudflare D1** untuk raw `test_samples` (write-heavy, 100k write/hari gratis, latensi edge ~1ms)
+- **Supabase** tetap untuk `daily_isp_summary` dan analytics (read-heavy, PostgreSQL penuh)
+- Supabase Pro ($25/bulan) jika butuh lebih dari 60 koneksi dan tanpa pause
+- Arsitektur dual-DB: D1 → insert cepat → pg_cron export ke Supabase tiap malam
+
+**Pola migrasi D1 (jika diperlukan):**
+```
+test_samples (Supabase) → dipecah →
+  raw_samples (D1, 30 hari, write-heavy)
+  daily_isp_summary (Supabase, permanen, analytics)
+```
+Perubahan hanya di `analyze.js` (insert ke D1) dan rollup function (export D1 → Supabase).
+
+### Yang sudah dibangun untuk mendukung scale
+- **Quantized AI cache** — profil jaringan identik tidak panggil Gemini ulang (hemat kuota drastis)
+- **CF Cache untuk stats** — TTL 5 menit, Supabase tidak kena query setiap load leaderboard
+- **Non-blocking Supabase insert** via `context.waitUntil()` — response tetap cepat walau DB lambat
+- **Rollup + prune pg_cron** — raw data 30 hari, arsip selamanya di `daily_isp_summary`
+
+---
+
+## Pertimbangan Legal & Operasional
+
+### Wajib sebelum promosi publik
+- **Privacy Policy** — wajib karena mengumpulkan koordinat GPS dan IP (meski terenkripsi)
+  - Mencakup: data apa yang dikumpulkan, disimpan berapa lama, siapa yang bisa akses, cara hapus data
+  - **UU PDP Indonesia** (berlaku) — ada kewajiban notifikasi dan hak subjek data
+  - **GDPR** — berlaku jika ada user dari EU (koordinat + IP = personal data)
+- **Terms of Service** — batas penggunaan wajar, disclaimer akurasi pengukuran, larangan abuse
+
+### Observability (produksi yang sehat)
+- **Sentry** (free tier) — error tracking di `app.js` dan Functions
+- **Cloudflare Analytics** — sudah built-in, pantau req/error rate per endpoint
+- **Gemini budget alert** — set di Google AI Studio, cegah tagihan tak terduga
+- Logging minimal di `analyze.js` untuk track: % cache hit, % Gemini fallback, % tes gagal
+
+### Pipeline deployment yang aman
+- **Branch `dev`** untuk development dan testing
+- **Branch `main`** = production (CF Pages auto-deploy)
+- Tidak ada perubahan langsung ke `main` tanpa test di `dev` dulu
+- Rollback: CF Pages menyimpan history deployment, bisa rollback 1 klik
+
+### Security yang perlu diaudit manusia
+- Implementasi AES-256-GCM di `analyze.js` — perlu review kriptografi
+- HMAC nonce timing — pastikan tidak vulnerable ke timing attack
+- Nominatim User-Agent — pastikan tidak melanggar ToS OSM
+- Turnstile widget invisible — pastikan tidak ada bypass yang diketahui
+
+---
+
+## Potensi Pengolahan Data
+
+Data yang terkumpul bisa diolah menjadi:
+
+**Analitik & Visualisasi**
+- Peta panas kecepatan per kelurahan/kecamatan
+- Ranking ISP per kota/provinsi (DL, UL, ping, bufferbloat)
+- Tren kualitas jaringan harian/mingguan/bulanan
+- Perbandingan HTTP/2 vs HTTP/3 antar ISP
+- Identifikasi "dead zone" — kecamatan dengan packet loss tinggi
+
+**Business & Regulasi**
+- Laporan untuk BRTI/Kominfo (kualitas broadband per provinsi)
+- Benchmark ISP untuk media tech
+- Data referensi untuk ISP internal QoS monitoring
+- SLA monitoring untuk enterprise multi-cabang
+
+**Produk Lanjutan**
+- API publik — developer query rata-rata ping ISP per kota saat ini
+- Alert degradasi — notifikasi Telegram/email jika ISP drop drastis
+- Rekomendasi ISP terbaik berdasarkan lokasi user
+
+---
+
 ## Catatan Teknis Penting untuk Agent AI
 
 1. **Jangan ubah arsitektur utama** (Cloudflare Pages/Functions + Supabase) tanpa alasan kuat dan tulis di bagian Perubahan Arah.
