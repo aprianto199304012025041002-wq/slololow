@@ -195,6 +195,25 @@ Perubahan:
   - Grafik line chart SVG vanilla (tanpa library eksternal), menampilkan top 5 provinsi
   - Kolom `region` ditambahkan ke `daily_isp_summary` untuk konsistensi arsip jangka panjang
 
+### v2.0 — Alert otomatis degradasi ISP
+**Tanggal:** 9 Des 2026
+
+Perubahan:
+- `functions/api/alert-check.js` (baru): endpoint `GET /api/alert-check` — deteksi degradasi ISP via RPC `check_isp_degradation()`, kirim notifikasi ke Telegram, cooldown 2 jam per ISP via CF Cache. Dilindungi header `X-Alert-Secret` atau param `?secret=`. Dipanggil oleh external cron gratis (cron-job.org setiap 15 menit).
+- `supabase_schema.sql`: tambah SQL function `check_isp_degradation()` — bandingkan avg DL/ping 1 jam terakhir vs baseline 1–7 jam sebelumnya. Ambang: DL turun >30% ATAU ping naik >50%. Window recent: min 2 sampel. Window baseline: min 3 sampel.
+- `README.md`: tambah section "Setup Alert Otomatis Degradasi ISP" (Telegram bot setup, cron-job.org, test manual). Tambah 3 env var opsional (`ALERT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
+- `ROADMAP.md`: tandai Alert otomatis ✅.
+
+Env var baru (semua opsional — fitur hanya aktif jika diisi):
+- `ALERT_SECRET` — proteksi endpoint dari akses liar
+- `TELEGRAM_BOT_TOKEN` — token dari BotFather
+- `TELEGRAM_CHAT_ID` — chat ID grup/channel tujuan notifikasi
+
+Desain keputusan:
+- **Kenapa HTTP endpoint + external cron, bukan Cloudflare Cron Trigger?** — CF Cron Trigger hanya ada di Workers, bukan Pages Functions. Workaround: endpoint HTTP + cron-job.org (gratis, 1 menit granularity).
+- **Kenapa CF Cache untuk cooldown?** — Ephemeral, zero-cost, cukup untuk use case ini. Alternatif (Supabase row) butuh kolom baru + RLS tuning dan overhead DB untuk operasi sederhana.
+- **Kenapa `SECURITY DEFINER` di SQL function?** — `check_isp_degradation()` perlu baca `test_samples` yang zero public RLS. `SECURITY DEFINER` + `GRANT EXECUTE TO service_role` memastikan hanya backend (via service_role key) yang bisa memanggil, bukan anon.
+
 ### v1.9 — Peta choropleth provinsi
 **Tanggal:** 9 Des 2026
 
@@ -254,7 +273,7 @@ Env var baru (opsional):
 - [x] **Sentry server-side (Cloudflare Functions)** — `reportToSentry()` di `analyze.js`: parse `SENTRY_DSN` env var → kirim ke Sentry HTTP API langsung tanpa library. Opsional: jika `SENTRY_DSN` tidak diisi, tidak error. Aktif di titik: Gemini timeout/error.
 - [x] **API publik** — `GET /api/public/isp` di `functions/api/public/isp.js`, filter `city`/`isp`/`limit`, edge-cached 5 menit. Dokumentasi + interactive playground di `public/api-docs.html`.
 - [x] **Peta choropleth** — section baru di `stats.html`: peta SVG Indonesia 38 provinsi (equirectangular projection, vanilla JS, GeoJSON dari CDN jsdelivr). Provinsi diwarnai berdasarkan rata-rata kecepatan unduh 30 hari. Tooltip hover menampilkan DL/UL/ping/sampel. Ramp warna indigo: abu (no data) → biru tua → indigo cerah. CF region name di-map ke GeoJSON via `PROV_MAP` + normalisasi lowercase. Fetch `stats-trend` hanya sekali, hasilnya dibagi ke trend chart dan choropleth.
-- [ ] **Alert otomatis** — notifikasi jika ISP tertentu degradasi drastis
+- [x] **Alert otomatis** — `GET /api/alert-check`: deteksi degradasi ISP (DL turun >30% atau ping naik >50%), kirim notifikasi Telegram, cooldown 2 jam per ISP via CF Cache. SQL function `check_isp_degradation()` di Supabase. Setup via external cron gratis (cron-job.org).
 - [ ] **Migrasi D1** — jika traffic mencapai ribuan tes/hari, raw data pindah ke Cloudflare D1
 
 ### Tidak Akan Dilakukan (scope out)

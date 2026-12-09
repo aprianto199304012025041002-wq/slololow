@@ -265,3 +265,60 @@ GROUP BY DATE(created_at), region
 ORDER BY day ASC, region ASC;
 
 GRANT SELECT ON public_province_trend TO anon, authenticated;
+
+-- ============================================================
+-- v2.0 — Alert: fungsi deteksi degradasi ISP
+-- ============================================================
+CREATE OR REPLACE FUNCTION check_isp_degradation()
+RETURNS TABLE(
+  isp_name          TEXT,
+  recent_dl         NUMERIC,
+  recent_ping       NUMERIC,
+  recent_n          BIGINT,
+  baseline_dl       NUMERIC,
+  baseline_ping     NUMERIC,
+  baseline_n        BIGINT,
+  dl_drop_pct       NUMERIC,
+  ping_increase_pct NUMERIC
+) LANGUAGE sql SECURITY DEFINER AS $$
+  WITH recent AS (
+    SELECT isp_name,
+           ROUND(AVG(download_mbps)::numeric, 1) AS dl,
+           ROUND(AVG(idle_ping_ms)::numeric,  1) AS ping,
+           COUNT(*)                               AS n
+    FROM   test_samples
+    WHERE  created_at >= now() - INTERVAL '1 hour'
+      AND  is_valid_sample = true
+      AND  isp_name IS NOT NULL
+    GROUP  BY isp_name
+    HAVING COUNT(*) >= 2
+  ),
+  baseline AS (
+    SELECT isp_name,
+           ROUND(AVG(download_mbps)::numeric, 1) AS dl,
+           ROUND(AVG(idle_ping_ms)::numeric,  1) AS ping,
+           COUNT(*)                               AS n
+    FROM   test_samples
+    WHERE  created_at BETWEEN now() - INTERVAL '7 hours' AND now() - INTERVAL '1 hour'
+      AND  is_valid_sample = true
+      AND  isp_name IS NOT NULL
+    GROUP  BY isp_name
+    HAVING COUNT(*) >= 3
+  )
+  SELECT r.isp_name,
+         r.dl,
+         r.ping,
+         r.n,
+         b.dl,
+         b.ping,
+         b.n,
+         ROUND(((b.dl  - r.dl)   / NULLIF(b.dl,  0) * 100)::numeric, 1),
+         ROUND(((r.ping - b.ping) / NULLIF(b.ping, 0) * 100)::numeric, 1)
+  FROM   recent r
+  JOIN   baseline b USING (isp_name)
+  WHERE  r.dl  < b.dl  * 0.7      -- download turun >30%
+     OR  r.ping > b.ping * 1.5    -- ping naik >50%
+  ORDER  BY ((b.dl - r.dl) / NULLIF(b.dl, 0)) DESC NULLS LAST;
+$$;
+
+GRANT EXECUTE ON FUNCTION check_isp_degradation() TO service_role;

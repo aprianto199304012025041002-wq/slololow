@@ -102,6 +102,9 @@ git push origin main
 | `HMAC_SECRET` | 32-byte hex, generate: `openssl rand -hex 32` |
 | `AES_KEY` | 32-byte hex untuk enkripsi IP, generate: `openssl rand -hex 32` |
 | `SENTRY_DSN` | *(opsional)* DSN dari Sentry untuk error tracking server-side |
+| `ALERT_SECRET` | *(opsional)* Rahasia untuk proteksi endpoint `/api/alert-check` |
+| `TELEGRAM_BOT_TOKEN` | *(opsional)* Token bot Telegram untuk notifikasi degradasi ISP |
+| `TELEGRAM_CHAT_ID` | *(opsional)* Chat ID tujuan notifikasi Telegram (bisa group/channel) |
 
 6. Klik **Save and Deploy** → selesai!
 
@@ -127,6 +130,9 @@ SUPABASE_ANON_KEY=...
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA  # test key
 HMAC_SECRET=random_hex_string_min_32_chars
 AES_KEY=random_32_byte_hex_key
+ALERT_SECRET=random_secret_string
+TELEGRAM_BOT_TOKEN=...
+TELEGRAM_CHAT_ID=...
 ```
 
 ---
@@ -152,12 +158,57 @@ slololow/
 │       ├── analyze.js        # AI brain: Turnstile + HMAC + reverse geocode + cache + Gemini + Supabase
 │       ├── stats.js          # Leaderboard ISP per kota (edge-cached 5 min, 24 jam)
 │       ├── stats-national.js # Leaderboard ISP nasional (edge-cached 10 min, 7 hari)
-│       └── stats-trend.js    # Tren harian per provinsi (edge-cached 10 min, 30 hari)
+│       ├── stats-trend.js    # Tren harian per provinsi (edge-cached 10 min, 30 hari)
+│       └── alert-check.js    # Deteksi degradasi ISP + notifikasi Telegram (dipanggil via cron-job.org)
 ├── supabase_schema.sql       # Tabel 35 kolom, RLS, view publik, pg_cron rollup (idempotent)
 ├── ROADMAP.md                # Source of truth: sejarah dev, keputusan teknis, rencana ke depan
 ├── .gitignore
 └── README.md
 ```
+
+---
+
+## Setup Alert Otomatis Degradasi ISP
+
+Fitur ini opsional. Ketika aktif, sistem akan mendeteksi penurunan performa ISP secara otomatis dan mengirim notifikasi ke Telegram.
+
+### Cara kerja
+
+- Endpoint `GET /api/alert-check` memanggil SQL function `check_isp_degradation()` di Supabase
+- Ambang batas: download turun >30% ATAU ping naik >50% dibanding baseline 1–7 jam sebelumnya
+- Cooldown 2 jam per ISP (via Cloudflare Cache) untuk mencegah spam notifikasi
+- Dipanggil secara periodik oleh external cron gratis (cron-job.org)
+
+### Langkah setup
+
+1. **Buat Telegram Bot**
+   - Chat dengan [@BotFather](https://t.me/BotFather) → `/newbot` → catat token
+   - Tambahkan bot ke group/channel tujuan → kirim pesan apapun
+   - Ambil Chat ID: `https://api.telegram.org/bot<TOKEN>/getUpdates`
+
+2. **Tambahkan env vars** di Cloudflare Pages Settings → Environment variables:
+   - `ALERT_SECRET` = string rahasia (bebas, min 16 karakter)
+   - `TELEGRAM_BOT_TOKEN` = token dari BotFather
+   - `TELEGRAM_CHAT_ID` = chat ID grup/channel (biasanya negatif untuk grup)
+
+3. **Jalankan SQL function** di Supabase SQL Editor (sudah ada di `supabase_schema.sql`):
+   ```sql
+   -- Pastikan supabase_schema.sql sudah di-run ulang setelah update v2.0
+   -- Atau jalankan bagian "v2.0 — Alert" saja
+   ```
+
+4. **Setup cron di [cron-job.org](https://cron-job.org)** (gratis):
+   - Buat akun → **CREATE CRONJOB**
+   - URL: `https://slololow.pages.dev/api/alert-check?secret=<ALERT_SECRET>`
+   - Schedule: setiap 15 menit
+   - Method: GET
+   - Aktifkan → Save
+
+5. **Test manual**:
+   ```bash
+   curl "https://slololow.pages.dev/api/alert-check?secret=<ALERT_SECRET>"
+   ```
+   Response berhasil: `{"ok":true,"alerts_sent":0,"message":"No degradation detected"}`
 
 ---
 
