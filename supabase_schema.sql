@@ -3,6 +3,10 @@
 -- Run this in Supabase SQL Editor (once, top to bottom)
 -- ============================================================
 
+-- ── Extensions (wajib sebelum ll_to_earth dipakai di index) ──
+CREATE EXTENSION IF NOT EXISTS cube;
+CREATE EXTENSION IF NOT EXISTS earthdistance;
+
 -- ── Main table ───────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS test_samples (
   -- Identity
