@@ -149,33 +149,57 @@ Perubahan:
 - `download.js`: hard cap `5_000_000` → `25_000_000` bytes
 - `download.js`: default bytes `2000000` → `5000000`
 
+### v1.5 — Deploy ke Cloudflare Pages + fix 2 bug kritis blocking production
+**Commits:** `9879e5a`, `2d48432`, `5c41898`, `6b774f8`, `2a1ed7a`
+**Alasan:** Deploy pertama ke production mengungkap bug yang tidak kelihatan di development.
+
+Infrastruktur yang disiapkan:
+- Supabase project dibuat, `supabase_schema.sql` dijalankan (+ fix: `CREATE EXTENSION cube`/`earthdistance` wajib sebelum `ll_to_earth` index bisa dipakai)
+- Cloudflare Turnstile widget dibuat (mode Invisible, hostname `pages.dev`), site key dipasang di `index.html`
+- Google AI Studio Gemini API key dibuat
+- Cloudflare Pages project `slololow` di-deploy via GitHub integration (build output: `public/`), 7 env vars diisi
+- Live di **slololow.pages.dev**
+
+Bug kritis yang ditemukan & diperbaiki saat testing end-to-end:
+1. **`ReferenceError: finalNetwork` before initialization** (`app.js`) — variabel dipakai di UI update sebelum dideklarasikan (temporal dead zone). Fix: pindahkan deklarasi `inferNetwork()`/`finalNetwork` ke atas sebelum dipakai.
+2. **`TypeError` crash di `/api/analyze`** (`analyze.js`) — handler destructuring `{ request, env, context }` salah; di Cloudflare Pages Functions, `waitUntil` adalah properti langsung dari argumen handler, bukan nested di field `context`. Akibatnya crash setiap kali `SUPABASE_URL`+`SUPABASE_SERVICE_KEY` terisi (500 Internal Server Error, HTML generik dari Cloudflare). Fix: destructure `waitUntil` langsung.
+3. **Field-name mismatch render diagnosis** (`app.js`) — `renderDiag()` dan ISP pill dibuat untuk skema response yang tidak pernah dikirim backend (`d.diagnosis_id`, `d.qoe_ratings.competitive_gaming`, `result.isp_name` flat). Response asli: `{ ok, diagnosis: {diagnosis, tip, streaming_4k, video_call, gaming, score}, geo, from_cache }`. Akibatnya diagnosis/tip/rating QoE/ISP pill semua tampil `—` meski Gemini sukses. Fix: baca field sesuai response asli.
+
+Hasil test end-to-end (9 Des 2026): pengukuran DL/UL/ping/bufferbloat/packet loss sukses, diagnosis Gemini dalam Bahasa Indonesia tampil lengkap, ISP pill (LIFEMEDIA, Telkomsel) tampil benar, data masuk ke `test_samples` (5 rows) dan ter-agregasi di view `public_isp_stats` sampai level kecamatan (Gondomanan, Banguntapan).
+
+**Pelajaran penting:** Cloudflare Pages Functions handler signature itu `({ request, env, waitUntil, params, next, data })` — bukan `{ request, env, context }`. Jangan ulangi kesalahan ini di function baru.
+
 ---
 
 ## Rencana ke Depan
 
 ### Prioritas Tinggi (sebelum promosi publik)
-- [ ] **Privacy Policy** — wajib karena simpan GPS + IP terenkripsi (UU PDP Indonesia + GDPR jika ada user EU)
+- [ ] **Privacy Policy** — wajib karena simpan GPS + IP terenkripsi (UU PDP Indonesia + GDPR jika ada user EU), juga wajib referensikan Turnstile Privacy Addendum
 - [ ] **Terms of Service** — batas penggunaan, disclaimer akurasi pengukuran
 - [ ] **Error state UI** — tampilan proper jika Turnstile gagal, rate limit kena, atau koneksi timeout
 - [ ] **Gemini budget cap** — set hard limit di Google AI Studio agar tidak boncos
-- [ ] **Setup Cloudflare Pages** — connect repo GitHub, set semua env vars, deploy pertama
-- [ ] **Run supabase_schema.sql** — eksekusi di Supabase SQL Editor untuk buat tabel + index + view
+- [ ] **PWA icons** — `public/icons/icon-192.png` dkk belum ada file-nya, manifest.json 404 (kosmetik, tidak blocking)
 
 ### Sudah Selesai ✅
 - [x] **Arsitektur Cloudflare Pages/Functions** — zero-cost, edge serverless
-- [x] **Supabase schema 35 kolom** — `supabase_schema.sql` siap dijalankan
+- [x] **Supabase schema 35 kolom** — dijalankan, tabel + index + 2 view aktif
 - [x] **AES-256-GCM IP encryption** — IP tersimpan terenkripsi, tidak pernah plain text
 - [x] **Full CF geo metadata** — ASN, kota, region, lat/lon, timezone, postalCode, dll
-- [x] **Nominatim reverse geocoding** — kelurahan/kecamatan/kabupaten dari koordinat
+- [x] **Nominatim reverse geocoding** — kelurahan/kecamatan/kabupaten dari koordinat (terverifikasi sampai level kecamatan)
 - [x] **GPS browser + CF fallback** — GPS 8s timeout → fallback otomatis ke koordinat CF
 - [x] **Fix 4 kolom null** — bufferbloat_grade, inferred_network, hardware_concurrency, device_memory_gb
 - [x] **ROADMAP.md** — source of truth untuk semua developer dan AI agent
 - [x] **Download cap 25 MB** — naik dari 5 MB, feasible karena I/O-bound + zero egress fee
+- [x] **Setup Cloudflare Pages** — live di slololow.pages.dev, 7 env vars terisi
+- [x] **Fix bug finalNetwork ReferenceError** — temporal dead zone di app.js
+- [x] **Fix bug context.waitUntil crash** — destructuring salah di analyze.js, blocking semua /api/analyze
+- [x] **Fix field-name mismatch render diagnosis** — renderDiag() & ISP pill sekarang baca response asli
+- [x] **Test end-to-end berhasil** — diagnosis AI, ISP pill, data Supabase semua terverifikasi (9 Des 2026)
 
 ### Prioritas Sedang
 - [ ] **Sentry error tracking** (free tier) — monitoring error production
 - [ ] **Branch strategy** — `dev` untuk testing, `main` untuk production
-- [ ] **End-to-end test** — test di berbagai browser/device/koneksi lambat
+- [ ] **Test di browser/device lain** — sejauh ini baru diverifikasi di Chrome desktop; perlu test Safari/Firefox/mobile dan koneksi lambat
 - [ ] **Halaman statistik publik** — leaderboard ISP nasional, grafik tren per provinsi
 
 ### Prioritas Rendah / Nice-to-have
