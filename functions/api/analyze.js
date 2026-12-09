@@ -6,6 +6,36 @@
  *   Supabase insert (non-blocking) → response
  */
 
+/* ── Sentry server-side error reporting (optional SENTRY_DSN) ── */
+
+async function reportToSentry(dsn, error, tags = {}) {
+  if (!dsn) return;
+  try {
+    const u = new URL(dsn);
+    const publicKey = u.username;
+    const projectId = u.pathname.replace('/', '');
+    const endpoint  = `https://${u.host}/api/${projectId}/store/`;
+    await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Sentry-Auth': `Sentry sentry_version=7, sentry_client=slololow-cf/1.7, sentry_key=${publicKey}`,
+      },
+      body: JSON.stringify({
+        event_id:   crypto.randomUUID().replace(/-/g, ''),
+        timestamp:  new Date().toISOString(),
+        platform:   'javascript',
+        logger:     'cloudflare-functions',
+        level:      'error',
+        server_name:'cloudflare-edge',
+        exception:  { values: [{ type: error?.constructor?.name || 'Error', value: String(error?.message || error) }] },
+        tags,
+      }),
+      signal: AbortSignal.timeout(2000),
+    });
+  } catch {}
+}
+
 /* ── Helpers ─────────────────────────────────────────────────── */
 
 async function verifyNonce(token, hmacSecret) {
@@ -272,7 +302,8 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
 
     try {
       diag = await callGemini(prompt, env.GEMINI_API_KEY);
-    } catch {
+    } catch (geminiErr) {
+      reportToSentry(env.SENTRY_DSN, geminiErr, { endpoint: 'analyze', step: 'gemini' });
       diag = fallbackDiagnosis({ ...body, download_mbps: metrics.dl, idle_ping_ms: metrics.ping }, geo);
     }
 

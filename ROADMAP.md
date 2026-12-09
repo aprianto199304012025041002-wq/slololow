@@ -195,6 +195,17 @@ Perubahan:
   - Grafik line chart SVG vanilla (tanpa library eksternal), menampilkan top 5 provinsi
   - Kolom `region` ditambahkan ke `daily_isp_summary` untuk konsistensi arsip jangka panjang
 
+### v1.8 — Sentry server-side + API playground
+**Tanggal:** 9 Des 2026
+
+Perubahan:
+- `analyze.js`: tambah `reportToSentry()` — kirim error ke Sentry HTTP API (`/api/{projectId}/store/`) tanpa library npm. Parse `SENTRY_DSN` env var langsung. Gagal secara diam-diam jika DSN tidak diisi. Dipanggil saat Gemini error/timeout (sebelumnya error ini tidak terdeteksi di server).
+- `public/api-docs.html`: tambah section "Coba Langsung" — form interaktif dengan field `city`, `isp`, `limit`; tombol kirim request; tampil URL yang digunakan + respons JSON. Tanpa library tambahan.
+- `ROADMAP.md`: tandai Sentry server-side ✅ dan API publik ✅ (sudah ada sejak v1.7 tapi belum ditandai).
+
+Env var baru (opsional):
+- `SENTRY_DSN` — DSN dari Sentry dashboard. Format: `https://PUBLIC_KEY@o{ORG}.ingest.sentry.io/{PROJECT_ID}`. Jika tidak diisi, tidak ada efek sampingnya.
+
 ---
 
 ## Rencana ke Depan
@@ -232,9 +243,9 @@ Perubahan:
 *(semua selesai — lihat Sudah Selesai di bawah)*
 
 ### Prioritas Rendah / Nice-to-have
-- [ ] **Sentry server-side (Cloudflare Functions)** — error tracking untuk `analyze.js` dkk belum ada, perlu `@sentry/cloudflare` atau kirim manual via Sentry API dari dalam function
+- [x] **Sentry server-side (Cloudflare Functions)** — `reportToSentry()` di `analyze.js`: parse `SENTRY_DSN` env var → kirim ke Sentry HTTP API langsung tanpa library. Opsional: jika `SENTRY_DSN` tidak diisi, tidak error. Aktif di titik: Gemini timeout/error.
+- [x] **API publik** — `GET /api/public/isp` di `functions/api/public/isp.js`, filter `city`/`isp`/`limit`, edge-cached 5 menit. Dokumentasi + interactive playground di `public/api-docs.html`.
 - [ ] **Peta choropleth** — visualisasi kecepatan rata-rata per provinsi/kecamatan
-- [ ] **API publik** — endpoint untuk developer query data ISP per kota
 - [ ] **Alert otomatis** — notifikasi jika ISP tertentu degradasi drastis
 - [ ] **Migrasi D1** — jika traffic mencapai ribuan tes/hari, raw data pindah ke Cloudflare D1
 

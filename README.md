@@ -101,6 +101,7 @@ git push origin main
 | `TURNSTILE_SECRET` | Secret key dari Cloudflare Turnstile |
 | `HMAC_SECRET` | 32-byte hex, generate: `openssl rand -hex 32` |
 | `AES_KEY` | 32-byte hex untuk enkripsi IP, generate: `openssl rand -hex 32` |
+| `SENTRY_DSN` | *(opsional)* DSN dari Sentry untuk error tracking server-side |
 
 6. Klik **Save and Deploy** → selesai!
 

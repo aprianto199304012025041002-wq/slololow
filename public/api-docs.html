@@ -126,6 +126,35 @@
     </section>
 
     <section class="space-y-3">
+      <h2 class="text-lg font-semibold text-white">Coba Langsung</h2>
+      <div class="bg-card border border-border rounded-xl p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-gray-500">city (opsional)</label>
+            <input id="pCity" type="text" placeholder="mis. Yogyakarta"
+              class="bg-surface border border-border rounded-lg px-3 py-2 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-gray-500">isp (opsional)</label>
+            <input id="pIsp" type="text" placeholder="mis. Telkomsel"
+              class="bg-surface border border-border rounded-lg px-3 py-2 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-gray-500">limit (1–100)</label>
+            <input id="pLimit" type="number" placeholder="20" min="1" max="100" value="10"
+              class="bg-surface border border-border rounded-lg px-3 py-2 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500">
+          </div>
+        </div>
+        <button id="pBtn" onclick="runPlayground()"
+          class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+          Kirim Request
+        </button>
+        <div id="pUrlBar" class="hidden text-xs text-gray-500 font-mono break-all"></div>
+        <pre id="pResult" class="hidden bg-surface border border-border rounded-xl px-4 py-3 text-xs text-gray-300 overflow-x-auto max-h-80 overflow-y-auto"></pre>
+      </div>
+    </section>
+
+    <section class="space-y-3">
       <h2 class="text-lg font-semibold text-white">Endpoint Lain</h2>
       <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
         <li><code class="text-xs text-teal-400">/api/stats</code> — leaderboard ISP per kota, 24 jam (dipakai halaman utama)</li>
@@ -148,5 +177,39 @@
     <span>·</span>
     <a href="/terms.html" class="hover:text-gray-400 transition-colors">Syarat Penggunaan</a>
   </footer>
+  <script>
+    async function runPlayground() {
+      const city  = document.getElementById('pCity').value.trim();
+      const isp   = document.getElementById('pIsp').value.trim();
+      const limit = document.getElementById('pLimit').value.trim() || '10';
+      const btn   = document.getElementById('pBtn');
+      const urlBar = document.getElementById('pUrlBar');
+      const result = document.getElementById('pResult');
+
+      const params = new URLSearchParams();
+      if (city)  params.set('city',  city);
+      if (isp)   params.set('isp',   isp);
+      params.set('limit', limit);
+
+      const url = `/api/public/isp?${params}`;
+      urlBar.textContent = `GET https://slololow.pages.dev${url}`;
+      urlBar.classList.remove('hidden');
+      result.textContent = 'Memuat…';
+      result.classList.remove('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Memuat…';
+
+      try {
+        const res  = await fetch(url, { signal: AbortSignal.timeout(8000) });
+        const data = await res.json();
+        result.textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        result.textContent = `Error: ${e.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kirim Request';
+      }
+    }
+  </script>
 </body>
 </html>
