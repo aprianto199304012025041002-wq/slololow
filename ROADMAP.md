@@ -207,10 +207,10 @@ Perubahan:
 - [x] **Privacy Policy** — `public/privacy.html`, mencakup data yang dikumpulkan, pihak ketiga (termasuk Turnstile Privacy Addendum), retensi 30 hari, hak UU PDP + GDPR
 - [x] **Terms of Service** — `public/terms.html`, disclaimer akurasi pengukuran, batas penggunaan wajar, batasan tanggung jawab
 - [x] **Footer link** — index.html sekarang punya footer mengarah ke /privacy.html dan /terms.html
+- [x] **Branch strategy** — branch `dev` dibuat & di-push, tracking `origin/dev`. Alur: push ke `dev` dulu → Cloudflare Pages otomatis buat preview deployment terpisah (tidak menyentuh production) → test di preview URL → kalau aman, merge `dev` → `main` untuk production.
 
 ### Prioritas Sedang
 - [ ] **Sentry error tracking** (free tier) — monitoring error production
-- [ ] **Branch strategy** — `dev` untuk testing, `main` untuk production
 - [ ] **Test di browser/device lain** — sejauh ini baru diverifikasi di Chrome desktop; perlu test Safari/Firefox/mobile dan koneksi lambat
 - [ ] **Halaman statistik publik** — leaderboard ISP nasional, grafik tren per provinsi
 
