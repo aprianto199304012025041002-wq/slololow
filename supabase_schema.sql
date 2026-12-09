@@ -179,3 +179,89 @@ $$;
 --             Generate: openssl rand -hex 32
 -- (existing: GEMINI_API_KEY, HMAC_SECRET, TURNSTILE_SECRET,
 --            SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_ANON_KEY)
+
+-- ============================================================
+-- v2.0 — Halaman statistik publik: leaderboard nasional + tren provinsi
+-- Aman untuk di-run ulang (idempotent): CREATE OR REPLACE / IF NOT EXISTS
+-- ============================================================
+
+-- Tambah kolom region ke arsip harian (province, dari CF regionCode)
+ALTER TABLE daily_isp_summary ADD COLUMN IF NOT EXISTS region TEXT;
+
+-- Update rollup function agar region ikut diarsipkan
+CREATE OR REPLACE FUNCTION rollup_and_prune_old_samples()
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  cutoff TIMESTAMPTZ := now() - INTERVAL '30 days';
+BEGIN
+  INSERT INTO daily_isp_summary (
+    summary_date, isp_name, city, kecamatan, kabupaten, country, region,
+    sample_count, avg_download_mbps, avg_upload_mbps, avg_ping_ms,
+    avg_jitter_ms, avg_packet_loss, common_bloat_grade
+  )
+  SELECT
+    DATE(created_at),
+    isp_name, city, kecamatan, kabupaten, country, region,
+    COUNT(*),
+    ROUND(AVG(download_mbps)::numeric, 2),
+    ROUND(AVG(upload_mbps)::numeric,   2),
+    ROUND(AVG(idle_ping_ms)::numeric,  2),
+    ROUND(AVG(jitter_ms)::numeric,     2),
+    ROUND(AVG(packet_loss_pct)::numeric,2),
+    MODE() WITHIN GROUP (ORDER BY bufferbloat_grade)
+  FROM  test_samples
+  WHERE created_at < cutoff
+    AND isp_name   IS NOT NULL
+    AND is_valid_sample = true
+  GROUP BY DATE(created_at), isp_name, city, kecamatan, kabupaten, country, region
+  ON CONFLICT (summary_date, isp_name, city, kecamatan)
+  DO UPDATE SET
+    sample_count      = EXCLUDED.sample_count,
+    avg_download_mbps = EXCLUDED.avg_download_mbps,
+    avg_upload_mbps   = EXCLUDED.avg_upload_mbps,
+    avg_ping_ms       = EXCLUDED.avg_ping_ms,
+    avg_jitter_ms     = EXCLUDED.avg_jitter_ms,
+    avg_packet_loss   = EXCLUDED.avg_packet_loss,
+    common_bloat_grade= EXCLUDED.common_bloat_grade,
+    region            = EXCLUDED.region;
+
+  DELETE FROM test_samples WHERE created_at < cutoff;
+END;
+$$;
+
+-- Leaderboard ISP nasional (7 hari terakhir, lintas kota/provinsi)
+CREATE OR REPLACE VIEW public_isp_national AS
+SELECT
+  isp_name,
+  COUNT(*)                                             AS total_samples,
+  ROUND(AVG(download_mbps)::numeric,         1)        AS avg_download_mbps,
+  ROUND(AVG(upload_mbps)::numeric,           1)        AS avg_upload_mbps,
+  ROUND(AVG(idle_ping_ms)::numeric,          1)        AS avg_idle_ping_ms,
+  ROUND(AVG(packet_loss_pct)::numeric,       2)        AS avg_packet_loss_pct,
+  MODE() WITHIN GROUP (ORDER BY bufferbloat_grade)     AS common_bloat_grade
+FROM  test_samples
+WHERE created_at   >= now() - INTERVAL '7 days'
+  AND isp_name     IS NOT NULL
+  AND is_valid_sample = true
+GROUP BY isp_name
+ORDER BY avg_download_mbps DESC;
+
+GRANT SELECT ON public_isp_national TO anon, authenticated;
+
+-- Tren harian per provinsi (dari raw test_samples, retensi 30 hari)
+CREATE OR REPLACE VIEW public_province_trend AS
+SELECT
+  DATE(created_at)                                     AS day,
+  region,
+  COUNT(*)                                              AS total_samples,
+  ROUND(AVG(download_mbps)::numeric,          1)        AS avg_download_mbps,
+  ROUND(AVG(upload_mbps)::numeric,            1)        AS avg_upload_mbps,
+  ROUND(AVG(idle_ping_ms)::numeric,           1)        AS avg_idle_ping_ms
+FROM  test_samples
+WHERE created_at   >= now() - INTERVAL '30 days'
+  AND region       IS NOT NULL
+  AND is_valid_sample = true
+GROUP BY DATE(created_at), region
+ORDER BY day ASC, region ASC;
+
+GRANT SELECT ON public_province_trend TO anon, authenticated;

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0f1e">
+  <meta name="description" content="Statistik kecepatan internet nasional — leaderboard ISP dan tren kecepatan per provinsi, dari data pengguna SlololoW.">
+  <title>Statistik Nasional — SlololoW</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <!-- Sentry error tracking (client-side) -->
+  <script
+    src="https://js-de.sentry-cdn.com/dcd3f36d87df61966d778aadef5b6f93.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            surface: '#0a0f1e',
+            card:    '#111827',
+            border:  '#1f2937',
+            muted:   '#374151',
+          },
+          fontFamily: {
+            mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #0a0f1e; font-family: 'Inter', sans-serif; }
+    .skeleton { background: linear-gradient(90deg, #111827 25%, #1f2937 50%, #111827 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  </style>
+</head>
+<body class="min-h-screen text-gray-100">
+  <main class="max-w-4xl mx-auto px-4 py-10 space-y-8">
+
+    <div>
+      <a href="/" class="text-sm text-indigo-400 hover:text-indigo-300">← Kembali ke SlololoW</a>
+      <h1 class="text-2xl font-semibold text-white mt-4">Statistik Nasional</h1>
+      <p class="text-sm text-gray-500 mt-1">Dikumpulkan dari hasil tes pengguna SlololoW secara anonim &amp; teragregasi.</p>
+    </div>
+
+    <!-- National ISP Leaderboard -->
+    <section class="bg-card border border-border rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-border flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-green-400 inline-block animate-pulse"></span>
+        <span class="text-sm font-semibold">Leaderboard ISP Nasional</span>
+        <span class="text-xs text-gray-500 ml-auto">7 hari terakhir</span>
+      </div>
+      <div id="nationalWrap" class="overflow-x-auto">
+        <div class="p-5 space-y-2">
+          <div class="h-8 skeleton rounded-lg"></div>
+          <div class="h-8 skeleton rounded-lg"></div>
+          <div class="h-8 skeleton rounded-lg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Province Trend Chart -->
+    <section class="bg-card border border-border rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-border flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>
+        <span class="text-sm font-semibold">Tren Kecepatan Unduh per Provinsi</span>
+        <span class="text-xs text-gray-500 ml-auto">30 hari terakhir</span>
+      </div>
+      <div id="trendWrap" class="p-5">
+        <div class="h-64 skeleton rounded-lg"></div>
+      </div>
+    </section>
+
+    <p class="text-xs text-gray-600 text-center">
+      Data diperbarui setiap ~10 menit. Hanya menampilkan ISP/provinsi dengan jumlah sampel yang cukup.
+    </p>
+
+  </main>
+
+  <footer class="max-w-4xl mx-auto px-4 py-8 text-center text-xs text-gray-600 space-x-4">
+    <a href="/" class="hover:text-gray-400 transition-colors">Beranda</a>
+    <span>·</span>
+    <a href="/privacy.html" class="hover:text-gray-400 transition-colors">Kebijakan Privasi</a>
+    <span>·</span>
+    <a href="/terms.html" class="hover:text-gray-400 transition-colors">Syarat Penggunaan</a>
+  </footer>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    const PALETTE = ['#818cf8', '#2dd4bf', '#fb923c', '#f472b6', '#a3e635', '#38bdf8'];
+
+    function emptyState(msg) {
+      return `<div class="p-8 text-center text-sm text-gray-500">${msg}</div>`;
+    }
+
+    // ── National leaderboard ──────────────────────────────────────────────────
+    async function loadNational() {
+      try {
+        const res  = await fetch('/api/stats-national');
+        const data = await res.json();
+
+        if (!Array.isArray(data) || !data.length) {
+          $('nationalWrap').innerHTML = emptyState('Belum cukup data untuk menampilkan leaderboard nasional. Coba lagi nanti.');
+          return;
+        }
+
+        $('nationalWrap').innerHTML = `
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="border-b border-border text-gray-500">
+                <th class="px-4 py-2 text-left">#</th>
+                <th class="px-4 py-2 text-left">ISP</th>
+                <th class="px-4 py-2 text-right">↓ DL (Mbps)</th>
+                <th class="px-4 py-2 text-right">↑ UL (Mbps)</th>
+                <th class="px-4 py-2 text-right">Ping (ms)</th>
+                <th class="px-4 py-2 text-right">Packet Loss</th>
+                <th class="px-4 py-2 text-right">Bufferbloat</th>
+                <th class="px-4 py-2 text-right">Sampel</th>
+              </tr>
+            </thead>
+            <tbody class="text-gray-300">
+              ${data.map((r, i) => `
+                <tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
+                  <td class="px-4 py-2.5 text-gray-600">${i + 1}</td>
+                  <td class="px-4 py-2.5 font-medium text-gray-200">${r.isp_name || '—'}</td>
+                  <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps ?? '—'}</td>
+                  <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps ?? '—'}</td>
+                  <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms ?? '—'}</td>
+                  <td class="px-4 py-2.5 text-right text-gray-400">${r.avg_packet_loss_pct != null ? r.avg_packet_loss_pct + '%' : '—'}</td>
+                  <td class="px-4 py-2.5 text-right text-gray-400">${r.common_bloat_grade || '—'}</td>
+                  <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } catch (e) {
+        console.error(e);
+        if (window.Sentry) window.Sentry.captureException(e);
+        $('nationalWrap').innerHTML = emptyState('Gagal memuat data. Coba muat ulang halaman.');
+      }
+    }
+
+    // ── Province trend chart (vanilla SVG line chart, no deps) ───────────────
+    async function loadTrend() {
+      try {
+        const res  = await fetch('/api/stats-trend');
+        const rows = await res.json();
+
+        if (!Array.isArray(rows) || !rows.length) {
+          $('trendWrap').innerHTML = emptyState('Belum cukup data historis untuk menampilkan tren per provinsi. Data akan muncul seiring bertambahnya pengguna.');
+          return;
+        }
+
+        // Group by region
+        const byRegion = {};
+        for (const r of rows) {
+          if (!byRegion[r.region]) byRegion[r.region] = [];
+          byRegion[r.region].push(r);
+        }
+
+        // Pick top 5 provinces by total sample count
+        const topRegions = Object.entries(byRegion)
+          .map(([region, pts]) => ({ region, total: pts.reduce((a, p) => a + p.total_samples, 0), pts }))
+          .sort((a, b) => b.total - a.total)
+          .slice(0, 5);
+
+        // Unique sorted days across all regions
+        const allDays = [...new Set(rows.map(r => r.day))].sort();
+
+        const W = 760, H = 260, padL = 40, padR = 20, padT = 20, padB = 30;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+
+        const allSpeeds = rows.map(r => r.avg_download_mbps);
+        const maxSpeed = Math.max(10, ...allSpeeds) * 1.15;
+
+        const xFor = i => padL + (allDays.length > 1 ? (i / (allDays.length - 1)) * plotW : plotW / 2);
+        const yFor = v => padT + plotH - (v / maxSpeed) * plotH;
+
+        let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+
+        // Grid lines
+        for (let g = 0; g <= 4; g++) {
+          const gy = padT + (g / 4) * plotH;
+          const val = Math.round(maxSpeed - (g / 4) * maxSpeed);
+          svg += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#1f2937" stroke-width="1"/>`;
+          svg += `<text x="${padL - 6}" y="${gy + 3}" text-anchor="end" font-size="9" fill="#6b7280">${val}</text>`;
+        }
+
+        topRegions.forEach((r, idx) => {
+          const color = PALETTE[idx % PALETTE.length];
+          const dayMap = Object.fromEntries(r.pts.map(p => [p.day, p.avg_download_mbps]));
+          const points = allDays
+            .map((d, i) => dayMap[d] != null ? [xFor(i), yFor(dayMap[d])] : null)
+            .filter(Boolean);
+
+          if (points.length) {
+            const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+            svg += `<path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+            points.forEach(p => {
+              svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="${color}"/>`;
+            });
+          }
+        });
+
+        svg += `</svg>`;
+
+        const legend = topRegions.map((r, idx) => `
+          <span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${PALETTE[idx % PALETTE.length]}"></span>
+            ${r.region} <span class="text-gray-600">(${r.total})</span>
+          </span>
+        `).join('');
+
+        $('trendWrap').innerHTML = `
+          ${svg}
+          <div class="flex flex-wrap gap-4 mt-3 px-1">${legend}</div>
+          <p class="text-xs text-gray-600 mt-2">Sumbu Y: rata-rata kecepatan unduh (Mbps) per hari. Menampilkan 5 provinsi dengan sampel terbanyak.</p>
+        `;
+      } catch (e) {
+        console.error(e);
+        if (window.Sentry) window.Sentry.captureException(e);
+        $('trendWrap').innerHTML = emptyState('Gagal memuat data tren. Coba muat ulang halaman.');
+      }
+    }
+
+    loadNational();
+    loadTrend();
+  </script>
+</body>
+</html>
