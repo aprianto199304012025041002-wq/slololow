@@ -184,8 +184,7 @@ Perubahan:
 ## Rencana ke Depan
 
 ### Prioritas Tinggi (sebelum promosi publik)
-- [ ] **Privacy Policy** — wajib karena simpan GPS + IP terenkripsi (UU PDP Indonesia + GDPR jika ada user EU), juga wajib referensikan Turnstile Privacy Addendum
-- [ ] **Terms of Service** — batas penggunaan, disclaimer akurasi pengukuran
+*(semua selesai — lihat Sudah Selesai di bawah)*
 
 ### Sudah Selesai ✅
 - [x] **Arsitektur Cloudflare Pages/Functions** — zero-cost, edge serverless
@@ -205,6 +204,9 @@ Perubahan:
 - [x] **PWA icons** — icon-192.png/icon-512.png dibuat, manifest.json 404 hilang
 - [x] **Error state UI** — 16 error code dipetakan ke pesan Bahasa Indonesia, banner merah actionable, bukan lagi "Terjadi kesalahan" generik
 - [x] **Gemini budget cap dicek** — project dikonfirmasi masih **Free tier** (Google AI Studio → Usage), jadi tidak ada risiko tagihan tak terduga. Kalau kuota harian habis, `fallbackDiagnosis()` otomatis ambil alih tanpa error ke user. Perlu di-cek ulang kalau nanti upgrade ke paid tier.
+- [x] **Privacy Policy** — `public/privacy.html`, mencakup data yang dikumpulkan, pihak ketiga (termasuk Turnstile Privacy Addendum), retensi 30 hari, hak UU PDP + GDPR
+- [x] **Terms of Service** — `public/terms.html`, disclaimer akurasi pengukuran, batas penggunaan wajar, batasan tanggung jawab
+- [x] **Footer link** — index.html sekarang punya footer mengarah ke /privacy.html dan /terms.html
 
 ### Prioritas Sedang
 - [ ] **Sentry error tracking** (free tier) — monitoring error production
