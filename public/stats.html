@@ -77,6 +77,18 @@
       </div>
     </section>
 
+    <!-- Choropleth Map -->
+    <section class="bg-card border border-border rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-border flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-violet-400 inline-block"></span>
+        <span class="text-sm font-semibold">Peta Kecepatan per Provinsi</span>
+        <span class="text-xs text-gray-500 ml-auto">rata-rata 30 hari · hover untuk detail</span>
+      </div>
+      <div id="choroWrap" class="p-5">
+        <div class="h-64 skeleton rounded-lg"></div>
+      </div>
+    </section>
+
     <p class="text-xs text-gray-600 text-center">
       Data diperbarui setiap ~10 menit. Hanya menampilkan ISP/provinsi dengan jumlah sampel yang cukup.
     </p>
@@ -95,54 +107,82 @@
 
   <script>
     const $ = id => document.getElementById(id);
-
     const PALETTE = ['#818cf8', '#2dd4bf', '#fb923c', '#f472b6', '#a3e635', '#38bdf8'];
+    const emptyState = msg => `<div class="p-8 text-center text-sm text-gray-500">${msg}</div>`;
 
-    function emptyState(msg) {
-      return `<div class="p-8 text-center text-sm text-gray-500">${msg}</div>`;
-    }
+    // CF region name (English, from MaxMind) → Indonesia GeoJSON province name
+    const PROV_MAP = {
+      'Aceh': 'aceh',
+      'North Sumatra': 'sumatera utara',
+      'West Sumatra': 'sumatera barat',
+      'Riau': 'riau',
+      'Riau Islands': 'kepulauan riau',
+      'Jambi': 'jambi',
+      'South Sumatra': 'sumatera selatan',
+      'Bangka–Belitung Islands': 'kepulauan bangka belitung',
+      'Bangka-Belitung Islands': 'kepulauan bangka belitung',
+      'Bengkulu': 'bengkulu',
+      'Lampung': 'lampung',
+      'Banten': 'banten',
+      'Jakarta': 'dki jakarta',
+      'West Java': 'jawa barat',
+      'Central Java': 'jawa tengah',
+      'Special Region of Yogyakarta': 'di yogyakarta',
+      'Yogyakarta': 'di yogyakarta',
+      'East Java': 'jawa timur',
+      'Bali': 'bali',
+      'West Nusa Tenggara': 'nusa tenggara barat',
+      'East Nusa Tenggara': 'nusa tenggara timur',
+      'West Kalimantan': 'kalimantan barat',
+      'Central Kalimantan': 'kalimantan tengah',
+      'South Kalimantan': 'kalimantan selatan',
+      'East Kalimantan': 'kalimantan timur',
+      'North Kalimantan': 'kalimantan utara',
+      'North Sulawesi': 'sulawesi utara',
+      'Gorontalo': 'gorontalo',
+      'Central Sulawesi': 'sulawesi tengah',
+      'West Sulawesi': 'sulawesi barat',
+      'South Sulawesi': 'sulawesi selatan',
+      'Southeast Sulawesi': 'sulawesi tenggara',
+      'Maluku': 'maluku',
+      'North Maluku': 'maluku utara',
+      'West Papua': 'papua barat',
+      'Papua': 'papua',
+    };
+
+    // Normalize province name for fuzzy matching (lowercase, collapse whitespace)
+    const normProv = s => s.toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
     // ── National leaderboard ──────────────────────────────────────────────────
     async function loadNational() {
       try {
         const res  = await fetch('/api/stats-national');
         const data = await res.json();
-
         if (!Array.isArray(data) || !data.length) {
           $('nationalWrap').innerHTML = emptyState('Belum cukup data untuk menampilkan leaderboard nasional. Coba lagi nanti.');
           return;
         }
-
         $('nationalWrap').innerHTML = `
           <table class="w-full text-xs">
-            <thead>
-              <tr class="border-b border-border text-gray-500">
-                <th class="px-4 py-2 text-left">#</th>
-                <th class="px-4 py-2 text-left">ISP</th>
-                <th class="px-4 py-2 text-right">↓ DL (Mbps)</th>
-                <th class="px-4 py-2 text-right">↑ UL (Mbps)</th>
-                <th class="px-4 py-2 text-right">Ping (ms)</th>
-                <th class="px-4 py-2 text-right">Packet Loss</th>
-                <th class="px-4 py-2 text-right">Bufferbloat</th>
-                <th class="px-4 py-2 text-right">Sampel</th>
-              </tr>
-            </thead>
+            <thead><tr class="border-b border-border text-gray-500">
+              <th class="px-4 py-2 text-left">#</th><th class="px-4 py-2 text-left">ISP</th>
+              <th class="px-4 py-2 text-right">↓ DL (Mbps)</th><th class="px-4 py-2 text-right">↑ UL (Mbps)</th>
+              <th class="px-4 py-2 text-right">Ping (ms)</th><th class="px-4 py-2 text-right">Packet Loss</th>
+              <th class="px-4 py-2 text-right">Bufferbloat</th><th class="px-4 py-2 text-right">Sampel</th>
+            </tr></thead>
             <tbody class="text-gray-300">
-              ${data.map((r, i) => `
-                <tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
-                  <td class="px-4 py-2.5 text-gray-600">${i + 1}</td>
-                  <td class="px-4 py-2.5 font-medium text-gray-200">${r.isp_name || '—'}</td>
-                  <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps ?? '—'}</td>
-                  <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps ?? '—'}</td>
-                  <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms ?? '—'}</td>
-                  <td class="px-4 py-2.5 text-right text-gray-400">${r.avg_packet_loss_pct != null ? r.avg_packet_loss_pct + '%' : '—'}</td>
-                  <td class="px-4 py-2.5 text-right text-gray-400">${r.common_bloat_grade || '—'}</td>
-                  <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
-                </tr>
-              `).join('')}
+              ${data.map((r, i) => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
+                <td class="px-4 py-2.5 text-gray-600">${i + 1}</td>
+                <td class="px-4 py-2.5 font-medium text-gray-200">${r.isp_name || '—'}</td>
+                <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps ?? '—'}</td>
+                <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps ?? '—'}</td>
+                <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms ?? '—'}</td>
+                <td class="px-4 py-2.5 text-right text-gray-400">${r.avg_packet_loss_pct != null ? r.avg_packet_loss_pct + '%' : '—'}</td>
+                <td class="px-4 py-2.5 text-right text-gray-400">${r.common_bloat_grade || '—'}</td>
+                <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
+              </tr>`).join('')}
             </tbody>
-          </table>
-        `;
+          </table>`;
       } catch (e) {
         console.error(e);
         if (window.Sentry) window.Sentry.captureException(e);
@@ -150,91 +190,202 @@
       }
     }
 
-    // ── Province trend chart (vanilla SVG line chart, no deps) ───────────────
-    async function loadTrend() {
-      try {
-        const res  = await fetch('/api/stats-trend');
-        const rows = await res.json();
-
-        if (!Array.isArray(rows) || !rows.length) {
-          $('trendWrap').innerHTML = emptyState('Belum cukup data historis untuk menampilkan tren per provinsi. Data akan muncul seiring bertambahnya pengguna.');
-          return;
-        }
-
-        // Group by region
-        const byRegion = {};
-        for (const r of rows) {
-          if (!byRegion[r.region]) byRegion[r.region] = [];
-          byRegion[r.region].push(r);
-        }
-
-        // Pick top 5 provinces by total sample count
-        const topRegions = Object.entries(byRegion)
-          .map(([region, pts]) => ({ region, total: pts.reduce((a, p) => a + p.total_samples, 0), pts }))
-          .sort((a, b) => b.total - a.total)
-          .slice(0, 5);
-
-        // Unique sorted days across all regions
-        const allDays = [...new Set(rows.map(r => r.day))].sort();
-
-        const W = 760, H = 260, padL = 40, padR = 20, padT = 20, padB = 30;
-        const plotW = W - padL - padR, plotH = H - padT - padB;
-
-        const allSpeeds = rows.map(r => r.avg_download_mbps);
-        const maxSpeed = Math.max(10, ...allSpeeds) * 1.15;
-
-        const xFor = i => padL + (allDays.length > 1 ? (i / (allDays.length - 1)) * plotW : plotW / 2);
-        const yFor = v => padT + plotH - (v / maxSpeed) * plotH;
-
-        let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
-
-        // Grid lines
-        for (let g = 0; g <= 4; g++) {
-          const gy = padT + (g / 4) * plotH;
-          const val = Math.round(maxSpeed - (g / 4) * maxSpeed);
-          svg += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#1f2937" stroke-width="1"/>`;
-          svg += `<text x="${padL - 6}" y="${gy + 3}" text-anchor="end" font-size="9" fill="#6b7280">${val}</text>`;
-        }
-
-        topRegions.forEach((r, idx) => {
-          const color = PALETTE[idx % PALETTE.length];
-          const dayMap = Object.fromEntries(r.pts.map(p => [p.day, p.avg_download_mbps]));
-          const points = allDays
-            .map((d, i) => dayMap[d] != null ? [xFor(i), yFor(dayMap[d])] : null)
-            .filter(Boolean);
-
-          if (points.length) {
-            const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
-            svg += `<path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
-            points.forEach(p => {
-              svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="${color}"/>`;
-            });
-          }
-        });
-
-        svg += `</svg>`;
-
-        const legend = topRegions.map((r, idx) => `
-          <span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
-            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${PALETTE[idx % PALETTE.length]}"></span>
-            ${r.region} <span class="text-gray-600">(${r.total})</span>
-          </span>
-        `).join('');
-
-        $('trendWrap').innerHTML = `
-          ${svg}
-          <div class="flex flex-wrap gap-4 mt-3 px-1">${legend}</div>
-          <p class="text-xs text-gray-600 mt-2">Sumbu Y: rata-rata kecepatan unduh (Mbps) per hari. Menampilkan 5 provinsi dengan sampel terbanyak.</p>
-        `;
-      } catch (e) {
-        console.error(e);
-        if (window.Sentry) window.Sentry.captureException(e);
-        $('trendWrap').innerHTML = emptyState('Gagal memuat data tren. Coba muat ulang halaman.');
+    // ── Province trend chart (vanilla SVG, no deps) ───────────────────────────
+    function renderTrend(rows) {
+      if (!Array.isArray(rows) || !rows.length) {
+        $('trendWrap').innerHTML = emptyState('Belum cukup data historis untuk menampilkan tren per provinsi.');
+        return;
       }
+      const byRegion = {};
+      for (const r of rows) {
+        if (!byRegion[r.region]) byRegion[r.region] = [];
+        byRegion[r.region].push(r);
+      }
+      const topRegions = Object.entries(byRegion)
+        .map(([region, pts]) => ({ region, total: pts.reduce((a, p) => a + p.total_samples, 0), pts }))
+        .sort((a, b) => b.total - a.total).slice(0, 5);
+      const allDays = [...new Set(rows.map(r => r.day))].sort();
+      const W = 760, H = 260, padL = 40, padR = 20, padT = 20, padB = 30;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxSpeed = Math.max(10, ...rows.map(r => r.avg_download_mbps)) * 1.15;
+      const xFor = i => padL + (allDays.length > 1 ? (i / (allDays.length - 1)) * plotW : plotW / 2);
+      const yFor = v => padT + plotH - (v / maxSpeed) * plotH;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+      for (let g = 0; g <= 4; g++) {
+        const gy = padT + (g / 4) * plotH;
+        svg += `<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="#1f2937" stroke-width="1"/>`;
+        svg += `<text x="${padL-6}" y="${gy+3}" text-anchor="end" font-size="9" fill="#6b7280">${Math.round(maxSpeed-(g/4)*maxSpeed)}</text>`;
+      }
+      topRegions.forEach((r, idx) => {
+        const color = PALETTE[idx % PALETTE.length];
+        const dayMap = Object.fromEntries(r.pts.map(p => [p.day, p.avg_download_mbps]));
+        const pts = allDays.map((d, i) => dayMap[d] != null ? [xFor(i), yFor(dayMap[d])] : null).filter(Boolean);
+        if (pts.length) {
+          svg += `<path d="${pts.map((p,i) => `${i===0?'M':'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+          pts.forEach(p => { svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="${color}"/>`; });
+        }
+      });
+      svg += `</svg>`;
+      $('trendWrap').innerHTML = `${svg}
+        <div class="flex flex-wrap gap-4 mt-3 px-1">${topRegions.map((r,i) =>
+          `<span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${PALETTE[i%PALETTE.length]}"></span>
+            ${r.region} <span class="text-gray-600">(${r.total})</span></span>`).join('')}</div>
+        <p class="text-xs text-gray-600 mt-2">Sumbu Y: rata-rata kecepatan unduh (Mbps) per hari. Menampilkan 5 provinsi dengan sampel terbanyak.</p>`;
     }
 
+    // ── Choropleth map (equirectangular projection, vanilla SVG) ─────────────
+    function renderChoropleth(rows) {
+      const wrap = $('choroWrap');
+
+      if (!Array.isArray(rows) || !rows.length) {
+        wrap.innerHTML = emptyState('Belum cukup data untuk menampilkan peta. Data akan muncul seiring bertambahnya pengguna dari berbagai provinsi.');
+        return;
+      }
+
+      // Weighted aggregate per province over 30 days
+      const acc = {};
+      for (const r of rows) {
+        if (!r.region) continue;
+        // Normalize to lowercase for fuzzy match
+        const key = normProv(PROV_MAP[r.region] || r.region);
+        if (!acc[key]) acc[key] = { sumDl: 0, sumUl: 0, sumPing: 0, n: 0 };
+        acc[key].sumDl   += r.avg_download_mbps * r.total_samples;
+        acc[key].sumUl   += r.avg_upload_mbps   * r.total_samples;
+        acc[key].sumPing += r.avg_idle_ping_ms  * r.total_samples;
+        acc[key].n       += r.total_samples;
+      }
+      const provData = {};
+      for (const [k, v] of Object.entries(acc)) {
+        provData[k] = { dl: v.sumDl / v.n, ul: v.sumUl / v.n, ping: v.sumPing / v.n, n: v.n };
+      }
+
+      const speeds = Object.values(provData).map(d => d.dl);
+      const maxDl = Math.max(50, ...speeds);
+
+      // Indigo color ramp: no-data = dark gray, 0 = darkest indigo, maxDl = bright indigo
+      function dlColor(val) {
+        if (val == null) return '#1f2937';
+        const t = Math.min(val / maxDl, 1);
+        const r = Math.round(0x1e + t * (0x81 - 0x1e));
+        const g = Math.round(0x1b + t * (0x8c - 0x1b));
+        const b = Math.round(0x4b + t * (0xf8 - 0x4b));
+        return `rgb(${r},${g},${b})`;
+      }
+
+      // Tooltip
+      let tip = document.getElementById('choroTip');
+      if (!tip) {
+        tip = document.createElement('div');
+        tip.id = 'choroTip';
+        tip.style.cssText = 'position:fixed;z-index:50;pointer-events:none;opacity:0;transition:opacity 0.1s;background:#111827;border:1px solid #374151;border-radius:8px;padding:8px 12px;font-size:12px;color:#e5e7eb;box-shadow:0 4px 24px rgba(0,0,0,0.5);min-width:160px;line-height:1.6';
+        document.body.appendChild(tip);
+      }
+
+      fetch('https://cdn.jsdelivr.net/gh/superpikar/indonesia-geojson@master/indonesia-en.geojson', {
+        signal: AbortSignal.timeout(10000),
+      })
+        .then(r => { if (!r.ok) throw new Error('geo_fetch'); return r.json(); })
+        .then(geo => {
+          // Indonesia bounds: lon 94–142, lat -12 to 7
+          const LON_MIN = 94, LON_MAX = 142, LAT_MIN = -12, LAT_MAX = 7;
+          const W = 900, H = 400, PAD = 12;
+          const sx = (W - PAD * 2) / (LON_MAX - LON_MIN);
+          const sy = (H - PAD * 2) / (LAT_MAX - LAT_MIN);
+          const sc = Math.min(sx, sy);
+          const ox = PAD + ((W - PAD * 2) - (LON_MAX - LON_MIN) * sc) / 2;
+          const oy = PAD + ((H - PAD * 2) - (LAT_MAX - LAT_MIN) * sc) / 2;
+
+          function proj([lon, lat]) {
+            return [(ox + (lon - LON_MIN) * sc).toFixed(1), (oy + (LAT_MAX - lat) * sc).toFixed(1)];
+          }
+
+          function ringPath(coords) {
+            return coords.map(([lon, lat], i) => {
+              const [x, y] = proj([lon, lat]);
+              return `${i === 0 ? 'M' : 'L'}${x},${y}`;
+            }).join('') + 'Z';
+          }
+
+          function featurePath(f) {
+            const g = f.geometry;
+            if (!g) return '';
+            const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+            return polys.map(poly => ringPath(poly[0])).join(' ');
+          }
+
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+          svg.setAttribute('class', 'w-full h-auto');
+
+          for (const feature of geo.features) {
+            const rawName = feature.properties?.name || feature.properties?.Propinsi || feature.properties?.NAME || '';
+            const lookupKey = normProv(rawName);
+            const d = provData[lookupKey];
+            const pathD = featurePath(feature);
+            if (!pathD) continue;
+
+            const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            el.setAttribute('d', pathD);
+            el.setAttribute('fill', dlColor(d?.dl));
+            el.setAttribute('stroke', '#374151');
+            el.setAttribute('stroke-width', '0.5');
+            el.style.cursor = 'pointer';
+            el.style.transition = 'filter 0.12s';
+
+            el.addEventListener('mouseenter', () => { el.style.filter = 'brightness(1.5)'; });
+            el.addEventListener('mousemove', e => {
+              tip.style.opacity = '1';
+              tip.style.left = (e.clientX + 14) + 'px';
+              tip.style.top  = (e.clientY - 10) + 'px';
+              tip.innerHTML = d
+                ? `<div style="font-weight:600;color:#fff;margin-bottom:2px">${rawName}</div>
+                   <div>↓ <span style="color:#818cf8">${d.dl.toFixed(1)} Mbps</span> &nbsp; ↑ <span style="color:#a78bfa">${d.ul.toFixed(1)} Mbps</span></div>
+                   <div>Ping <span style="color:#2dd4bf">${d.ping.toFixed(0)} ms</span> &nbsp; <span style="color:#6b7280">${d.n} sampel</span></div>`
+                : `<div style="font-weight:600;color:#fff;margin-bottom:2px">${rawName}</div><div style="color:#6b7280">Belum ada data</div>`;
+            });
+            el.addEventListener('mouseleave', () => {
+              el.style.filter = '';
+              tip.style.opacity = '0';
+            });
+
+            svg.appendChild(el);
+          }
+
+          wrap.innerHTML = '';
+          wrap.appendChild(svg);
+
+          // Legend
+          const legend = document.createElement('div');
+          legend.style.cssText = 'display:flex;align-items:center;gap:10px;margin-top:12px;padding:0 2px;flex-wrap:wrap';
+          legend.innerHTML = `
+            <span style="font-size:11px;color:#6b7280;white-space:nowrap">0 Mbps</span>
+            <div style="flex:1;min-width:80px;height:8px;border-radius:4px;background:linear-gradient(to right,#1e1b4b,#3730a3,#4f46e5,#818cf8)"></div>
+            <span style="font-size:11px;color:#6b7280;white-space:nowrap">${Math.round(maxDl)} Mbps</span>
+            <span style="font-size:11px;color:#374151;white-space:nowrap">▪ abu = belum ada data</span>`;
+          wrap.appendChild(legend);
+        })
+        .catch(e => {
+          console.error(e);
+          if (window.Sentry) window.Sentry.captureException(e);
+          wrap.innerHTML = emptyState('Gagal memuat peta provinsi. Periksa koneksi internet dan coba muat ulang halaman.');
+        });
+    }
+
+    // ── Bootstrap: stats-trend difetch sekali, dibagi ke trend + choropleth ──
     loadNational();
-    loadTrend();
+    fetch('/api/stats-trend', { signal: AbortSignal.timeout(8000) })
+      .then(r => r.json())
+      .then(rows => {
+        renderTrend(rows);
+        renderChoropleth(rows);
+      })
+      .catch(e => {
+        console.error(e);
+        if (window.Sentry) window.Sentry.captureException(e);
+        $('trendWrap').innerHTML  = emptyState('Gagal memuat data tren. Coba muat ulang halaman.');
+        $('choroWrap').innerHTML  = emptyState('Gagal memuat data peta. Coba muat ulang halaman.');
+      });
   </script>
 </body>
 </html>

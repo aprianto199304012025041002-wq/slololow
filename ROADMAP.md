@@ -195,6 +195,14 @@ Perubahan:
   - Grafik line chart SVG vanilla (tanpa library eksternal), menampilkan top 5 provinsi
   - Kolom `region` ditambahkan ke `daily_isp_summary` untuk konsistensi arsip jangka panjang
 
+### v1.9 — Peta choropleth provinsi
+**Tanggal:** 9 Des 2026
+
+Perubahan:
+- `public/stats.html`: section baru "Peta Kecepatan per Provinsi" — peta SVG Indonesia 38 provinsi menggunakan equirectangular projection (vanilla JS, tanpa D3 atau library eksternal). GeoJSON di-fetch dari CDN jsdelivr (`superpikar/indonesia-geojson`). Provinsi diwarnai berdasarkan rata-rata kecepatan unduh 30 hari (ramp indigo: abu = no data, biru tua = lambat, indigo cerah = cepat). Tooltip hover: nama provinsi, DL/UL/ping, jumlah sampel.
+- Refactor: `loadTrend` dipecah jadi `renderTrend(rows)` + satu fetch `/api/stats-trend` yang hasilnya dibagi ke trend chart dan choropleth (sebelumnya fetch dua kali).
+- `PROV_MAP`: mapping 34 provinsi CF English → Indonesian GeoJSON name + normalisasi lowercase untuk fuzzy match.
+
 ### v1.8 — Sentry server-side + API playground
 **Tanggal:** 9 Des 2026
 
@@ -245,7 +253,7 @@ Env var baru (opsional):
 ### Prioritas Rendah / Nice-to-have
 - [x] **Sentry server-side (Cloudflare Functions)** — `reportToSentry()` di `analyze.js`: parse `SENTRY_DSN` env var → kirim ke Sentry HTTP API langsung tanpa library. Opsional: jika `SENTRY_DSN` tidak diisi, tidak error. Aktif di titik: Gemini timeout/error.
 - [x] **API publik** — `GET /api/public/isp` di `functions/api/public/isp.js`, filter `city`/`isp`/`limit`, edge-cached 5 menit. Dokumentasi + interactive playground di `public/api-docs.html`.
-- [ ] **Peta choropleth** — visualisasi kecepatan rata-rata per provinsi/kecamatan
+- [x] **Peta choropleth** — section baru di `stats.html`: peta SVG Indonesia 38 provinsi (equirectangular projection, vanilla JS, GeoJSON dari CDN jsdelivr). Provinsi diwarnai berdasarkan rata-rata kecepatan unduh 30 hari. Tooltip hover menampilkan DL/UL/ping/sampel. Ramp warna indigo: abu (no data) → biru tua → indigo cerah. CF region name di-map ke GeoJSON via `PROV_MAP` + normalisasi lowercase. Fetch `stats-trend` hanya sekali, hasilnya dibagi ke trend chart dan choropleth.
 - [ ] **Alert otomatis** — notifikasi jika ISP tertentu degradasi drastis
 - [ ] **Migrasi D1** — jika traffic mencapai ribuan tes/hari, raw data pindah ke Cloudflare D1
 
