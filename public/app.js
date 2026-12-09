@@ -573,6 +573,7 @@ async function startTest() {
 
   } catch (err) {
     console.error(err);
+    if (window.Sentry) window.Sentry.captureException(err);
     ui.think(null);
 
     let code = err?.code;
