@@ -301,21 +301,22 @@ function showBloatBadge(grade) {
 }
 
 // ── Render AI diagnosis card ──────────────────────────────────────────────────
-function renderDiag(d) {
+function renderDiag(result) {
   const card = $('diagCard');
   card.classList.remove('hidden');
 
-  $('diagProse').textContent   = d.diagnosis_id || '—';
-  $('diagTipText').textContent = d.actionable_tip_id || '—';
+  const diag = result.diagnosis || {};
 
-  if (d.from_cache) $('cacheHit').classList.remove('hidden');
+  $('diagProse').textContent   = diag.diagnosis || '—';
+  $('diagTipText').textContent = diag.tip || '—';
 
-  // QoE ratings
-  const qoe = d.qoe_ratings || {};
+  if (result.from_cache) $('cacheHit').classList.remove('hidden');
+
+  // QoE ratings — field asli dari Gemini schema: streaming_4k, video_call, gaming
   const labels = {
-    streaming_4k:      '4K Streaming',
-    video_call:        'Video Call',
-    competitive_gaming:'Gaming Kompetitif',
+    streaming_4k: '4K Streaming',
+    video_call:   'Video Call',
+    gaming:       'Gaming Kompetitif',
   };
   const colorMap = {
     Excellent: 'text-green-400',
@@ -324,7 +325,7 @@ function renderDiag(d) {
     Poor:      'text-red-400',
   };
   $('qoeList').innerHTML = Object.entries(labels).map(([k, label]) => {
-    const rating = qoe[k] || '—';
+    const rating = diag[k] || '—';
     const color  = colorMap[rating] || 'text-gray-400';
     return `<div class="bg-surface border border-border rounded-lg px-4 py-3 flex items-center justify-between">
       <span class="text-xs text-gray-300">${label}</span>
@@ -332,22 +333,10 @@ function renderDiag(d) {
     </div>`;
   }).join('');
 
-  // Score (0-100 from bufferbloat_grade + qoe)
-  const gradeScore = { A: 100, B: 80, C: 60, D: 40, F: 20 };
-  const qoeScore   = { Excellent: 100, Good: 75, Fair: 50, Poor: 25 };
-  const qoeValues  = Object.values(qoe).map(v => qoeScore[v] || 50);
-  const qoeMean    = qoeValues.length ? qoeValues.reduce((a, b) => a + b, 0) / qoeValues.length : 50;
-  const bloatScore = gradeScore[d.bufferbloat_grade] || 60;
-  const score      = Math.round(bloatScore * 0.4 + qoeMean * 0.6);
-
+  // Score — langsung dari Gemini (0-100), fallback 50 kalau tidak ada
+  const score = Math.round(diag.score ?? 50);
   $('scoreNum').textContent = `${score}/100`;
   setTimeout(() => { $('scoreFill').style.width = score + '%'; }, 100);
-
-  // Bufferbloat badge (from AI, overrides client estimate)
-  if (d.bufferbloat_grade) showBloatBadge(d.bufferbloat_grade);
-
-  // Inferred network type
-  if (d.inferred_network) $('eNetwork').textContent = d.inferred_network.split(' ')[0] || '—';
 }
 
 // ── Load ISP leaderboard ──────────────────────────────────────────────────────
@@ -522,12 +511,13 @@ async function startTest() {
       ui.status(`Peringatan: ${result.error}`);
     }
 
-    // Show ISP pill from CF metadata
-    if (result.isp_name) {
-      $('ispName').textContent   = result.isp_name;
-      $('ispCity').textContent   = `${result.city || '—'}, ${result.country || '—'}`;
-      $('ispProto').textContent  = result.http_protocol || '';
-      if (result.colo) $('edgeColo').textContent = `Edge: ${result.colo}`;
+    // Show ISP pill from CF metadata (nested di result.geo)
+    const geoInfo = result.geo || {};
+    if (geoInfo.isp_name) {
+      $('ispName').textContent   = geoInfo.isp_name;
+      $('ispCity').textContent   = `${geoInfo.city || '—'}, ${geoInfo.country || '—'}`;
+      $('ispProto').textContent  = geoInfo.http_protocol || '';
+      if (geoInfo.edge_colo) $('edgeColo').textContent = `Edge: ${geoInfo.edge_colo}`;
       $('ispPill').style.opacity = '1';
     }
 
