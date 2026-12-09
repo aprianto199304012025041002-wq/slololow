@@ -179,6 +179,22 @@ Perubahan:
 - `startTest()` sekarang melempar error bertag `.code` saat `result.ok === false` dari `/api/analyze`, bukan diam-diam lanjut render diagnosis kosong seperti sebelumnya
 - Catch block mendeteksi `AbortError` (timeout 12s habis) dan `TypeError` (koneksi terputus) terpisah dari error code backend, masing-masing dapat pesan sendiri
 
+### v1.7 — Privacy/ToS, Sentry, branch strategy, halaman statistik nasional
+**Commits:** `7acc68c`, `f5137f7`, `481a257`, `92193f2`, dan beberapa commit docs
+
+Perubahan:
+- `public/privacy.html` + `public/terms.html` — selesaikan seluruh sisa prioritas tinggi
+- Branch `dev` dibuat untuk alur kerja testing sebelum merge ke `main`
+- Sentry Loader Script dipasang (client-side) untuk monitoring error produksi otomatis
+- Dikonfirmasi Gemini API masih Free tier — tidak ada risiko tagihan
+- Dites lintas perangkat (laptop, tablet, HP) — semua lancar
+- **Halaman statistik publik baru** (`public/stats.html`):
+  - View `public_isp_national` — leaderboard ISP nasional, agregat 7 hari, lintas kota/provinsi
+  - View `public_province_trend` — tren harian per provinsi, baca langsung dari raw `test_samples` (bukan nunggu arsip 30 hari)
+  - Endpoint `functions/api/stats-national.js` dan `functions/api/stats-trend.js`, cache edge 10 menit
+  - Grafik line chart SVG vanilla (tanpa library eksternal), menampilkan top 5 provinsi
+  - Kolom `region` ditambahkan ke `daily_isp_summary` untuk konsistensi arsip jangka panjang
+
 ---
 
 ## Rencana ke Depan
@@ -210,9 +226,10 @@ Perubahan:
 - [x] **Branch strategy** — branch `dev` dibuat & di-push, tracking `origin/dev`. Alur: push ke `dev` dulu → Cloudflare Pages otomatis buat preview deployment terpisah (tidak menyentuh production) → test di preview URL → kalau aman, merge `dev` → `main` untuk production.
 - [x] **Test lintas perangkat** — dicoba di laptop, tablet, dan HP, semua lancar tanpa masalah (9 Des 2026)
 - [x] **Sentry error tracking (client-side)** — Loader Script dipasang di `index.html`, plus `captureException` eksplisit di catch block utama `startTest()`. Belum ada untuk Cloudflare Functions (server-side) — lihat catatan di Prioritas Rendah.
+- [x] **Halaman statistik publik** — `public/stats.html`: leaderboard ISP nasional (7 hari, view `public_isp_national`) + grafik tren kecepatan per provinsi (30 hari, view `public_province_trend`, SVG vanilla tanpa library). Terverifikasi jalan dengan data nyata (10 Des 2026): 5 ISP di leaderboard, 2 provinsi di grafik tren.
 
 ### Prioritas Sedang
-- [ ] **Halaman statistik publik** — leaderboard ISP nasional, grafik tren per provinsi
+*(semua selesai — lihat Sudah Selesai di bawah)*
 
 ### Prioritas Rendah / Nice-to-have
 - [ ] **Sentry server-side (Cloudflare Functions)** — error tracking untuk `analyze.js` dkk belum ada, perlu `@sentry/cloudflare` atau kirim manual via Sentry API dari dalam function
