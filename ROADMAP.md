@@ -208,10 +208,10 @@ Perubahan:
 - [x] **Terms of Service** — `public/terms.html`, disclaimer akurasi pengukuran, batas penggunaan wajar, batasan tanggung jawab
 - [x] **Footer link** — index.html sekarang punya footer mengarah ke /privacy.html dan /terms.html
 - [x] **Branch strategy** — branch `dev` dibuat & di-push, tracking `origin/dev`. Alur: push ke `dev` dulu → Cloudflare Pages otomatis buat preview deployment terpisah (tidak menyentuh production) → test di preview URL → kalau aman, merge `dev` → `main` untuk production.
+- [x] **Test lintas perangkat** — dicoba di laptop, tablet, dan HP, semua lancar tanpa masalah (9 Des 2026)
 
 ### Prioritas Sedang
 - [ ] **Sentry error tracking** (free tier) — monitoring error production
-- [ ] **Test di browser/device lain** — sejauh ini baru diverifikasi di Chrome desktop; perlu test Safari/Firefox/mobile dan koneksi lambat
 - [ ] **Halaman statistik publik** — leaderboard ISP nasional, grafik tren per provinsi
 
 ### Prioritas Rendah / Nice-to-have
