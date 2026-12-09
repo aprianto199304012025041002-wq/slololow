@@ -169,6 +169,16 @@ Hasil test end-to-end (9 Des 2026): pengukuran DL/UL/ping/bufferbloat/packet los
 
 **Pelajaran penting:** Cloudflare Pages Functions handler signature itu `({ request, env, waitUntil, params, next, data })` — bukan `{ request, env, context }`. Jangan ulangi kesalahan ini di function baru.
 
+### v1.6 — PWA icons + error state UI
+**Commit:** `176c7ae`
+
+Perubahan:
+- `public/icons/icon-192.png` dan `icon-512.png` dibuat (logo petir indigo, konsisten dengan header app) — hilangkan 404 warning manifest.json
+- Error banner baru di UI (`#errorBanner` di `index.html`) — kartu merah dengan judul + detail, bisa ditutup manual
+- `ERROR_MESSAGES` map di `app.js`: 16 error code dari `analyze.js` (`turnstile_failed`, `nonce_expired`, `rate_limited`, `bad_download`, dll) dipetakan ke pesan Bahasa Indonesia yang actionable
+- `startTest()` sekarang melempar error bertag `.code` saat `result.ok === false` dari `/api/analyze`, bukan diam-diam lanjut render diagnosis kosong seperti sebelumnya
+- Catch block mendeteksi `AbortError` (timeout 12s habis) dan `TypeError` (koneksi terputus) terpisah dari error code backend, masing-masing dapat pesan sendiri
+
 ---
 
 ## Rencana ke Depan
@@ -176,9 +186,7 @@ Hasil test end-to-end (9 Des 2026): pengukuran DL/UL/ping/bufferbloat/packet los
 ### Prioritas Tinggi (sebelum promosi publik)
 - [ ] **Privacy Policy** — wajib karena simpan GPS + IP terenkripsi (UU PDP Indonesia + GDPR jika ada user EU), juga wajib referensikan Turnstile Privacy Addendum
 - [ ] **Terms of Service** — batas penggunaan, disclaimer akurasi pengukuran
-- [ ] **Error state UI** — tampilan proper jika Turnstile gagal, rate limit kena, atau koneksi timeout
-- [ ] **Gemini budget cap** — set hard limit di Google AI Studio agar tidak boncos
-- [ ] **PWA icons** — `public/icons/icon-192.png` dkk belum ada file-nya, manifest.json 404 (kosmetik, tidak blocking)
+- [ ] **Gemini budget cap** — set hard limit di Google AI Studio agar tidak boncos (manual, harus dikerjakan di dashboard Google)
 
 ### Sudah Selesai ✅
 - [x] **Arsitektur Cloudflare Pages/Functions** — zero-cost, edge serverless
@@ -195,6 +203,8 @@ Hasil test end-to-end (9 Des 2026): pengukuran DL/UL/ping/bufferbloat/packet los
 - [x] **Fix bug context.waitUntil crash** — destructuring salah di analyze.js, blocking semua /api/analyze
 - [x] **Fix field-name mismatch render diagnosis** — renderDiag() & ISP pill sekarang baca response asli
 - [x] **Test end-to-end berhasil** — diagnosis AI, ISP pill, data Supabase semua terverifikasi (9 Des 2026)
+- [x] **PWA icons** — icon-192.png/icon-512.png dibuat, manifest.json 404 hilang
+- [x] **Error state UI** — 16 error code dipetakan ke pesan Bahasa Indonesia, banner merah actionable, bukan lagi "Terjadi kesalahan" generik
 
 ### Prioritas Sedang
 - [ ] **Sentry error tracking** (free tier) — monitoring error production
