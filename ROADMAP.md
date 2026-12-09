@@ -209,12 +209,13 @@ Perubahan:
 - [x] **Footer link** — index.html sekarang punya footer mengarah ke /privacy.html dan /terms.html
 - [x] **Branch strategy** — branch `dev` dibuat & di-push, tracking `origin/dev`. Alur: push ke `dev` dulu → Cloudflare Pages otomatis buat preview deployment terpisah (tidak menyentuh production) → test di preview URL → kalau aman, merge `dev` → `main` untuk production.
 - [x] **Test lintas perangkat** — dicoba di laptop, tablet, dan HP, semua lancar tanpa masalah (9 Des 2026)
+- [x] **Sentry error tracking (client-side)** — Loader Script dipasang di `index.html`, plus `captureException` eksplisit di catch block utama `startTest()`. Belum ada untuk Cloudflare Functions (server-side) — lihat catatan di Prioritas Rendah.
 
 ### Prioritas Sedang
-- [ ] **Sentry error tracking** (free tier) — monitoring error production
 - [ ] **Halaman statistik publik** — leaderboard ISP nasional, grafik tren per provinsi
 
 ### Prioritas Rendah / Nice-to-have
+- [ ] **Sentry server-side (Cloudflare Functions)** — error tracking untuk `analyze.js` dkk belum ada, perlu `@sentry/cloudflare` atau kirim manual via Sentry API dari dalam function
 - [ ] **Peta choropleth** — visualisasi kecepatan rata-rata per provinsi/kecamatan
 - [ ] **API publik** — endpoint untuk developer query data ISP per kota
 - [ ] **Alert otomatis** — notifikasi jika ISP tertentu degradasi drastis
