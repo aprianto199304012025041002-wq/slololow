@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0f1e">
+  <meta name="description" content="Dokumentasi API publik SlololoW — query data agregat kualitas jaringan ISP per kota, gratis dan terbuka.">
+  <title>API Publik — SlololoW</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <script
+    src="https://js-de.sentry-cdn.com/dcd3f36d87df61966d778aadef5b6f93.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { surface: '#0a0f1e', card: '#111827', border: '#1f2937', muted: '#374151' },
+          fontFamily: { mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'] }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #0a0f1e; font-family: 'Inter', sans-serif; }
+    code { font-family: 'JetBrains Mono', monospace; }
+    pre { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="min-h-screen text-gray-100">
+  <main class="max-w-3xl mx-auto px-4 py-10 space-y-8">
+
+    <div>
+      <a href="/" class="text-sm text-indigo-400 hover:text-indigo-300">← Kembali ke SlololoW</a>
+      <h1 class="text-2xl font-semibold text-white mt-4">API Publik</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        Query data agregat kualitas jaringan ISP yang dikumpulkan SlololoW. Gratis, tanpa API key, tanpa registrasi.
+      </p>
+    </div>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold text-white">Endpoint</h2>
+      <div class="bg-card border border-border rounded-xl px-4 py-3">
+        <code class="text-sm text-teal-400">GET https://slololow.pages.dev/api/public/isp</code>
+      </div>
+      <p class="text-sm text-gray-300 leading-relaxed">
+        Mengembalikan data agregat per ISP/kota/kecamatan dari jendela waktu 24 jam terakhir.
+        Data sudah teragregasi (rata-rata) dan tidak dapat ditelusuri ke individu — lihat
+        <a href="/privacy.html" class="text-indigo-400 hover:underline">Kebijakan Privasi</a> untuk detail.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold text-white">Parameter Query</h2>
+      <div class="bg-card border border-border rounded-xl overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="bg-surface/50 text-gray-400">
+            <tr>
+              <th class="text-left px-4 py-2.5 font-medium">Parameter</th>
+              <th class="text-left px-4 py-2.5 font-medium">Tipe</th>
+              <th class="text-left px-4 py-2.5 font-medium">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border text-gray-300">
+            <tr>
+              <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">city</td>
+              <td class="px-4 py-2.5 text-xs text-gray-500">string, opsional</td>
+              <td class="px-4 py-2.5">Filter berdasarkan nama kota (partial match, tidak case-sensitive). Contoh: <code class="text-xs">Yogyakarta</code></td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">isp</td>
+              <td class="px-4 py-2.5 text-xs text-gray-500">string, opsional</td>
+              <td class="px-4 py-2.5">Filter berdasarkan nama ISP (partial match, tidak case-sensitive). Contoh: <code class="text-xs">Telkomsel</code></td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">limit</td>
+              <td class="px-4 py-2.5 text-xs text-gray-500">integer, opsional</td>
+              <td class="px-4 py-2.5">Jumlah hasil maksimum. Default 20, maksimum 100.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold text-white">Contoh Permintaan</h2>
+      <pre class="bg-card border border-border rounded-xl px-4 py-3 text-xs text-teal-400 overflow-x-auto">curl "https://slololow.pages.dev/api/public/isp?city=Yogyakarta&limit=10"</pre>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold text-white">Contoh Respons</h2>
+      <pre class="bg-card border border-border rounded-xl px-4 py-3 text-xs text-gray-300 overflow-x-auto">{
+  "ok": true,
+  "window": "24h",
+  "count": 2,
+  "results": [
+    {
+      "isp_name": "LIFEMEDIA",
+      "city": "Yogyakarta",
+      "kecamatan": "Gondomanan",
+      "total_samples": 3,
+      "avg_download_mbps": 24.4,
+      "avg_upload_mbps": 12.9,
+      "avg_idle_ping_ms": 46.3,
+      "avg_loaded_ping_ms": 141.0,
+      "avg_packet_loss_pct": 0.0,
+      "common_bloat_grade": "D",
+      "common_network_type": "Cable/HFC"
+    }
+  ]
+}</pre>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold text-white">Batas Penggunaan</h2>
+      <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+        <li>Respons di-cache di edge Cloudflare selama 5 menit, jadi data tidak selalu real-time per detik.</li>
+        <li>Tidak ada autentikasi/API key diperlukan — namun mohon gunakan secara wajar. Penyalahgunaan dapat mengakibatkan pembatasan.</li>
+        <li>CORS terbuka (<code class="text-xs">Access-Control-Allow-Origin: *</code>) — bisa dipanggil langsung dari browser/frontend.</li>
+      </ul>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold text-white">Endpoint Lain</h2>
+      <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+        <li><code class="text-xs text-teal-400">/api/stats</code> — leaderboard ISP per kota, 24 jam (dipakai halaman utama)</li>
+        <li><code class="text-xs text-teal-400">/api/stats-national</code> — leaderboard ISP nasional, 7 hari</li>
+        <li><code class="text-xs text-teal-400">/api/stats-trend</code> — tren harian per provinsi, 30 hari</li>
+      </ul>
+      <p class="text-sm text-gray-400">
+        Lihat implementasi lengkap di repo <a href="https://github.com/aprianto199304012025041002-wq/slololow" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">GitHub</a>.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="max-w-3xl mx-auto px-4 py-8 text-center text-xs text-gray-600 space-x-4">
+    <a href="/" class="hover:text-gray-400 transition-colors">Beranda</a>
+    <span>·</span>
+    <a href="/stats.html" class="hover:text-gray-400 transition-colors">Statistik Nasional</a>
+    <span>·</span>
+    <a href="/privacy.html" class="hover:text-gray-400 transition-colors">Kebijakan Privasi</a>
+    <span>·</span>
+    <a href="/terms.html" class="hover:text-gray-400 transition-colors">Syarat Penggunaan</a>
+  </footer>
+</body>
+</html>
