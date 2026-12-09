@@ -60,6 +60,39 @@ function animTo(target, max, ms) {
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
+// ── Error messages (user-facing, Bahasa Indonesia) ────────────────────────────
+const ERROR_MESSAGES = {
+  turnstile_failed:   ['Verifikasi keamanan gagal', 'Proteksi anti-bot (Turnstile) menolak permintaan. Coba muat ulang halaman.'],
+  bad_nonce_format:   ['Sesi tidak valid', 'Token keamanan rusak. Muat ulang halaman dan coba lagi.'],
+  missing_nonce:      ['Sesi tidak valid', 'Token keamanan hilang. Muat ulang halaman dan coba lagi.'],
+  nonce_expired:      ['Sesi kedaluwarsa', 'Tes memakan waktu terlalu lama. Coba lagi dari awal.'],
+  bad_nonce_sig:      ['Sesi tidak valid', 'Token keamanan tidak cocok. Muat ulang halaman dan coba lagi.'],
+  nonce_replayed:     ['Permintaan ganda terdeteksi', 'Tes ini sudah diproses sebelumnya. Klik "Mulai Tes" untuk memulai sesi baru.'],
+  rate_limited:       ['Terlalu banyak percobaan', 'Kamu sudah mencoba beberapa kali dalam waktu singkat. Tunggu sebentar lalu coba lagi.'],
+  bad_download:       ['Data pengukuran tidak valid', 'Hasil unduhan di luar rentang wajar. Coba lagi.'],
+  bad_upload:         ['Data pengukuran tidak valid', 'Hasil unggahan di luar rentang wajar. Coba lagi.'],
+  bad_ping:           ['Data pengukuran tidak valid', 'Hasil ping di luar rentang wajar. Coba lagi.'],
+  bad_json:           ['Permintaan tidak valid', 'Terjadi kesalahan internal saat mengirim data. Coba lagi.'],
+  timeout:            ['Koneksi terlalu lambat', 'Permintaan memakan waktu terlalu lama dan dihentikan. Periksa koneksi internet kamu dan coba lagi.'],
+  no_connection:      ['Tidak dapat terhubung ke server', 'Periksa koneksi internet kamu, lalu coba lagi.'],
+  default:            ['Terjadi kesalahan', 'Sesuatu tidak berjalan sebagaimana mestinya. Coba lagi dalam beberapa saat.'],
+};
+
+function showError(code) {
+  const [title, detail] = ERROR_MESSAGES[code] || ERROR_MESSAGES.default;
+  $('errorTitle').textContent  = title;
+  $('errorDetail').textContent = detail;
+  const el = $('errorBanner');
+  el.classList.remove('hidden');
+  el.classList.add('flex', 'items-start');
+}
+
+function hideError() {
+  const el = $('errorBanner');
+  el.classList.add('hidden');
+  el.classList.remove('flex', 'items-start');
+}
+
 // ── GPS location (with CF fallback) ───────────────────────────────────────────
 /**
  * Request browser GPS. Resolves with {latitude, longitude, accuracy_m, source}
@@ -369,6 +402,7 @@ async function startTest() {
   btn.disabled = true;
 
   // Reset UI
+  hideError();
   $('diagCard').classList.add('hidden');
   $('cacheHit').classList.add('hidden');
   $('bloatBadge').classList.add('hidden');
@@ -507,8 +541,10 @@ async function startTest() {
     const result = await analyzeRes.json();
     ui.think(null);
 
-    if (result.error) {
-      ui.status(`Peringatan: ${result.error}`);
+    if (!result.ok) {
+      const e = new Error(result.error || 'unknown');
+      e.code = result.error;
+      throw e;
     }
 
     // Show ISP pill from CF metadata (nested di result.geo)
@@ -537,8 +573,16 @@ async function startTest() {
 
   } catch (err) {
     console.error(err);
-    ui.status('Terjadi kesalahan. Coba lagi.');
     ui.think(null);
+
+    let code = err?.code;
+    if (!code) {
+      if (err?.name === 'AbortError') code = 'timeout';
+      else if (err instanceof TypeError) code = 'no_connection';
+    }
+    showError(code || 'default');
+    ui.status('Tes dihentikan');
+    btn.textContent = 'Mulai Tes';
   } finally {
     busy    = false;
     btn.disabled = false;

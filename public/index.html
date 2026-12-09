@@ -173,6 +173,17 @@
       <!-- Status + button -->
       <div class="flex flex-col items-center gap-3">
         <p class="text-sm text-gray-400" id="statusMsg">Siap untuk memulai pengukuran</p>
+
+        <!-- Error banner (hidden by default) -->
+        <div id="errorBanner" class="hidden w-full max-w-md gap-2.5 rounded-xl border border-red-900/50 bg-red-950/40 px-4 py-3 text-left">
+          <span class="text-red-400 text-sm mt-0.5">⚠</span>
+          <div class="flex-1 min-w-0">
+            <p id="errorTitle" class="text-sm font-medium text-red-300"></p>
+            <p id="errorDetail" class="text-xs text-red-400/80 mt-0.5"></p>
+          </div>
+          <button onclick="$('errorBanner').classList.add('hidden')" class="text-red-400/60 hover:text-red-300 text-sm leading-none cursor-pointer">✕</button>
+        </div>
+
         <button id="runBtn" onclick="startTest()"
           class="bg-indigo-600 hover:bg-indigo-500 disabled:bg-muted disabled:text-gray-600
                  text-white font-semibold text-sm px-10 py-3 rounded-xl transition-colors cursor-pointer disabled:cursor-default">
