@@ -456,6 +456,19 @@ async function startTest() {
     ui.phase('packet loss');
     const pktLoss = await estimatePacketLoss(10);
 
+    // Infer tipe jaringan dari kecepatan + effective_type
+    const inferNetwork = (dl, ul, et) => {
+      if (et === '4g' && dl < 50)  return '4G';
+      if (et === '3g')              return '3G';
+      if (et === '2g' || et === 'slow-2g') return '2G';
+      if (dl >= 500 || ul >= 200)   return 'Fiber 10G';
+      if (dl >= 100)                return 'Fiber';
+      if (dl >= 20)                 return 'Cable/HFC';
+      if (dl >= 5)                  return 'DSL';
+      return 'Unknown';
+    };
+    const finalNetwork = inferNetwork(dl.speed, ul.speed, hw.effective_type);
+
     // Show extra row
     $('eLoadedPing').textContent = dl.download_loaded_ping_ms ? `${dl.download_loaded_ping_ms}ms` : '—';
     $('eJitter').textContent     = idle_jitter_ms;
@@ -473,19 +486,6 @@ async function startTest() {
 
     // Hitung bufferbloat final (pakai loaded ping download)
     const finalBloatGrade = gradeBufferbloat(idle_ping_ms, dl.download_loaded_ping_ms);
-
-    // Infer tipe jaringan dari kecepatan + effective_type
-    const inferNetwork = (dl, ul, et) => {
-      if (et === '4g' && dl < 50)  return '4G';
-      if (et === '3g')              return '3G';
-      if (et === '2g' || et === 'slow-2g') return '2G';
-      if (dl >= 500 || ul >= 200)   return 'Fiber 10G';
-      if (dl >= 100)                return 'Fiber';
-      if (dl >= 20)                 return 'Cable/HFC';
-      if (dl >= 5)                  return 'DSL';
-      return 'Unknown';
-    };
-    const finalNetwork = inferNetwork(dl.speed, ul.speed, hw.effective_type);
 
     const payload = {
       idle_ping_ms,
