@@ -180,7 +180,7 @@ async function saveToSupabase(row, url, key) {
 
 /* ── Main handler ─────────────────────────────────────────────── */
 
-export async function onRequestPost({ request, env, context }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   const clientIP = request.headers.get('CF-Connecting-IP') || '0.0.0.0';
   const cf = request.cf || {};
 
@@ -320,7 +320,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
   };
 
   if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
-    context.waitUntil(saveToSupabase(row, env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY));
+    waitUntil(saveToSupabase(row, env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY));
   }
 
   return new Response(JSON.stringify({
