@@ -276,6 +276,34 @@ Env var baru (opsional):
 - [x] **Alert otomatis** — `GET /api/alert-check`: deteksi degradasi ISP (DL turun >30% atau ping naik >50%), kirim notifikasi Telegram, cooldown 2 jam per ISP via CF Cache. SQL function `check_isp_degradation()` di Supabase. Setup via external cron gratis (cron-job.org).
 - [ ] **Migrasi D1** — jika traffic mencapai ribuan tes/hari, raw data pindah ke Cloudflare D1
 
+---
+
+## Keputusan Arah: Netralitas Data (10 Des 2026)
+
+**Konteks:** Platform ini dibangun oleh PBS Komdigi (Pusat Pemantauan dan Pengendalian, Kementerian Komunikasi dan Digital). Sebagai regulator, Komdigi tidak boleh menyajikan data yang menggiring opini publik untuk berpindah ISP atau memberikan penilaian komersial terhadap ISP tertentu.
+
+### Prinsip baru yang ditambahkan:
+- **Halaman publik** hanya menyajikan data agregat per wilayah — tidak ada ranking/leaderboard ISP yang bersifat komparatif
+- **Nama ISP** boleh tampil di hasil tes individual milik user itu sendiri (`index.html`), tapi tidak di halaman statistik publik
+- **Granularitas wilayah** adalah prioritas utama — tampilkan sampai level kelurahan jika ada GPS. Jika hanya ada fallback CF (city-level), tampilkan keterangan khusus bahwa lokasi tidak presisi
+- **Halaman admin** (`/admin`) untuk petugas internal Komdigi — menampilkan data lengkap termasuk nama ISP, leaderboard, alert degradasi, dashboard monitoring
+
+### Dampak ke fitur yang sudah ada:
+| Fitur | Status | Rencana |
+|---|---|---|
+| Leaderboard ISP di `stats.html` | Perlu diubah | Sembunyikan nama ISP, tampilkan agregat per wilayah |
+| ISP pill di `index.html` | Tetap | Boleh tampil — hanya terlihat oleh user sendiri |
+| Alert degradasi ISP | Perlu dipindah | Pindah ke halaman admin, bukan notifikasi publik |
+| Peta choropleth provinsi | Tetap | Sudah agregat wilayah, netral |
+| API publik `/api/public/isp` | Perlu dikaji | Pertimbangkan apakah perlu dibatasi atau tetap terbuka |
+
+### Rencana ke depan (berdasarkan keputusan ini):
+- [ ] **Refactor `stats.html`** — ubah dari leaderboard ISP ke statistik agregat per wilayah (provinsi/kabupaten/kecamatan), nama ISP disembunyikan dari tampilan publik
+- [ ] **Halaman admin** (`public/admin.html`) — autentikasi sederhana (token/password via env var), tampilkan data lengkap: ISP breakdown, leaderboard, alert log, peta dengan ISP overlay
+- [ ] **Indikator presisi lokasi** — tampilkan keterangan "lokasi dari GPS (akurat sampai kelurahan)" vs "lokasi dari CF/ISP (perkiraan kota)" di UI hasil tes dan statistik wilayah
+
+---
+
 ### Tidak Akan Dilakukan (scope out)
 - Aplikasi mobile native — web sudah PWA-capable
 - Self-hosted / Docker — filosofi zero-cost infrastructure
