@@ -1,8 +1,7 @@
 /**
  * GET /api/admin/samples
- * Protected: ?token= param
- * Returns: 50 raw samples terbaru dengan semua field lokasi
- * Query params: ?token=&hours=24&limit=50
+ * Protected: ?token= param or X-Admin-Token header
+ * Query params: ?token=&hours=168&limit=500&search=&region=&loc=gps|cf
  */
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();
@@ -10,19 +9,24 @@ export async function onRequestGet({ request, env }) {
     return json(503, { ok: false, error: 'supabase_not_configured' });
 
   const url    = new URL(request.url);
-  const hours  = Math.min(parseInt(url.searchParams.get('hours') || '24'), 720);
-  const limit  = Math.min(parseInt(url.searchParams.get('limit') || '50'), 200);
+  const hours  = Math.min(parseInt(url.searchParams.get('hours') || '168'), 2160); // max 90 hari
+  const limit  = Math.min(parseInt(url.searchParams.get('limit') || '200'), 500);
+  const search = (url.searchParams.get('search') || '').trim();
+  const region = (url.searchParams.get('region') || '').trim();
+  const loc    = (url.searchParams.get('loc') || '').trim(); // 'gps' | 'cf' | ''
 
   const since  = new Date(Date.now() - hours * 3600_000).toISOString();
   const fields = [
     'id','created_at',
     'isp_name','isp_asn',
-    'city','region','region_code','country',
-    'kelurahan','kecamatan','kabupaten','display_address','location_source',
+    'city','region','country',
+    'kelurahan','kecamatan','kabupaten','location_source','gps_accuracy_m',
     'download_mbps','upload_mbps','idle_ping_ms','jitter_ms',
-    'packet_loss_pct','bufferbloat_grade','download_loaded_ping_ms',
+    'download_loaded_ping_ms','upload_loaded_ping_ms',
+    'packet_loss_pct','bufferbloat_grade',
     'inferred_network','edge_colo','http_protocol',
-    'ai_diagnosis',
+    'hardware_concurrency','device_memory_gb',
+    'ai_diagnosis','is_valid_sample',
   ].join(',');
 
   const qs = new URLSearchParams({
@@ -31,18 +35,35 @@ export async function onRequestGet({ request, env }) {
     order: 'created_at.desc',
     limit: String(limit),
   });
+  if (region) qs.set('region', `eq.${region}`);
+  if (loc === 'gps') qs.set('location_source', 'eq.gps');
+  else if (loc === 'cf') qs.set('location_source', 'eq.cf');
 
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?${qs}`, {
     headers: {
       'apikey': env.SUPABASE_SERVICE_KEY,
       'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
     },
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(12000),
   });
 
   if (!res.ok) return json(502, { ok: false, error: 'supabase_error' });
 
-  const rows = await res.json();
+  let rows = await res.json();
+
+  // Client-side search filter (Supabase free tier tidak support OR ilike gabungan)
+  if (search) {
+    const q = search.toLowerCase();
+    rows = rows.filter(r =>
+      (r.isp_name   || '').toLowerCase().includes(q) ||
+      (r.city       || '').toLowerCase().includes(q) ||
+      (r.kabupaten  || '').toLowerCase().includes(q) ||
+      (r.kecamatan  || '').toLowerCase().includes(q) ||
+      (r.kelurahan  || '').toLowerCase().includes(q) ||
+      (r.region     || '').toLowerCase().includes(q)
+    );
+  }
+
   return json(200, { ok: true, rows, count: rows.length, since, hours });
 }
 
