@@ -38,20 +38,22 @@ Jawab langsung tanpa heading.`;
 
   try {
     const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent?key=${geminiApiKey}`,
+      'https://api.groq.com/openai/v1/chat/completions',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${geminiApiKey}` },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 200, temperature: 0.3 },
+          model: 'llama-3.3-70b-versatile',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.3,
+          max_tokens: 200,
         }),
         signal: AbortSignal.timeout(10000),
       }
     );
     if (!r.ok) return null;
     const data = await r.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+    return data.choices?.[0]?.message?.content?.trim() || null;
   } catch { return null; }
 }
 
@@ -150,7 +152,7 @@ export async function onRequestGet({ request, env }) {
     }
 
     if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-      const narrative = await generateDegradationNarrative(isp, env.GEMINI_API_KEY);
+      const narrative = await generateDegradationNarrative(isp, env.GROQ_API_KEY);
       await sendTelegram(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_CHAT_ID, isp, narrative).catch(() => {});
     }
 

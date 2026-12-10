@@ -10,7 +10,7 @@ export async function onRequestPost({ request, env }) {
     'Content-Type': 'application/json',
   };
 
-  if (!env.GEMINI_API_KEY) {
+  if (!env.GROQ_API_KEY) {
     return new Response(JSON.stringify({ ok: false, error: 'ai_unavailable' }), { status: 503, headers: cors });
   }
 
@@ -53,24 +53,26 @@ Pertanyaan pengguna: ${question}`;
 
   try {
     const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+      'https://api.groq.com/openai/v1/chat/completions',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.GROQ_API_KEY}` },
         body: JSON.stringify({
-          contents: [
-            { role: 'user', parts: [{ text: systemPrompt }] },
-            { role: 'model', parts: [{ text: lang === 'en' ? 'Understood. I will answer concisely based on their test data.' : 'Baik, saya akan menjawab ringkas berdasarkan data tes mereka.' }] },
-            { role: 'user', parts: [{ text: ctxBlock }] },
+          model: 'llama-3.3-70b-versatile',
+          messages: [
+            { role: 'system',    content: systemPrompt },
+            { role: 'assistant', content: lang === 'en' ? 'Understood. I will answer concisely based on their test data.' : 'Baik, saya akan menjawab ringkas berdasarkan data tes mereka.' },
+            { role: 'user',      content: ctxBlock },
           ],
-          generationConfig: { maxOutputTokens: 256, temperature: 0.4 },
+          temperature: 0.4,
+          max_tokens: 256,
         }),
         signal: AbortSignal.timeout(15000),
       }
     );
-    if (!r.ok) throw new Error(`gemini_${r.status}`);
+    if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`groq_${r.status}: ${eb.slice(0,100)}`); }
     const data = await r.json();
-    const answer = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+    const answer = data.choices?.[0]?.message?.content?.trim() || '';
     if (!answer) throw new Error('empty_response');
     return new Response(JSON.stringify({ ok: true, answer }), { headers: cors });
   } catch (e) {

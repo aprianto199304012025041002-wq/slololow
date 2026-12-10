@@ -997,7 +997,7 @@ for (const feature of geo.features) {
         } else if (!json.ok) {
           const errCode = json.error || 'error';
           let errMsg = 'Analisis tidak tersedia saat ini.';
-          if (errCode.includes('429')) errMsg = 'Kuota AI habis untuk hari ini. Coba lagi besok.';
+          if (errCode.includes('429')) errMsg = 'Kuota AI habis (rate limit Groq). Coba lagi dalam beberapa menit.';
           else if (errCode.includes('503')) errMsg = 'Server AI sedang sibuk. Coba klik provinsi lagi dalam 30 detik.';
           else if (errCode.includes('404')) errMsg = 'Model AI tidak ditemukan. Hubungi admin.';
           body.innerHTML = `<span class="text-yellow-400 text-xs">${errMsg}</span>`;

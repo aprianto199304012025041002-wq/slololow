@@ -23,7 +23,7 @@ export async function onRequestGet({ request, env }) {
     return new Response(JSON.stringify({ ...data, from_cache: true }), { headers: cors });
   }
 
-  if (!env.GEMINI_API_KEY) {
+  if (!env.GROQ_API_KEY) {
     return new Response(JSON.stringify({ ok: false, error: 'ai_unavailable' }), { status: 503, headers: cors });
   }
 
@@ -80,20 +80,22 @@ Jangan sebutkan nama ISP. Jadikan informatif untuk pembuat kebijakan.`;
 
   try {
     const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+      'https://api.groq.com/openai/v1/chat/completions',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.GROQ_API_KEY}` },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 250, temperature: 0.3 },
+          model: 'llama-3.3-70b-versatile',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.3,
+          max_tokens: 250,
         }),
         signal: AbortSignal.timeout(15000),
       }
     );
-    if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`gemini_${r.status}: ${eb.slice(0,200)}`); }
+    if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`groq_${r.status}: ${eb.slice(0,200)}`); }
     const data    = await r.json();
-    const summary = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+    const summary = data.choices?.[0]?.message?.content?.trim() || '';
     if (!summary) throw new Error('empty');
 
     const result = { ok: true, region, summary, meta: { dl, ul, ping, n: samples } };
