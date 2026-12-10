@@ -418,6 +418,17 @@ Desain keputusan:
 
 ---
 
+### v2.31 — Fix region DIY di admin dashboard (Bantul masuk Central Java di admin)
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **Root cause:** `functions/api/admin/stats.js` query langsung ke `test_samples` raw dan pakai `r.region` mentah — Bantul/Sleman/dll. yang CF geolocation-nya salah tetap tampil sebagai Central Java di admin.
+- **Fix:** tambah fungsi `fixRegion(region, kabupaten, city)` di edge function yang menerapkan logika CASE WHEN yang sama dengan SQL view & RPC publik.
+- **Query diperluas:** tambah `kabupaten` ke kolom select (ISP query + provRows query) agar tersedia untuk koreksi.
+- **`activeProvs`:** juga dikoreksi lewat `fixRegion` sebelum dihitung Set-nya — tidak ada lagi duplikat Central Java/Yogyakarta.
+
+---
+
 ### v2.30 — Fix region DIY untuk CF-sourced rows (Bantul masuk Central Java)
 **Tanggal:** 10 Des 2026
 

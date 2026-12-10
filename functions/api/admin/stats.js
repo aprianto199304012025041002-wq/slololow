@@ -19,9 +19,20 @@ export async function onRequestGet({ request, env }) {
     'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
   };
 
+  // Koreksi region DIY: kabupaten/kota DIY kadang masuk Central Java di raw data
+  const DIY_KAB  = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta']);
+  const DIY_CITY = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta',
+    'kota yogyakarta','kabupaten bantul','kabupaten sleman',
+    'kabupaten kulon progo','kabupaten gunungkidul']);
+  function fixRegion(region, kabupaten, city) {
+    if (DIY_KAB.has((kabupaten || '').toLowerCase())) return 'Yogyakarta';
+    if (DIY_CITY.has((city || '').toLowerCase())) return 'Yogyakarta';
+    return region;
+  }
+
   // ISP leaderboard dari test_samples langsung (biar support filter period)
   const ispQs = new URLSearchParams({
-    select: 'isp_name,region,city,download_mbps,upload_mbps,idle_ping_ms,packet_loss_pct,bufferbloat_grade',
+    select: 'isp_name,region,kabupaten,city,download_mbps,upload_mbps,idle_ping_ms,packet_loss_pct,bufferbloat_grade',
     created_at: `gte.${since}`,
     is_valid_sample: 'eq.true',
   });
@@ -32,7 +43,7 @@ export async function onRequestGet({ request, env }) {
       fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?${ispQs}`, {
         headers, signal: AbortSignal.timeout(10000),
       }),
-      fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?select=region&created_at=gte.${encodeURIComponent(since)}&is_valid_sample=eq.true`, {
+      fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?select=region,kabupaten,city&created_at=gte.${encodeURIComponent(since)}&is_valid_sample=eq.true`, {
         headers, signal: AbortSignal.timeout(8000),
       }),
     ]);
@@ -46,8 +57,9 @@ export async function onRequestGet({ request, env }) {
   // Aggregate per ISP
   const ispMap = {};
   for (const r of rawRows) {
+    const correctedRegion = fixRegion(r.region, r.kabupaten, r.city);
     const key = r.isp_name || 'Unknown';
-    if (!ispMap[key]) ispMap[key] = { isp_name: key, region: r.region, city: r.city, dl: [], ul: [], ping: [], loss: [], bloat: {} };
+    if (!ispMap[key]) ispMap[key] = { isp_name: key, region: correctedRegion, city: r.city, dl: [], ul: [], ping: [], loss: [], bloat: {} };
     const m = ispMap[key];
     if (r.download_mbps)    m.dl.push(r.download_mbps);
     if (r.upload_mbps)      m.ul.push(r.upload_mbps);
@@ -75,7 +87,7 @@ export async function onRequestGet({ request, env }) {
 
   const totalSamples  = rawRows.length;
   const activeIsps    = Object.keys(ispMap).length;
-  const activeProvs   = new Set(provRows.map(r => r.region).filter(Boolean)).size;
+  const activeProvs   = new Set(provRows.map(r => fixRegion(r.region, r.kabupaten, r.city)).filter(Boolean)).size;
 
   return json(200, {
     ok: true,
