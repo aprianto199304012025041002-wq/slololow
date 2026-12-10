@@ -34,7 +34,7 @@ export async function onRequest(context) {
   }
 
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
-    return new Response(JSON.stringify({ rows: [], granularity: useHourly ? 'hour' : 'day' }), {
+    return new Response(JSON.stringify({ rows: [], granularity: useHourlyGran ? 'hour' : 'day' }), {
       headers: { 'Content-Type': 'application/json', ...SEC_HEADERS }
     });
   }
@@ -42,10 +42,11 @@ export async function onRequest(context) {
   try {
     const since = new Date(Date.now() - hours * 3600_000).toISOString();
     let data;
+    let useHourlyGran = useHourly;
 
     if (useHourly) {
-      // Hourly granularity via RPC
-      const res = await fetch(
+      // Try hourly RPC first; fall back to daily view if RPC not yet created
+      const rpcRes = await fetch(
         `${env.SUPABASE_URL}/rest/v1/rpc/get_province_trend_hourly`,
         {
           method: 'POST',
@@ -58,8 +59,26 @@ export async function onRequest(context) {
           signal: AbortSignal.timeout(6000),
         }
       );
-      if (!res.ok) throw new Error(`supabase_rpc_${res.status}`);
-      data = await res.json();
+      if (rpcRes.ok) {
+        data = await rpcRes.json();
+      } else {
+        // Fallback: daily view, today only
+        const sinceDay = since.slice(0, 10);
+        const qs = new URLSearchParams({ select: '*', order: 'day.asc', day: `gte.${sinceDay}` });
+        const fbRes = await fetch(
+          `${env.SUPABASE_URL}/rest/v1/public_province_trend?${qs}`,
+          {
+            headers: {
+              'apikey':        env.SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
+            },
+            signal: AbortSignal.timeout(5000),
+          }
+        );
+        if (!fbRes.ok) throw new Error(`supabase_fallback_${fbRes.status}`);
+        data = await fbRes.json();
+        useHourlyGran = false; // mark as daily granularity
+      }
     } else {
       // Daily granularity via view
       const sinceDay = since.slice(0, 10);
@@ -78,7 +97,7 @@ export async function onRequest(context) {
       data = await res.json();
     }
 
-    const body = JSON.stringify({ rows: data, granularity: useHourly ? 'hour' : 'day' });
+    const body = JSON.stringify({ rows: data, granularity: useHourlyGran ? 'hour' : 'day' });
 
     context.waitUntil(
       cache.put(cacheKey, new Response(body, {
@@ -96,7 +115,7 @@ export async function onRequest(context) {
     });
   } catch (err) {
     console.error('Stats trend error:', err.message);
-    return new Response(JSON.stringify({ rows: [], granularity: useHourly ? 'hour' : 'day' }), {
+    return new Response(JSON.stringify({ rows: [], granularity: useHourlyGran ? 'hour' : 'day' }), {
       headers: { 'Content-Type': 'application/json', ...SEC_HEADERS }
     });
   }
