@@ -21,7 +21,9 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Cloudflare `request.cf`** | ISP/kota/ASN/region dari edge Cloudflare — tanpa GeoIP API pihak ketiga |
 | **Error state UI** | 16 jenis error dipetakan ke pesan Bahasa Indonesia yang jelas |
 | **Sentry monitoring** | Error tracking client-side otomatis |
-| **Statistik nasional** | Leaderboard ISP nasional + grafik tren kecepatan per provinsi |
+| **Statistik wilayah** | Statistik agregat per provinsi (tanpa ranking ISP) + grafik tren + peta choropleth |
+| **Dashboard admin** | Halaman `/admin` untuk petugas Komdigi — data ISP lengkap, alert degradasi, auth token |
+| **Indikator presisi lokasi** | Badge GPS/CF di hasil tes — bedakan lokasi akurat (GPS) vs perkiraan kota (CF) |
 | **PWA** | Bisa di-install di Android/iOS home screen |
 | **Auto-rollup DB** | pg_cron pruning otomatis agar Supabase free tier tidak penuh |
 
@@ -134,6 +136,7 @@ AES_KEY=random_32_byte_hex_key
 ALERT_SECRET=random_secret_string
 TELEGRAM_BOT_TOKEN=...
 TELEGRAM_CHAT_ID=...
+ADMIN_TOKEN=...           # token untuk /admin dashboard
 ```
 
 ---
@@ -146,7 +149,8 @@ slololow/
 │   ├── index.html            # UI utama: gauge, bufferbloat badge, AI diagnosis card, leaderboard
 │   ├── privacy.html          # Kebijakan Privasi
 │   ├── terms.html            # Syarat Penggunaan
-│   ├── stats.html            # Statistik nasional: leaderboard ISP + grafik tren provinsi
+│   ├── stats.html            # Statistik wilayah: agregat per provinsi (tanpa ranking ISP)
+│   ├── admin.html            # Dashboard internal Komdigi — auth token, data ISP lengkap, alert (noindex)
 │   ├── app.js                # Measurement engine: idle/loaded ping, multi-stream DL/UL, GPS, render diagnosis
 │   ├── manifest.json         # PWA manifest
 │   ├── sw.js                 # Service Worker (network-first, never cache /api/*)
@@ -160,7 +164,10 @@ slololow/
 │       ├── stats.js          # Leaderboard ISP per kota (edge-cached 5 min, 24 jam)
 │       ├── stats-national.js # Leaderboard ISP nasional (edge-cached 10 min, 7 hari)
 │       ├── stats-trend.js    # Tren harian per provinsi (edge-cached 10 min, 30 hari)
-│       └── alert-check.js    # Deteksi degradasi ISP + notifikasi Telegram (dipanggil via cron-job.org)
+│       ├── alert-check.js    # Deteksi degradasi ISP + notifikasi Telegram (dipanggil via cron-job.org)
+│       └── admin/
+│           ├── stats.js      # Endpoint admin: ISP nasional 7h + harian 24h + meta provinsi (auth token)
+│           └── degradation.js # Endpoint admin: status degradasi ISP real-time (auth token)
 ├── supabase_schema.sql       # Tabel 35 kolom, RLS, view publik, pg_cron rollup (idempotent)
 ├── ROADMAP.md                # Source of truth: sejarah dev, keputusan teknis, rencana ke depan
 ├── .gitignore

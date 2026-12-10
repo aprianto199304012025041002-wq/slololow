@@ -300,7 +300,7 @@ Env var baru (opsional):
 ### Rencana ke depan (berdasarkan keputusan ini):
 - [x] **Refactor `stats.html`** — ubah dari leaderboard ISP ke statistik agregat per wilayah (provinsi/kabupaten/kecamatan), nama ISP disembunyikan dari tampilan publik
 - [x] **Halaman admin** (`public/admin.html`) — autentikasi token via env var `ADMIN_TOKEN`, tampilkan data lengkap: ISP leaderboard 7 hari, aktivitas ISP 24 jam, status degradasi real-time + tombol cek manual. Endpoint: `/api/admin/stats` dan `/api/admin/degradation`.
-- [ ] **Indikator presisi lokasi** — tampilkan keterangan "lokasi dari GPS (akurat sampai kelurahan)" vs "lokasi dari CF/ISP (perkiraan kota)" di UI hasil tes dan statistik wilayah
+- [x] **Indikator presisi lokasi** — badge `📍 GPS · akurat ±Xm` (hijau) atau `🌐 Perkiraan kota` (kuning) tampil di baris ISP pill setelah tes selesai. Source dari `geoInfo.location_source`; akurasi meter dari `GeolocationAPI`. Tooltip menjelaskan sumber dan tingkat akurasi.
 
 ---
 
