@@ -560,7 +560,7 @@
           </tr></thead>
           <tbody class="text-gray-300">
             ${rows.map(r => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
-              <td class="px-4 py-2.5 font-medium text-gray-200">${r.city || '—'}</td>
+              <td class="px-4 py-2.5 font-medium text-gray-200">${r.city || '—'}<span class="ml-1 text-[10px] px-1 rounded ${r.location_source === 'gps' ? 'bg-teal-900/50 text-teal-400' : 'bg-gray-700/50 text-gray-500'}">${r.location_source === 'gps' ? 'GPS' : 'CF'}</span></td>
               <td class="px-4 py-2.5 text-gray-500 text-xs">${r.kecamatan || '—'}</td>
               <td class="px-4 py-2.5 text-gray-500 text-xs">${r.region || '—'}</td>
               <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps != null ? r.avg_download_mbps.toFixed(1) : '—'}</td>
