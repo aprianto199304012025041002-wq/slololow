@@ -33,30 +33,28 @@ export async function onRequestGet({ request, env }) {
   const avgPing = parseFloat(url.searchParams.get('avg_ping')) || null;
   const n       = parseInt(url.searchParams.get('n'))          || null;
 
-  // Jika tidak ada data, fetch dari Supabase
+  // Jika tidak ada data, fetch dari Supabase via RPC publik (anon key)
   let dl = avgDl, ul = avgUl, ping = avgPing, samples = n;
-  if ((!dl || !ping) && env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
+  if ((!dl || !ping) && env.SUPABASE_URL && env.SUPABASE_ANON_KEY) {
     try {
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const res = await fetch(
-        `${env.SUPABASE_URL}/rest/v1/test_samples?select=download_mbps,upload_mbps,idle_ping_ms` +
-        `&region=eq.${encodeURIComponent(region)}&created_at=gte.${since}&is_valid_sample=eq.true&limit=500`,
-        {
-          headers: {
-            apikey: env.SUPABASE_SERVICE_KEY,
-            Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`,
-          },
-          signal: AbortSignal.timeout(3000),
-        }
-      );
+      const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/get_map_summary_data`, {
+        method: 'POST',
+        headers: {
+          'apikey': env.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ p_region: region, p_since: since }),
+        signal: AbortSignal.timeout(3000),
+      });
       if (res.ok) {
-        const rows = await res.json();
-        if (rows.length) {
-          const avg = (arr, k) => arr.reduce((s, r) => s + (parseFloat(r[k]) || 0), 0) / arr.length;
-          dl      = +avg(rows, 'download_mbps').toFixed(1);
-          ul      = +avg(rows, 'upload_mbps').toFixed(1);
-          ping    = +avg(rows, 'idle_ping_ms').toFixed(0);
-          samples = rows.length;
+        const d = await res.json();
+        if (d && d.n > 0) {
+          dl      = d.avg_dl;
+          ul      = d.avg_ul;
+          ping    = d.avg_ping;
+          samples = d.n;
         }
       }
     } catch { /* gagal gracefully */ }
