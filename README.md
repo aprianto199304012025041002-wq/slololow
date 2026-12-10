@@ -17,7 +17,7 @@ Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost**
 | **Gemini Flash** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia atau Inggris |
 | **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → hemat kuota Gemini Flash |
 | **GPS + lokasi presisi** | Lokasi akurat dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
-| **Reverse geocoding** | Nominatim/OpenStreetMap — dua call paralel: `zoom=16` (kelurahan/kecamatan) + `zoom=8` (kabupaten/kota) |
+| **Reverse geocoding** | Nominatim/OpenStreetMap — tiga call paralel: `zoom=16` + `zoom=12` + `zoom=8`, retry `zoom=14` jika kecamatan null, retry ulang jika semua kosong; berlaku untuk GPS maupun CF row |
 | **IP terenkripsi** | AES-256-GCM, tidak pernah disimpan plain text di database |
 | **IP di-hash harian** | HMAC-SHA256 dengan salt harian — hanya untuk rate limit, tidak bisa dipakai identifikasi |
 | **Turnstile hard-fail** | Jika `TURNSTILE_SECRET` tidak dikonfigurasi, server menolak semua request (tidak ada bypass) |
@@ -52,7 +52,7 @@ Browser (PWA)
   ├── /api/download         → streaming blob (max 25 MB / 4s)
   ├── /api/upload           → upload sinkhole (max 2 MB, buang bytes, ukur throughput)
   ├── /api/analyze          → Turnstile → HMAC verify → rate limit → reverse geocode
-  │                                     → quantized cache → Gemini Flash
+  │                                     (zoom 8/12/16 parallel + retry zoom=14) → quantized cache → Gemini Flash
   │                                     → Supabase insert (non-blocking, via waitUntil)
   ├── /api/result           → GET per sample_id (field aman saja, tanpa IP/koordinat/hardware)
   ├── /api/stats            → edge-cached (5 min) leaderboard ISP per kota, 24 jam

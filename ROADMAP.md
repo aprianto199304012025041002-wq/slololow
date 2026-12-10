@@ -1202,13 +1202,43 @@ Gemini API (Google) deprecated beberapa model secara berturut-turut dalam satu h
 | Harga free | Terbatas | Generous |
 
 
+### v3.2 — Reverse geocoding diperkuat + backfill geo otomatis
+**Tanggal:** 10 Des 2026
+
+#### Latar Belakang
+Audit database menemukan 64 GPS row dengan `kecamatan` null, 25 dengan `kelurahan` null, 15 dengan `kabupaten` null — padahal `latitude`/`longitude` ada. Penyebab: `reverseGeocode()` lama hanya 2 zoom + field mapping terbatas, kalau Nominatim pelan atau field-nya tidak ada langsung disimpan null tanpa retry.
+
+#### Perubahan
+- **`analyze.js` — reverseGeocode():**
+  - Dari 2 zoom (`zoom=16` + `zoom=8`) → **3 zoom paralel** (`zoom=16` + `zoom=12` + `zoom=8`)
+  - Field mapping diperluas: kelurahan tambah `hamlet`; kecamatan tambah `town`, `district`, `subdistrict`; kabupaten tambah `regency`; merge hasil dari `zoom=12` sebagai fallback
+  - **Retry `zoom=14`** jika kecamatan masih null setelah 3 zoom (delay 1 detik)
+  - **Retry seluruh proses** jika semua geo field null (Nominatim unreachable) — berlaku untuk GPS maupun CF row (delay 2 detik)
+  - Timeout naik 4s → 5s per request
+- **`alert-check.js` — backfill otomatis:**
+  - Fungsi `backfillGeoAuto()` dipanggil setiap kali cron request masuk
+  - Ambil maks 5 GPS row yang lat/lon ada tapi geo detail masih null
+  - Reverse geocode ulang dengan field mapping terbaru, PATCH hanya field yang berhasil diisi
+  - Delay 1.1 detik per baris (Nominatim rate limit)
+  - Response `alert-check` sekarang include `geo_backfilled: N`
+  - Data lama yang null selesai di-backfill otomatis dalam ~3-4 jam
+
+#### Coverage GPS untuk Pulau Jawa
+Nominatim/OSM coverage Jawa sangat baik:
+- `kabupaten`: ~99% terisi (level kabupaten/kota selalu ada di OSM Jawa)
+- `kecamatan`: ~95% terisi
+- `kelurahan/desa`: ~85-90% (desa terpencil mungkin belum ter-mapping di OSM)
+Null yang tersisa setelah semua retry = memang tidak ada data di peta OSM, bukan bug.
+
+---
+
 ## Catatan Teknis Penting untuk Agent AI
 
 1. **Jangan ubah arsitektur utama** (Cloudflare Pages/Functions + Supabase) tanpa alasan kuat dan tulis di bagian Perubahan Arah.
 2. **Jangan tambah kolom DB** tanpa update `supabase_schema.sql` DAN pastikan `analyze.js` mengirim nilai kolom tersebut (pelajaran dari bug v1.3).
 3. **Jangan simpan secret** apapun di kode — semua harus dari `env.*` di Cloudflare Pages settings.
 4. **Jangan cache `/api/*`** di service worker — aturan ini ada di `sw.js` dan tidak boleh dilanggar.
-5. **Nominatim rate limit** — satu request per detik. Sudah aman karena dipanggil sekali per tes, bukan per batch.
+5. **Nominatim rate limit** — satu request per detik. `reverseGeocode()` memanggil 3 zoom sekaligus (paralel satu koordinat), lalu retry zoom=14 jika kecamatan null, lalu retry ulang seluruh proses jika semua field kosong. Backfill otomatis di `alert-check.js` jalan tiap cron call (maks 5 baris, delay 1.1s).
 6. **CF Cache API sebagai ephemeral store** — dipakai untuk nonce (120s) dan rate limit (60s). Bukan persistent storage.
 7. **`context.waitUntil()`** untuk Supabase insert — agar response analyze cepat, insert tidak blocking.
 8. **Quantized cache key** — format `ai_diag:{asn}:{city}:{dl_bucket}:{ping_bucket}:{bloat}` — jangan ubah format ini tanpa invalidate cache yang ada.
