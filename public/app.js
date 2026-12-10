@@ -68,7 +68,7 @@ const ERROR_MESSAGES = {
   nonce_expired:      ['Sesi kedaluwarsa', 'Tes memakan waktu terlalu lama. Coba lagi dari awal.'],
   bad_nonce_sig:      ['Sesi tidak valid', 'Token keamanan tidak cocok. Muat ulang halaman dan coba lagi.'],
   nonce_replayed:     ['Permintaan ganda terdeteksi', 'Tes ini sudah diproses sebelumnya. Klik "Mulai Tes" untuk memulai sesi baru.'],
-  rate_limited:       ['Terlalu banyak percobaan', 'Kamu sudah mencoba beberapa kali dalam waktu singkat. Tunggu sebentar lalu coba lagi.'],
+  rate_limited:       ['Terlalu banyak percobaan', null], // pesan dinamis dengan retry_after
   bad_download:       ['Data pengukuran tidak valid', 'Hasil unduhan di luar rentang wajar. Coba lagi.'],
   bad_upload:         ['Data pengukuran tidak valid', 'Hasil unggahan di luar rentang wajar. Coba lagi.'],
   bad_ping:           ['Data pengukuran tidak valid', 'Hasil ping di luar rentang wajar. Coba lagi.'],
@@ -78,10 +78,10 @@ const ERROR_MESSAGES = {
   default:            ['Terjadi kesalahan', 'Sesuatu tidak berjalan sebagaimana mestinya. Coba lagi dalam beberapa saat.'],
 };
 
-function showError(code) {
+function showError(code, detailOverride) {
   const [title, detail] = ERROR_MESSAGES[code] || ERROR_MESSAGES.default;
   $('errorTitle').textContent  = title;
-  $('errorDetail').textContent = detail;
+  $('errorDetail').textContent = detailOverride || detail || '';
   const el = $('errorBanner');
   el.classList.remove('hidden');
   el.classList.add('flex', 'items-start');
@@ -579,6 +579,7 @@ async function startTest() {
     if (!result.ok) {
       const e = new Error(result.error || 'unknown');
       e.code = result.error;
+      if (result.retry_after) e.retryAfter = result.retry_after;
       throw e;
     }
 
@@ -650,7 +651,14 @@ async function startTest() {
       if (err?.name === 'AbortError') code = 'timeout';
       else if (err instanceof TypeError) code = 'no_connection';
     }
-    showError(code || 'default');
+    let detailOverride = null;
+    if (code === 'rate_limited' && err?.retryAfter) {
+      const lang = window._lang || 'id';
+      detailOverride = lang === 'en'
+        ? `Too many attempts. Please wait ${err.retryAfter} seconds before trying again.`
+        : `Terlalu banyak percobaan. Tunggu ${err.retryAfter} detik sebelum mencoba lagi.`;
+    }
+    showError(code || 'default', detailOverride);
     ui.status(t('status_stopped'));
     btn.textContent = t('start');
   } finally {

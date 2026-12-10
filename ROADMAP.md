@@ -418,6 +418,15 @@ Desain keputusan:
 
 ---
 
+### v2.38 — Rate limit: Retry-After header + pesan error dinamis
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **`analyze.js`**: `checkRateLimit()` kini membaca header `Age` dari cache hit untuk hitung sisa waktu tunggu (`retryAfter = 60 - age`), lalu kirim header `Retry-After: N` dan field `retry_after` di response body 429
+- **`app.js`**: `showError()` terima optional `detailOverride`; catch block buat pesan dinamis "Tunggu N detik" jika `err.retryAfter` tersedia, dalam bahasa aktif (ID/EN)
+
+---
+
 ### v2.37 — Share link per hasil tes
 **Tanggal:** 10 Des 2026
 

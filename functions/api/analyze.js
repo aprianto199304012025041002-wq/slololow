@@ -104,7 +104,14 @@ async function checkRateLimit(ipHash) {
   const key = `https://rl/${ipHash}`;
   const hit = await cache.match(key);
   const count = hit ? parseInt(await hit.text()) : 0;
-  if (count >= 3) throw new Error('rate_limited');
+  if (count >= 3) {
+    // Sisa waktu tunggu dari Cache-Control Age header (Cloudflare mengisinya)
+    const age = parseInt(hit?.headers?.get('Age') || '0');
+    const retryAfter = Math.max(1, 60 - age);
+    const e = new Error('rate_limited');
+    e.retryAfter = retryAfter;
+    throw e;
+  }
   await cache.put(key, new Response(String(count + 1), {
     headers: { 'Cache-Control': 'max-age=60' }
   }));
@@ -267,7 +274,17 @@ export async function onRequestPost({ request, env, waitUntil }) {
   // 3. Rate limit
   const ipHash = await hashIP(clientIP, env.HMAC_SECRET || 'fallback');
   try { await checkRateLimit(ipHash); }
-  catch { return err(429, 'rate_limited'); }
+  catch (e) {
+    const ra = e.retryAfter || 60;
+    return new Response(JSON.stringify({ ok: false, error: 'rate_limited', retry_after: ra }), {
+      status: 429,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        'Retry-After': String(ra),
+      },
+    });
+  }
 
   // 4. Sanitize
   let metrics;
