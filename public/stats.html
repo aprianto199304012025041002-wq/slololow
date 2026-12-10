@@ -995,12 +995,17 @@ for (const feature of geo.features) {
         if (json.ok && json.summary) {
           body.textContent = json.summary;
         } else if (!json.ok) {
-          body.innerHTML = `<span class="text-red-400">Analisis tidak tersedia (${json.error || 'error'}). Coba klik provinsi lagi.</span>`;
+          const errCode = json.error || 'error';
+          let errMsg = 'Analisis tidak tersedia saat ini.';
+          if (errCode.includes('429')) errMsg = 'Kuota AI habis untuk hari ini. Coba lagi besok.';
+          else if (errCode.includes('503')) errMsg = 'Server AI sedang sibuk. Coba klik provinsi lagi dalam 30 detik.';
+          else if (errCode.includes('404')) errMsg = 'Model AI tidak ditemukan. Hubungi admin.';
+          body.innerHTML = `<span class="text-yellow-400 text-xs">${errMsg}</span>`;
         } else {
-          body.innerHTML = '<span class="text-gray-500 italic">Tidak ada ringkasan untuk wilayah ini.</span>';
+          body.innerHTML = '<span class="text-gray-500 italic text-xs">Belum ada data cukup untuk wilayah ini.</span>';
         }
       } catch (e) {
-        body.innerHTML = '<span class="text-red-400">Gagal mendapat analisis. Coba lagi.</span>';
+        body.innerHTML = '<span class="text-yellow-400 text-xs">Koneksi terputus. Coba klik provinsi lagi.</span>';
       } finally {
         _mapAiBusy = false;
       }
