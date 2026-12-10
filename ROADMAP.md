@@ -404,6 +404,8 @@ Perbaikan (SQL di Supabase):
 
 Data mentah (`test_samples.region`) tidak diubah — koreksi hanya di layer view.
 
+Bugfix menyusul: kolom `COUNT(*)` di `public_province_trend` sempat dinamai `sample_count` (typo dari versi sebelumnya) — menyebabkan choropleth NaN karena JS membaca `r.total_samples`. Dikembalikan ke `total_samples`.
+
 Desain keputusan:
 - **Kenapa di view, bukan UPDATE raw data?** — CF bisa saja salah lagi untuk row baru. Fix di view berlaku otomatis untuk semua data sekarang dan masa depan tanpa perlu backfill ulang.
 - **Kenapa hanya 5 kabupaten DIY?** — Hanya kabupaten di Daerah Istimewa Yogyakarta yang terdampak (secara geografis dekat batas Jawa Tengah). Kabupaten lain tidak ada indikasi salah klasifikasi dari data yang ada.
