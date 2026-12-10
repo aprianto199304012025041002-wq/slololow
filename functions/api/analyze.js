@@ -120,36 +120,41 @@ function sanitize(d) {
   return { dl, ul, ping };
 }
 
-/** Reverse geocode using Nominatim (OpenStreetMap) — free, no API key */
+/** Reverse geocode using Nominatim (OpenStreetMap) — free, no API key.
+ *  Two parallel calls:
+ *  - zoom=16 → kelurahan + kecamatan (neighbourhood/district detail)
+ *  - zoom=8  → kabupaten/kota (Nominatim zoom=8 reliably returns admin_level 6
+ *               for Indonesia, i.e. the correct kabupaten/kota boundary,
+ *               without cross-referencing neighbouring cities)
+ */
 async function reverseGeocode(lat, lon) {
   if (lat == null || lon == null) return {};
   try {
-    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=id&zoom=16&addressdetails=1`;
-    const r = await fetch(url, {
-      headers: { 'User-Agent': 'SlololoW/2.0 (open-source speed test; github.com/slololow)' },
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!r.ok) return {};
-    const d = await r.json();
-    const a = d.address || {};
-    // Nominatim Indonesia field mapping:
-    // kelurahan  → village (rural) / suburb (urban) / quarter / neighbourhood
-    // kecamatan  → city_district / municipality
-    // kabupaten  → county is more reliable than state_district for ID admin boundaries;
-    //              county maps to OSM admin_level 5/6 (kabupaten/kota) whereas
-    //              state_district can cross-reference a neighbouring city erroneously.
-    //              Also strip "Kabupaten " / "Kota " prefix that Nominatim sometimes includes.
-    const rawKec = a.city_district || a.municipality || null;
-    const rawKab = a.county || a.state_district || null;
+    const headers = { 'User-Agent': 'SlololoW/2.0 (open-source speed test; github.com/slololow)' };
+    const base = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=id&addressdetails=1`;
+
+    // Run both zoom levels in parallel — same coordinate, different admin depth
+    const [r16, r8] = await Promise.all([
+      fetch(`${base}&zoom=16`, { headers, signal: AbortSignal.timeout(4000) }),
+      fetch(`${base}&zoom=8`,  { headers, signal: AbortSignal.timeout(4000) }),
+    ]);
+
+    const d16 = r16.ok ? await r16.json() : {};
+    const d8  = r8.ok  ? await r8.json()  : {};
+    const a16 = d16.address || {};
+    const a8  = d8.address  || {};
+
+    // zoom=8: 'name' is the place name at kabupaten level; fallback to address fields
+    const rawKab = d8.name || a8.county || a8.city || a8.state_district || null;
     const kabupaten = rawKab
       ? rawKab.replace(/^(Kabupaten |Kota )\s*/i, '').trim() || rawKab
       : null;
 
     return {
-      kelurahan:    a.village || a.suburb || a.quarter || a.neighbourhood || null,
-      kecamatan:    rawKec,
+      kelurahan:    a16.village || a16.suburb || a16.quarter || a16.neighbourhood || null,
+      kecamatan:    a16.city_district || a16.municipality || null,
       kabupaten,
-      display_addr: d.display_name || null,
+      display_addr: d16.display_name || null,
     };
   } catch {
     return {};
