@@ -245,10 +245,15 @@
 
     <!-- Choropleth Map -->
     <section class="bg-card border border-border rounded-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-border flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-violet-400 inline-block"></span>
+      <div class="px-5 py-4 border-b border-border flex items-center gap-2 flex-wrap gap-y-2">
+        <span class="w-2 h-2 rounded-full bg-violet-400 inline-block shrink-0"></span>
         <span class="text-sm font-semibold" data-i18n="sec_map">Peta Kecepatan</span>
-        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_map_period">rata-rata 24 jam</span>
+        <span class="text-xs text-gray-500" data-i18n="sec_map_period">rata-rata 24 jam</span>
+        <select id="mapProvSel"
+          class="ml-auto text-xs bg-surface border border-border text-gray-300 px-2 py-1 rounded-lg focus:outline-none focus:border-indigo-700 max-w-[180px] truncate"
+          onchange="onMapProvSelect(this.value)">
+          <option value="">— Pilih provinsi —</option>
+        </select>
       </div>
       <div id="choroWrap" class="p-5">
         <div class="h-64 skeleton rounded-lg"></div>
@@ -594,6 +599,9 @@ for (const feature of geo.features) {
                 if (lookupKey.includes(k) || k.includes(lookupKey)) { d = provData[k]; break; }
               }
             }
+            // Simpan rawName ke data agar dropdown bisa pakai
+            if (d && rawName) d.rawName = d.rawName || rawName;
+            else if (rawName && !d) provData[lookupKey] = { rawName, nodata: true };
             const pathD = featurePath(feature);
             if (!pathD) continue;
 
@@ -631,6 +639,9 @@ for (const feature of geo.features) {
 
           wrap.innerHTML = '';
           wrap.appendChild(svg);
+          // Simpan ke window untuk onMapProvSelect + populate dropdown
+          window._mapProvDataFull = { normProv, provData, PROV_MAP };
+          populateMapDropdown(provData);
 
           // Legend
           const legend = document.createElement('div');
@@ -869,6 +880,41 @@ for (const feature of geo.features) {
 
     // ── AI Map Summary ─────────────────────────────────────────────────────────
     let _mapAiBusy = false;
+    // Populate dropdown saat peta selesai dirender
+    function populateMapDropdown(provDataMap) {
+      const sel = document.getElementById('mapProvSel');
+      if (!sel) return;
+      // Simpan mapping normKey → rawName untuk lookup
+      window._mapProvNames = window._mapProvNames || {};
+      // Ambil nama display (rawName dari GeoJSON) yang sudah disimpan
+      // provDataMap: { normKey: { dl, ul, ping, n, rawName } }
+      const names = Object.values(provDataMap)
+        .filter(d => d.rawName)
+        .sort((a, b) => a.rawName.localeCompare(b.rawName));
+      // Jaga option pertama
+      sel.innerHTML = '<option value="">— Pilih provinsi —</option>';
+      names.forEach(d => {
+        const o = document.createElement('option');
+        o.value = d.rawName;
+        o.textContent = d.rawName;
+        sel.appendChild(o);
+      });
+    }
+
+    function onMapProvSelect(rawName) {
+      if (!rawName || !window._mapProvDataFull) return;
+      const { normProv, provData, PROV_MAP } = window._mapProvDataFull;
+      // cari data provinsi
+      const lookupKey = normProv(PROV_MAP[rawName] || rawName);
+      let d = provData[lookupKey];
+      if (!d) {
+        for (const k of Object.keys(provData)) {
+          if (lookupKey.includes(k) || k.includes(lookupKey)) { d = provData[k]; break; }
+        }
+      }
+      fetchMapAiSummary(rawName, d || null);
+    }
+
     async function fetchMapAiSummary(regionName, data) {
       const panel = $('mapAiPanel');
       const body  = $('mapAiBody');
