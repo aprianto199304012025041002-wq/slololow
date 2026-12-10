@@ -418,6 +418,20 @@ Desain keputusan:
 
 ---
 
+### v2.35 — Grafik perbandingan ISP head-to-head di admin
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- Tambah section baru di admin antara ISP Leaderboard dan Status Degradasi
+- Dua dropdown pilih ISP A vs ISP B — populate otomatis dari data yang sudah dimuat
+- Grafik bar horizontal berdampingan untuk Download, Upload, Ping
+- Winner ditandai dengan warna lebih terang dan panah ↑ — untuk Ping, ISP dengan nilai lebih rendah menang
+- Jumlah sampel masing-masing ISP tampil di bawah grafik
+- Zero request baru ke server — semua dari `_data.national` yang sudah ada di memori
+- Support i18n ID/EN
+
+---
+
 ### v2.34 — Outlier detection is_valid_sample
 **Tanggal:** 10 Des 2026
 

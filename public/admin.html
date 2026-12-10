@@ -82,6 +82,7 @@
         isp_sub: (n, pl) => `${n} ISP dalam ${pl} terakhir - klik header untuk sort`,
         isp_search: 'Cari ISP / kota...',
         isp_empty: 'Tidak ada data ISP.', isp_csv: '↓ CSV',
+        h2h_title: 'Perbandingan ISP', h2h_sub: 'Pilih dua ISP untuk dibandingkan', h2h_pick: 'Pilih ISP...', h2h_empty: 'Pilih dua ISP berbeda untuk melihat grafik.',
         // ISP table cols
         th_no:'#', th_isp:'ISP', th_prov:'Provinsi', th_city:'Kota',
         th_dl:'↓ DL (Mbps)', th_ul:'↑ UL (Mbps)', th_ping:'Ping (ms)',
@@ -153,6 +154,7 @@
         isp_sub: (n, pl) => `${n} ISPs in the last ${pl} - click header to sort`,
         isp_search: 'Search ISP / city...',
         isp_empty: 'No ISP data.', isp_csv: '↓ CSV',
+        h2h_title: 'ISP Comparison', h2h_sub: 'Select two ISPs to compare', h2h_pick: 'Select ISP...', h2h_empty: 'Select two different ISPs to see the chart.',
         // ISP table cols
         th_no:'#', th_isp:'ISP', th_prov:'Province', th_city:'City',
         th_dl:'↓ DL (Mbps)', th_ul:'↑ UL (Mbps)', th_ping:'Ping (ms)',
@@ -235,7 +237,7 @@
       const sectionTitles = {
         'trendTitle': 'trend_title',
         'mapTitle': 'map_title',
-        'ispTitle': 'isp_title',
+        'ispTitle': 'isp_title', 'h2hTitle': 'h2h_title', 'h2hSub': 'h2h_sub',
         'degradTitle': 'degrad_title',
         'samplesTitle': 'samples_title',
       };
@@ -336,6 +338,24 @@
         </div>
       </div>
       <div id="ispWrap" class="overflow-x-auto"><div class="h-32 skeleton m-4 rounded-xl"></div></div>
+    </section>
+
+    <!-- ISP Head-to-Head -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b bdr border-[#1f2937]">
+        <h2 id="h2hTitle" class="text-sm font-semibold">Perbandingan ISP</h2>
+        <p id="h2hSub" class="text-xs text-gray-500 mt-0.5">Pilih dua ISP untuk dibandingkan</p>
+      </div>
+      <div class="px-5 py-4 flex flex-wrap gap-3 items-center">
+        <select id="h2hA" onchange="renderH2H()" class="bg-[#0d1117] border border-[#1f2937] text-gray-300 text-xs rounded-lg px-3 py-1.5 min-w-[160px]">
+          <option value="">Pilih ISP A...</option>
+        </select>
+        <span class="text-gray-600 text-xs font-mono">vs</span>
+        <select id="h2hB" onchange="renderH2H()" class="bg-[#0d1117] border border-[#1f2937] text-gray-300 text-xs rounded-lg px-3 py-1.5 min-w-[160px]">
+          <option value="">Pilih ISP B...</option>
+        </select>
+      </div>
+      <div id="h2hWrap" class="px-5 pb-5"></div>
     </section>
 
     <!-- Degradasi -->
@@ -708,6 +728,7 @@
       const pl = periodLabel(meta?.period||_period);
       $('ispSubtitle').textContent = tf('isp_sub', _ispRows.length, pl);
       filterIsp($('ispSearch')?.value||'');
+      populateH2H(_ispRows);
     }
 
     function filterIsp(q) {
@@ -1044,6 +1065,84 @@
       clearInterval(_autoInterval); _autoInterval=null;
       $('autoRefreshBadge').classList.add('hidden');
       $('autoBtn').classList.remove('text-green-400'); $('autoBtn').classList.add('text-gray-400');
+    }
+
+    // ── ISP Head-to-Head ─────────────────────────────────────────────────────
+    function populateH2H(rows) {
+      const isps = [...new Set(rows.map(r => r.isp_name).filter(Boolean))].sort();
+      ['h2hA','h2hB'].forEach(id => {
+        const sel = $(id);
+        const cur = sel.value;
+        sel.innerHTML = `<option value="">${t('h2h_pick')}</option>` +
+          isps.map(n => `<option value="${n}"${n===cur?' selected':''}>${n}</option>`).join('');
+      });
+    }
+
+    function renderH2H() {
+      const wrap = $('h2hWrap');
+      const a = $('h2hA')?.value, b = $('h2hB')?.value;
+      if (!a || !b || a === b) { wrap.innerHTML = `<p class="text-xs text-gray-600 pb-2">${t('h2h_empty')}</p>`; return; }
+      const rows = _data?.national || [];
+      const ra = rows.find(r => r.isp_name === a);
+      const rb = rows.find(r => r.isp_name === b);
+      if (!ra || !rb) { wrap.innerHTML = `<p class="text-xs text-gray-600 pb-2">${t('h2h_empty')}</p>`; return; }
+
+      const metrics = [
+        { key: 'avg_download_mbps', label: 'Download', unit: 'Mbps', fmt: v => v!=null?(+v).toFixed(1):'-', colorA: '#818cf8', colorB: '#34d399', lowerBetter: false },
+        { key: 'avg_upload_mbps',   label: 'Upload',   unit: 'Mbps', fmt: v => v!=null?(+v).toFixed(1):'-', colorA: '#818cf8', colorB: '#34d399', lowerBetter: false },
+        { key: 'avg_idle_ping_ms',  label: 'Ping',     unit: 'ms',   fmt: v => v!=null?Math.round(v)+' ms':'-', colorA: '#818cf8', colorB: '#34d399', lowerBetter: true },
+      ];
+
+      const maxDl   = Math.max(ra.avg_download_mbps||0, rb.avg_download_mbps||0, 0.1);
+      const maxUl   = Math.max(ra.avg_upload_mbps||0,   rb.avg_upload_mbps||0,   0.1);
+      const maxPing = Math.max(ra.avg_idle_ping_ms||0,  rb.avg_idle_ping_ms||0,  1);
+      const maxOf   = { avg_download_mbps: maxDl, avg_upload_mbps: maxUl, avg_idle_ping_ms: maxPing };
+
+      let html = `<div class="space-y-5 pt-1">`;
+
+      // Legend
+      html += `<div class="flex gap-5 text-xs">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-indigo-400"></span><span class="text-gray-300 font-medium">${a}</span></span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-emerald-400"></span><span class="text-gray-300 font-medium">${b}</span></span>
+      </div>`;
+
+      for (const m of metrics) {
+        const va = ra[m.key] ?? null;
+        const vb = rb[m.key] ?? null;
+        const maxV = maxOf[m.key];
+        const pctA = va != null ? Math.max((va / maxV) * 100, 2) : 0;
+        const pctB = vb != null ? Math.max((vb / maxV) * 100, 2) : 0;
+        // winner: lowerBetter → lower wins, else higher wins
+        const aWins = va != null && vb != null && (m.lowerBetter ? va < vb : va > vb);
+        const bWins = va != null && vb != null && (m.lowerBetter ? vb < va : vb > va);
+        html += `<div>
+          <div class="text-xs text-gray-500 mb-2 font-medium">${m.label} <span class="text-gray-700">(${m.unit})</span></div>
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-3">
+              <div class="w-20 text-right text-xs text-gray-400 shrink-0 truncate">${a.split(' ')[0]}</div>
+              <div class="flex-1 bg-[#0d1117] rounded h-5 overflow-hidden">
+                <div class="h-full rounded transition-all" style="width:${pctA.toFixed(1)}%;background:#818cf8"></div>
+              </div>
+              <div class="w-20 text-xs font-mono ${aWins?'text-indigo-300 font-semibold':'text-gray-500'} shrink-0">${m.fmt(va)}${aWins?' ↑':''}</div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-20 text-right text-xs text-gray-400 shrink-0 truncate">${b.split(' ')[0]}</div>
+              <div class="flex-1 bg-[#0d1117] rounded h-5 overflow-hidden">
+                <div class="h-full rounded transition-all" style="width:${pctB.toFixed(1)}%;background:#34d399"></div>
+              </div>
+              <div class="w-20 text-xs font-mono ${bWins?'text-emerald-300 font-semibold':'text-gray-500'} shrink-0">${m.fmt(vb)}${bWins?' ↑':''}</div>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      // Sampel count
+      html += `<div class="text-xs text-gray-600 pt-1 border-t border-[#1f2937]">
+        ${a}: ${ra.total_samples} sampel &nbsp;·&nbsp; ${b}: ${rb.total_samples} sampel
+      </div>`;
+
+      html += `</div>`;
+      wrap.innerHTML = html;
     }
 
     // ── Export CSV ────────────────────────────────────────────────────────────
