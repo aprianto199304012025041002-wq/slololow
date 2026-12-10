@@ -4,7 +4,7 @@
  * atau curl. Setelah selesai, bisa dihapus.
  *
  * Reverse geocode Nominatim untuk baris test_samples
- * yang punya lat/lon tapi kecamatan null atau location_source = 'cf'.
+ * yang punya lat/lon tapi kabupaten null.
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -21,8 +21,9 @@ async function reverseGeocode(lat: number, lon: number) {
   const data = await res.json();
   const a = data.address || {};
   return {
-    city:      a.city || a.town || a.county || a.state_district || null,
+    kabupaten: a.state_district || a.county || null,
     kecamatan: a.city_district || a.municipality || a.suburb || null,
+    kelurahan: a.village || a.suburb || null,
     region:    a.state || null,
   };
 }
@@ -40,13 +41,13 @@ Deno.serve(async (req) => {
     serviceKey,
   );
 
-  // Ambil baris yang perlu diupdate
+  // Ambil baris yang perlu diupdate: punya lat/lon tapi kabupaten null
   const { data: rows, error } = await supabase
     .from('test_samples')
-    .select('id, latitude, longitude, kecamatan, location_source')
+    .select('id, latitude, longitude')
     .not('latitude', 'is', null)
     .not('longitude', 'is', null)
-    .or('kecamatan.is.null,location_source.eq.cf')
+    .is('kabupaten', null)
     .order('id', { ascending: true })
     .limit(500);
 
@@ -58,12 +59,14 @@ Deno.serve(async (req) => {
   for (const row of rows ?? []) {
     try {
       const geo = await reverseGeocode(row.latitude, row.longitude);
-      const patch: Record<string, unknown> = { location_source: 'gps' };
-      if (geo.city)      patch.city = geo.city;
-      if (geo.kecamatan) patch.kecamatan = geo.kecamatan;
-      if (geo.region)    patch.region = geo.region;
 
-      if (!geo.city && !geo.kecamatan) { skip++; continue; }
+      if (!geo.kabupaten && !geo.kecamatan) { skip++; continue; }
+
+      const patch: Record<string, unknown> = {};
+      if (geo.kabupaten) patch.kabupaten = geo.kabupaten;
+      if (geo.kecamatan) patch.kecamatan = geo.kecamatan;
+      if (geo.kelurahan) patch.kelurahan = geo.kelurahan;
+      if (geo.region)    patch.region    = geo.region;
 
       await supabase.from('test_samples').update(patch).eq('id', row.id);
       results.push({ id: row.id, ...geo });
@@ -72,7 +75,7 @@ Deno.serve(async (req) => {
       err++;
       results.push({ id: row.id, error: String(e) });
     }
-    await sleep(1100); // Nominatim rate limit
+    await sleep(1100); // Nominatim rate limit: 1 req/sec
   }
 
   return new Response(JSON.stringify({ ok, skip, err, results }), {
