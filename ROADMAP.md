@@ -389,6 +389,27 @@ Desain keputusan:
 
 ---
 
+### v2.20 — Fix klasifikasi provinsi: Sleman/Yogyakarta masuk Central Java
+**Tanggal:** 10 Des 2026
+
+Masalah:
+- CF geolocation sering salah assign koordinat Sleman dan sebagian Kota Yogyakarta ke `region = 'Central Java'` alih-alih `'Yogyakarta'`.
+- Akibatnya 24 row Kota Yogyakarta dan 1 row Sleman muncul di Jawa Tengah di halaman stats dan trend chart.
+
+Perbaikan (SQL di Supabase):
+- View `public_isp_stats`: tambah CTE `corrected` yang override `region` ke `'Yogyakarta'` jika `kabupaten IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta')`. City juga dipindah ke CTE agar bisa dipakai di GROUP BY. Kolom `kelurahan` dan `location_source` ditambahkan.
+- View `public_province_trend`: tambah `CASE WHEN kabupaten IN (...)` yang sama untuk konsistensi trend chart.
+- Kedua view di-DROP CASCADE dulu karena urutan kolom berubah, lalu di-CREATE ulang.
+- `supabase_schema.sql` diupdate sesuai definisi view terbaru.
+
+Data mentah (`test_samples.region`) tidak diubah — koreksi hanya di layer view.
+
+Desain keputusan:
+- **Kenapa di view, bukan UPDATE raw data?** — CF bisa saja salah lagi untuk row baru. Fix di view berlaku otomatis untuk semua data sekarang dan masa depan tanpa perlu backfill ulang.
+- **Kenapa hanya 5 kabupaten DIY?** — Hanya kabupaten di Daerah Istimewa Yogyakarta yang terdampak (secara geografis dekat batas Jawa Tengah). Kabupaten lain tidak ada indikasi salah klasifikasi dari data yang ada.
+
+---
+
 ### v2.19 — Audit menyeluruh semua halaman
 **Tanggal:** 10 Des 2026
 

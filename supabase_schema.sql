@@ -90,12 +90,29 @@ ALTER TABLE test_samples ENABLE ROW LEVEL SECURITY;
 -- (service_role key bypasses RLS automatically)
 
 -- ── Public stats view (safe for anon) ────────────────────────
-CREATE OR REPLACE VIEW public_isp_stats AS
+-- DROP dulu karena urutan kolom berubah (CASCADE untuk hapus dependensi)
+DROP VIEW IF EXISTS public_isp_stats CASCADE;
+
+CREATE VIEW public_isp_stats AS
+WITH corrected AS (
+  SELECT *,
+    CASE
+      WHEN kabupaten IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta')
+        THEN 'Yogyakarta'
+      ELSE region
+    END AS region_fixed,
+    REGEXP_REPLACE(COALESCE(kabupaten, city), '^(Kota |Kabupaten )', '', 'i') AS city_fixed
+  FROM test_samples
+  WHERE created_at >= now() - INTERVAL '24 hours'
+    AND isp_name IS NOT NULL
+    AND is_valid_sample = true
+)
 SELECT
   isp_name,
-  city,
-  region,
+  city_fixed                                                      AS city,
+  region_fixed                                                    AS region,
   kecamatan,
+  kelurahan,
   COUNT(*)                                                        AS total_samples,
   ROUND(AVG(download_mbps)::numeric,          1)                 AS avg_download_mbps,
   ROUND(AVG(upload_mbps)::numeric,            1)                 AS avg_upload_mbps,
@@ -103,12 +120,10 @@ SELECT
   ROUND(AVG(download_loaded_ping_ms)::numeric,1)                 AS avg_loaded_ping_ms,
   ROUND(AVG(packet_loss_pct)::numeric,        2)                 AS avg_packet_loss_pct,
   MODE() WITHIN GROUP (ORDER BY bufferbloat_grade)               AS common_bloat_grade,
-  MODE() WITHIN GROUP (ORDER BY inferred_network)                AS common_network_type
-FROM  test_samples
-WHERE created_at   >= now() - INTERVAL '24 hours'
-  AND isp_name     IS NOT NULL
-  AND is_valid_sample = true
-GROUP BY isp_name, city, region, kecamatan
+  MODE() WITHIN GROUP (ORDER BY inferred_network)                AS common_network_type,
+  MODE() WITHIN GROUP (ORDER BY location_source)                 AS location_source
+FROM corrected
+GROUP BY isp_name, city_fixed, region_fixed, kecamatan, kelurahan
 ORDER BY total_samples DESC;
 
 GRANT SELECT ON public_isp_stats TO anon, authenticated;
@@ -250,19 +265,24 @@ ORDER BY avg_download_mbps DESC;
 GRANT SELECT ON public_isp_national TO anon, authenticated;
 
 -- Tren harian per provinsi (dari raw test_samples, retensi 30 hari)
-CREATE OR REPLACE VIEW public_province_trend AS
+DROP VIEW IF EXISTS public_province_trend CASCADE;
+
+CREATE VIEW public_province_trend AS
 SELECT
-  DATE(created_at)                                     AS day,
-  region,
-  COUNT(*)                                              AS total_samples,
-  ROUND(AVG(download_mbps)::numeric,          1)        AS avg_download_mbps,
-  ROUND(AVG(upload_mbps)::numeric,            1)        AS avg_upload_mbps,
-  ROUND(AVG(idle_ping_ms)::numeric,           1)        AS avg_idle_ping_ms
-FROM  test_samples
-WHERE created_at   >= now() - INTERVAL '30 days'
-  AND region       IS NOT NULL
+  DATE(created_at) AS day,
+  CASE
+    WHEN kabupaten IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta')
+      THEN 'Yogyakarta'
+    ELSE region
+  END AS region,
+  ROUND(AVG(download_mbps)::numeric, 2) AS avg_download_mbps,
+  COUNT(*)                              AS sample_count
+FROM test_samples
+WHERE created_at >= now() - INTERVAL '30 days'
+  AND download_mbps IS NOT NULL
+  AND region IS NOT NULL
   AND is_valid_sample = true
-GROUP BY DATE(created_at), region
+GROUP BY DATE(created_at), 2
 ORDER BY day ASC, region ASC;
 
 GRANT SELECT ON public_province_trend TO anon, authenticated;
