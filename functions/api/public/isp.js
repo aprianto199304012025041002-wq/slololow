@@ -63,7 +63,7 @@ export async function onRequest(context) {
 
   try {
     const res = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/public_isp_stats?select=city,region,kecamatan,avg_download_mbps,avg_upload_mbps,avg_idle_ping_ms,total_samples${filter}&order=total_samples.desc&limit=${limit}`,
+      `${env.SUPABASE_URL}/rest/v1/public_isp_stats?select=city,region,kecamatan,location_source,avg_download_mbps,avg_upload_mbps,avg_idle_ping_ms,total_samples${filter}&order=total_samples.desc&limit=${limit}`,
       {
         headers: {
           'apikey':        env.SUPABASE_ANON_KEY,
@@ -80,7 +80,7 @@ export async function onRequest(context) {
     const acc = {};
     for (const r of rows) {
       const key = r.city || r.kecamatan || 'unknown';
-      if (!acc[key]) acc[key] = { city: r.city, region: r.region, kecamatan: r.kecamatan, sumDl: 0, sumUl: 0, sumPing: 0, n: 0 };
+      if (!acc[key]) acc[key] = { city: r.city, region: r.region, kecamatan: r.kecamatan, location_source: r.location_source, sumDl: 0, sumUl: 0, sumPing: 0, n: 0 };
       acc[key].sumDl   += (r.avg_download_mbps || 0) * r.total_samples;
       acc[key].sumUl   += (r.avg_upload_mbps   || 0) * r.total_samples;
       acc[key].sumPing += (r.avg_idle_ping_ms  || 0) * r.total_samples;
@@ -91,6 +91,7 @@ export async function onRequest(context) {
       city:              a.city,
       region:            a.region,
       kecamatan:         a.kecamatan,
+      location_source:   a.location_source,
       avg_download_mbps: a.n ? Math.round(a.sumDl   / a.n * 10) / 10 : null,
       avg_upload_mbps:   a.n ? Math.round(a.sumUl   / a.n * 10) / 10 : null,
       avg_idle_ping_ms:  a.n ? Math.round(a.sumPing / a.n)           : null,
