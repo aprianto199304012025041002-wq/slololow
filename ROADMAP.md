@@ -418,6 +418,16 @@ Desain keputusan:
 
 ---
 
+### v2.30 — Fix region DIY untuk CF-sourced rows (Bantul masuk Central Java)
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **Root cause:** `get_province_trend_hourly` RPC pakai `region` mentah dari `test_samples` tanpa koreksi DIY — sehingga rows dari Bantul/Sleman/dll. yang CF geolocation-nya salah ('Central Java') tetap tampil sebagai Central Java di peta & tren 1d.
+- **Fix RPC hourly:** tambah `CASE WHEN kabupaten IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta') THEN 'Yogyakarta'` — sama seperti `public_province_trend` view yang sudah benar untuk 7d/30d.
+- **Fix CF-sourced rows (kabupaten NULL):** tambah lapis kedua `WHEN city IN ('Bantul','Sleman',...)` agar rows tanpa GPS (kabupaten NULL) juga dikoreksi berdasarkan nama kota dari CF geolocation.
+- **Update `public_province_trend` view:** tambah lapis `city IN (...)` yang sama agar 7d/30d konsisten dengan 1d.
+- **Update `supabase_schema.sql`:** kedua definisi (RPC + view) sekarang idempotent di schema file.
+
 ### v2.29 — Fix akurasi kabupaten/kota: dual Nominatim zoom
 **Tanggal:** 10 Des 2026
 
