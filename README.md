@@ -24,6 +24,8 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Statistik wilayah** | Statistik agregat per provinsi (tanpa ranking ISP) + grafik tren + peta choropleth |
 | **Dashboard admin** | Halaman `/admin` untuk petugas Komdigi — data ISP lengkap, alert degradasi, auth token |
 | **Indikator presisi lokasi** | Badge GPS/CF di hasil tes — bedakan lokasi akurat (GPS) vs perkiraan kota (CF) |
+| **Dark/Light theme** | Toggle tema gelap/terang, tersimpan di localStorage |
+| **Bahasa ID/EN** | Toggle bahasa Indonesia/Inggris di semua halaman publik |
 | **PWA** | Bisa di-install di Android/iOS home screen |
 | **Auto-rollup DB** | pg_cron pruning otomatis agar Supabase free tier tidak penuh |
 
@@ -43,7 +45,7 @@ Browser (PWA)
   ├── /api/stats-national   → edge-cached (10 min) leaderboard ISP nasional, 7 hari
   └── /api/stats-trend      → edge-cached (10 min) tren harian per provinsi, 30 hari
 
-Halaman statis: index.html, privacy.html, terms.html, stats.html
+Halaman statis: index.html, stats.html, admin.html, api-docs.html, privacy.html, terms.html
 ```
 
 ---

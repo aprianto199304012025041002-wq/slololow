@@ -25,7 +25,9 @@ Browser (public/)
   ├── index.html       — UI utama (Tailwind CDN, SVG gauge, Turnstile invisible)
   ├── app.js           — Logika tes: idle ping → GPS → download → upload → packet loss → AI
   ├── manifest.json    — PWA manifest
-  └── sw.js            — Service worker (network-first, tidak pernah cache /api/*)
+  ├── sw.js            — Service worker (network-first, tidak pernah cache /api/*)
+  ├── stats.html       — Statistik wilayah: provinsi, kota, choropleth
+  └── admin.html       — Dashboard admin internal (noindex)
 
 Cloudflare Functions (functions/api/)
   ├── ping.js          — Baseline ping + HMAC nonce + seluruh CF geo metadata
@@ -242,6 +244,23 @@ Perubahan:
 - `public/api-docs.html`: update playground (hapus input ISP), tabel parameter, contoh response.
 - `public/index.html` + `public/app.js`: tambah badge presisi lokasi — `📍 GPS · akurat ±Xm` (hijau) atau `🌐 Perkiraan kota` (kuning) di baris ISP pill setelah tes selesai.
 
+
+### v2.2 — Polish UI/UX: dark/light theme, bahasa ID/EN, kompak responsif
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/index.html`: dark/light theme toggle (☀️/🌙) — `data-theme="dark"` di `<html>`, CSS override `html[data-theme="light"]` untuk semua class Tailwind relevan. Tersimpan di `localStorage`.
+- `public/index.html`: toggle bahasa ID/EN — `LANG_DATA` object dengan semua key teks UI, `window.t(key)` global, tombol di header. Tersimpan di `localStorage`. Re-render diagnosis card otomatis saat ganti bahasa via `window._lastResult`.
+- `public/index.html`: kompak — spacing `py-6→py-5`, `gap-4→gap-3`, label dipersingkat (BB, ±Xm GPS, Mulai, dll). Header subtitle dan marketing text dihapus.
+- `public/app.js`: semua `ui.status()`, `ui.think()`, `ui.prog()`, `btn.textContent`, label QoE, badge lokasi, ringkasan aktivitas — semua pakai `t(key)` dari sistem i18n global.
+- `public/stats.html`: sticky header dengan theme + lang toggle. i18n ID/EN untuk header section, label kolom tabel, pesan error, catatan. Spacing kompak.
+- `public/admin.html`: dark/light theme toggle di dashboard header. Header dashboard satu baris (INTERNAL badge + judul + tombol). Spacing kompak.
+
+Desain keputusan:
+- **Kenapa CSS override, bukan Tailwind dark: modifier?** — Tailwind CDN tidak mendukung `dark:` modifier tanpa build step. Solusi: CSS `html[data-theme="light"] .class-name { ... !important }` yang override langsung class Tailwind yang dipakai.
+- **Kenapa `window.t()` di `index.html`, bukan file terpisah?** — Tanpa bundler, ES modules tidak praktis. `window.t()` didefinisikan di `<script>` block sebelum `<script src="/app.js">` agar tersedia global saat `app.js` dieksekusi.
+- **Admin tidak perlu i18n** — halaman internal untuk petugas Komdigi, selalu Bahasa Indonesia.
+
 ---
 
 ## Rencana ke Depan
@@ -283,6 +302,7 @@ Perubahan:
 - [x] **API publik** — `GET /api/public/isp`: sebelumnya filter `city`/`isp`/`limit` dan return `isp_name`. Direfactor sesuai kebijakan netralitas data PBS Komdigi: filter `isp` dan field `isp_name` dihapus, response kini agregat per kota (weighted average lintas ISP). Dokumentasi + playground di `public/api-docs.html` diupdate.
 - [x] **Peta choropleth** — section baru di `stats.html`: peta SVG Indonesia 38 provinsi (equirectangular projection, vanilla JS, GeoJSON dari CDN jsdelivr). Provinsi diwarnai berdasarkan rata-rata kecepatan unduh 30 hari. Tooltip hover menampilkan DL/UL/ping/sampel. Ramp warna indigo: abu (no data) → biru tua → indigo cerah. CF region name di-map ke GeoJSON via `PROV_MAP` + normalisasi lowercase. Fetch `stats-trend` hanya sekali, hasilnya dibagi ke trend chart dan choropleth.
 - [x] **Alert otomatis** — `GET /api/alert-check`: deteksi degradasi ISP (DL turun >30% atau ping naik >50%), kirim notifikasi Telegram, cooldown 2 jam per ISP via CF Cache. SQL function `check_isp_degradation()` di Supabase. Setup via external cron gratis (cron-job.org).
+- [x] **UI/UX polish** — dark/light theme, toggle bahasa ID/EN, kompak responsif di semua ukuran layar (index.html, stats.html, admin.html)
 - [ ] **Migrasi D1** — jika traffic mencapai ribuan tes/hari, raw data pindah ke Cloudflare D1
 
 ---
