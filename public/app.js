@@ -532,6 +532,7 @@ async function startTest() {
       location_source:            loc.source,
       turnstile_token:            turnstileToken || '',
       nonce_token:                probeNonce?.token || '',
+      lang:                       window._lang || 'id',
     };
 
     const analyzeRes = await fetch('/api/analyze', {

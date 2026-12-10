@@ -181,13 +181,23 @@ async function callGemini(payload, apiKey) {
   return JSON.parse(d.candidates[0].content.parts[0].text);
 }
 
-function fallbackDiagnosis(d, cf) {
+function fallbackDiagnosis(d, cf, lang) {
   const dl = d.download_mbps;
   const ping = d.idle_ping_ms;
-  const grade = dl > 100 ? 'sangat baik' : dl > 25 ? 'baik' : dl > 5 ? 'cukup' : 'lambat';
+  const isEN = lang === 'en';
+  const grade = dl > 100
+    ? (isEN ? 'very good' : 'sangat baik')
+    : dl > 25 ? (isEN ? 'good' : 'baik')
+    : dl > 5  ? (isEN ? 'fair' : 'cukup')
+    : (isEN ? 'slow' : 'lambat');
+  const isp = cf.isp_name || (isEN ? 'Your ISP' : 'ISP Anda');
   return {
-    diagnosis: `Koneksi ${cf.isp_name || 'ISP Anda'} menunjukkan performa ${grade} dengan unduhan ${dl.toFixed(1)} Mbps dan latensi ${ping.toFixed(0)} ms.`,
-    tip: ping > 100 ? 'Latensi tinggi — coba restart router atau hubungi ISP.' : 'Koneksi stabil. Pastikan router tidak terhalang benda padat.',
+    diagnosis: isEN
+      ? `${isp} connection shows ${grade} performance with ${dl.toFixed(1)} Mbps download and ${ping.toFixed(0)} ms latency.`
+      : `Koneksi ${isp} menunjukkan performa ${grade} dengan unduhan ${dl.toFixed(1)} Mbps dan latensi ${ping.toFixed(0)} ms.`,
+    tip: ping > 100
+      ? (isEN ? 'High latency — try restarting your router or contact your ISP.' : 'Latensi tinggi — coba restart router atau hubungi ISP.')
+      : (isEN ? 'Connection stable. Make sure your router is not blocked by solid objects.' : 'Koneksi stabil. Pastikan router tidak terhalang benda padat.'),
     streaming_4k: dl > 25 ? 'Good' : 'Poor',
     video_call:   ping < 80 ? 'Good' : 'Fair',
     gaming:       ping < 50 && d.bufferbloat_grade <= 'B' ? 'Good' : 'Fair',
@@ -236,6 +246,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
   try { metrics = sanitize(body); }
   catch (e) { return err(422, e.message); }
 
+  const lang = body.lang === 'en' ? 'en' : 'id';
+
   // 5. CF geo (all available fields)
   const geo = {
     isp_name:     cf.asOrganization ?? body.isp_name ?? null,
@@ -274,7 +286,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const revGeo = await reverseGeocode(finalLat, finalLon);
 
   // 8. Quantized AI cache
-  const cacheKey = quantizedKey(geo.isp_asn, geo.city, metrics.dl, metrics.ping, body.bufferbloat_grade);
+  const cacheKey = quantizedKey(geo.isp_asn, geo.city, metrics.dl, metrics.ping, body.bufferbloat_grade) + `:${lang}`;
   const cache = caches.default;
   const cachedResp = await cache.match(`https://cache/${cacheKey}`);
   let diag, fromCache = false;
@@ -284,7 +296,24 @@ export async function onRequestPost({ request, env, waitUntil }) {
     fromCache = true;
   } else {
     // 9. Build Gemini prompt
-    const prompt = `Kamu adalah analis jaringan internet. Diagnosis koneksi berikut dalam Bahasa Indonesia dan berikan saran singkat.
+    const isEN = lang === 'en';
+    const prompt = isEN
+      ? `You are a network quality analyst. Diagnose the following connection in English and give a short recommendation.
+
+Connection data:
+- ISP: ${geo.isp_name} (ASN ${geo.isp_asn})
+- Location: ${revGeo.kelurahan || ''} ${revGeo.kecamatan || ''} ${geo.city || ''} ${geo.region || ''}, ${geo.country || ''}
+- Download: ${metrics.dl.toFixed(1)} Mbps
+- Upload: ${metrics.ul.toFixed(1)} Mbps
+- Idle ping: ${metrics.ping.toFixed(0)} ms
+- Jitter: ${parseFloat(body.jitter_ms||0).toFixed(1)} ms
+- Packet loss: ${parseFloat(body.packet_loss_pct||0).toFixed(1)}%
+- Bufferbloat: Grade ${body.bufferbloat_grade || 'N/A'}
+- Protocol: ${geo.http_protocol || 'N/A'}
+- Network type: ${body.inferred_network || 'N/A'}
+
+Provide a concise diagnosis (max 3 sentences), one practical tip, quality ratings for 4K streaming / video call / gaming, and a quality score 0–100.`
+      : `Kamu adalah analis jaringan internet. Diagnosis koneksi berikut dalam Bahasa Indonesia dan berikan saran singkat.
 
 Data koneksi:
 - ISP: ${geo.isp_name} (ASN ${geo.isp_asn})
@@ -304,7 +333,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
       diag = await callGemini(prompt, env.GEMINI_API_KEY);
     } catch (geminiErr) {
       reportToSentry(env.SENTRY_DSN, geminiErr, { endpoint: 'analyze', step: 'gemini' });
-      diag = fallbackDiagnosis({ ...body, download_mbps: metrics.dl, idle_ping_ms: metrics.ping }, geo);
+      diag = fallbackDiagnosis({ ...body, download_mbps: metrics.dl, idle_ping_ms: metrics.ping }, geo, lang);
     }
 
     // Store in CF cache for 1 hour
