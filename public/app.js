@@ -370,6 +370,26 @@ function renderDiag(result) {
   const score = Math.round(diag.score ?? 50);
   $('scoreNum').textContent = `${score}/100`;
   setTimeout(() => { $('scoreFill').style.width = score + '%'; }, 100);
+
+  // Share link
+  if (result.sample_id) {
+    const shareUrl = `${location.origin}/result?id=${result.sample_id}`;
+    const urlEl  = $('shareUrlInline');
+    const rowEl  = $('shareRow');
+    const openEl = $('shareOpenBtn');
+    if (urlEl) urlEl.textContent = shareUrl;
+    if (openEl) openEl.href = shareUrl;
+    if (rowEl) rowEl.classList.remove('hidden');
+  }
+}
+
+function copyShareLink() {
+  const url = document.getElementById('shareUrlInline')?.textContent || '';
+  if (!url) return;
+  navigator.clipboard.writeText(url).then(() => {
+    const btn = document.getElementById('shareCopyBtn');
+    if (btn) { btn.textContent = '✓'; setTimeout(() => { btn.textContent = t('share_copy'); }, 2000); }
+  });
 }
 
 // ── Load activity summary (agregat tanpa nama ISP) ───────────────────────────

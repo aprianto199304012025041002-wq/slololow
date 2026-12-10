@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Hasil tes kecepatan internet - SlololoW">
+  <meta name="theme-color" content="#0a0f1e">
+  <meta name="robots" content="noindex">
+  <title>Hasil Tes — SlololoW</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icons/icon-192.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { surface: '#0a0f1e', card: '#111827', border: '#1f2937', muted: '#374151' },
+          fontFamily: { mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'] }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body { background:#0a0f1e; color:#f9fafb; font-family:'JetBrains Mono',monospace; }
+    .card { background:#111827; border:1px solid #1f2937; border-radius:1rem; }
+    .grade-A { color:#34d399; } .grade-B { color:#818cf8; }
+    .grade-C { color:#fbbf24; } .grade-D,.grade-F { color:#f87171; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start px-4 py-10 gap-6">
+
+  <!-- Header -->
+  <div class="w-full max-w-lg flex items-center justify-between">
+    <a href="/" class="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">← Tes Baru</a>
+    <span class="text-xs text-gray-600" id="createdAt"></span>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading" class="card w-full max-w-lg p-8 flex flex-col items-center gap-3">
+    <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+    <p class="text-sm text-gray-500" id="loadingText">Memuat hasil tes...</p>
+  </div>
+
+  <!-- Error -->
+  <div id="errorBox" class="card w-full max-w-lg p-8 text-center hidden">
+    <p class="text-sm text-red-400" id="errorText">Hasil tidak ditemukan.</p>
+    <a href="/" class="mt-4 inline-block text-xs text-indigo-400 hover:underline">Lakukan tes sendiri →</a>
+  </div>
+
+  <!-- Result -->
+  <div id="resultBox" class="w-full max-w-lg flex flex-col gap-4 hidden">
+
+    <!-- Lokasi & ISP -->
+    <div class="card p-5">
+      <div class="text-xs text-gray-500 mb-3">Lokasi &amp; ISP</div>
+      <div class="flex flex-wrap gap-2 items-center">
+        <span class="text-sm font-semibold text-gray-200" id="rLocation">—</span>
+        <span class="text-xs px-2 py-0.5 rounded bg-gray-800 text-gray-400" id="rIsp">—</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded" id="rLocSrc"></span>
+      </div>
+    </div>
+
+    <!-- Metrik -->
+    <div class="card p-5">
+      <div class="text-xs text-gray-500 mb-4">Hasil Pengukuran</div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <div class="text-xs text-gray-600 mb-1">Download</div>
+          <div class="text-2xl font-semibold text-indigo-400 font-mono" id="rDl">—</div>
+          <div class="text-xs text-gray-600">Mbps</div>
+        </div>
+        <div>
+          <div class="text-xs text-gray-600 mb-1">Upload</div>
+          <div class="text-2xl font-semibold text-violet-400 font-mono" id="rUl">—</div>
+          <div class="text-xs text-gray-600">Mbps</div>
+        </div>
+        <div>
+          <div class="text-xs text-gray-600 mb-1">Ping</div>
+          <div class="text-2xl font-semibold text-teal-400 font-mono" id="rPing">—</div>
+          <div class="text-xs text-gray-600">ms</div>
+        </div>
+        <div>
+          <div class="text-xs text-gray-600 mb-1">Jitter</div>
+          <div class="text-2xl font-semibold text-cyan-400 font-mono" id="rJitter">—</div>
+          <div class="text-xs text-gray-600">ms</div>
+        </div>
+        <div>
+          <div class="text-xs text-gray-600 mb-1">Packet Loss</div>
+          <div class="text-2xl font-semibold text-orange-400 font-mono" id="rLoss">—</div>
+          <div class="text-xs text-gray-600">%</div>
+        </div>
+        <div>
+          <div class="text-xs text-gray-600 mb-1">Bufferbloat</div>
+          <div class="text-2xl font-semibold font-mono" id="rBloat">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Diagnosis AI -->
+    <div class="card p-5" id="diagCard">
+      <div class="text-xs text-gray-500 mb-3">Diagnosis AI</div>
+      <div class="flex items-center gap-3 mb-3">
+        <div class="text-3xl font-bold font-mono" id="rScore">—</div>
+        <div class="text-sm font-semibold" id="rGrade">—</div>
+      </div>
+      <p class="text-sm text-gray-300 leading-relaxed" id="rDiag">—</p>
+    </div>
+
+    <!-- Share -->
+    <div class="card p-5 flex items-center gap-3">
+      <div class="flex-1 text-xs text-gray-500 font-mono truncate" id="shareUrl"></div>
+      <button onclick="copyLink()" id="copyBtn"
+        class="shrink-0 text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-1.5 rounded-lg transition-colors">
+        Salin Link
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <p class="text-xs text-gray-700 text-center">
+      Hasil ini dibagikan oleh pengguna SlololoW. Data anonim — tidak ada informasi pribadi.
+    </p>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  function fmt(v, dec=1) { return v != null ? (+v).toFixed(dec) : '—'; }
+  function fmtPing(v) { return v != null ? Math.round(v) : '—'; }
+
+  function gradeClass(g) {
+    if (!g) return '';
+    return { A: 'grade-A', B: 'grade-B', C: 'grade-C', D: 'grade-D', F: 'grade-F' }[g[0]] || '';
+  }
+
+  function copyLink() {
+    navigator.clipboard.writeText(location.href).then(() => {
+      $('copyBtn').textContent = 'Tersalin!';
+      setTimeout(() => $('copyBtn').textContent = 'Salin Link', 2000);
+    });
+  }
+
+  async function load() {
+    const id = new URLSearchParams(location.search).get('id') || '';
+    if (!/^[0-9a-f-]{36}$/i.test(id)) {
+      $('loading').classList.add('hidden');
+      $('errorBox').classList.remove('hidden');
+      $('errorText').textContent = 'ID hasil tes tidak valid.';
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/result?id=${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(8000) });
+      const data = await res.json();
+      if (!data.ok || !data.result) throw new Error(data.error || 'not_found');
+      render(data.result);
+    } catch (e) {
+      $('loading').classList.add('hidden');
+      $('errorBox').classList.remove('hidden');
+      $('errorText').textContent = e.message === 'not_found' ? 'Hasil tes tidak ditemukan.' : 'Gagal memuat hasil. Coba lagi.';
+    }
+  }
+
+  function render(r) {
+    $('loading').classList.add('hidden');
+    $('resultBox').classList.remove('hidden');
+
+    // Waktu
+    if (r.created_at) {
+      const d = new Date(r.created_at);
+      $('createdAt').textContent = d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+    }
+
+    // Lokasi
+    const loc = [r.kelurahan, r.kecamatan, r.kabupaten || r.city, r.region].filter(Boolean).join(', ');
+    $('rLocation').textContent = loc || '—';
+    $('rIsp').textContent = r.isp_name || '—';
+    const srcEl = $('rLocSrc');
+    if (r.location_source === 'gps') {
+      srcEl.textContent = 'GPS'; srcEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-teal-900/50 text-teal-400';
+    } else {
+      srcEl.textContent = 'CF'; srcEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-gray-700/50 text-gray-500';
+    }
+
+    // Metrik
+    $('rDl').textContent   = fmt(r.download_mbps);
+    $('rUl').textContent   = fmt(r.upload_mbps);
+    $('rPing').textContent = fmtPing(r.idle_ping_ms);
+    $('rJitter').textContent = fmtPing(r.jitter_ms);
+    $('rLoss').textContent = r.packet_loss_pct != null ? fmt(r.packet_loss_pct, 1) : '—';
+    const bloatEl = $('rBloat');
+    bloatEl.textContent = r.bufferbloat_grade || '—';
+    if (r.bufferbloat_grade) bloatEl.className = `text-2xl font-semibold font-mono ${gradeClass(r.bufferbloat_grade)}`;
+
+    // Diagnosis AI
+    const diag = r.ai_diagnosis || {};
+    if (diag.score != null || diag.diagnosis) {
+      $('rScore').textContent = diag.score != null ? diag.score : '—';
+      const gradeEl = $('rGrade');
+      const g = diag.grade || '';
+      gradeEl.textContent = g;
+      gradeEl.className = `text-sm font-semibold ${gradeClass(g)}`;
+      $('rDiag').textContent = diag.diagnosis || '—';
+    } else {
+      $('diagCard').classList.add('hidden');
+    }
+
+    // Share URL
+    $('shareUrl').textContent = location.href;
+  }
+
+  load();
+</script>
+</body>
+</html>

@@ -418,6 +418,18 @@ Desain keputusan:
 
 ---
 
+### v2.37 — Share link per hasil tes
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **`analyze.js`**: generate UUID via `crypto.randomUUID()` sebelum insert, sisipkan sebagai `id` row, kembalikan `sample_id` di response (non-blocking — insert tetap `waitUntil`)
+- **`functions/api/result.js`**: endpoint publik `GET /api/result?id=UUID` — kembalikan field aman (metrik, lokasi anonim, diagnosis AI) tanpa IP/koordinat GPS/hardware
+- **`public/result.html`**: halaman share — tampilkan metrik, lokasi, ISP, diagnosis AI, tombol salin link. noindex agar tidak diindeks search engine
+- **`public/index.html` + `app.js`**: setelah tes selesai, muncul baris share dengan URL `/result?id=UUID` + tombol Salin Link + tombol Buka
+- UUID di-generate di edge sebelum insert — user langsung dapat link tanpa nunggu Supabase selesai
+
+---
+
 ### v2.36 — Badge persentil download per kota di stats publik
 **Tanggal:** 10 Des 2026
 

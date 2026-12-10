@@ -320,6 +320,18 @@
     </div>
 
     </div><!-- /diagCard inner -->
+
+    <!-- Share link -->
+    <div id="shareRow" class="hidden mt-3 flex items-center gap-2">
+      <span class="text-xs text-gray-600 font-mono truncate flex-1" id="shareUrlInline"></span>
+      <button onclick="copyShareLink()" id="shareCopyBtn"
+        class="shrink-0 text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
+        data-i18n="share_copy">Salin Link</button>
+      <a id="shareOpenBtn" href="#" target="_blank" rel="noopener"
+        class="shrink-0 text-xs text-gray-500 hover:text-gray-300 border border-border px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
+        data-i18n="share_open">Buka</a>
+    </div>
+
     </div><!-- /panelDiag -->
 
     <!-- Activity 24h -->
@@ -373,7 +385,7 @@
         loc_gps_title: 'Lokasi dari GPS perangkat - akurat sampai kelurahan',
         loc_city_title: 'Lokasi dari data jaringan CF - estimasi kota',
         qoe_4k: '4K', qoe_call: 'Video call', qoe_game: 'Gaming',
-        cache_hit: 'cache', diag_title: 'Analisis jaringan',
+        cache_hit: 'cache', diag_title: 'Analisis jaringan', share_copy: 'Salin Link', share_open: 'Buka',
         stats_link: 'Statistik wilayah →',
         footer_stats: 'Statistik', footer_privacy: 'Privasi', footer_terms: 'Ketentuan',
       },
@@ -396,7 +408,7 @@
         loc_gps_title: 'Location from device GPS - village-level accuracy',
         loc_city_title: 'Location from CF network data - city estimate',
         qoe_4k: '4K', qoe_call: 'Video call', qoe_game: 'Gaming',
-        cache_hit: 'cached', diag_title: 'Network analysis',
+        cache_hit: 'cached', diag_title: 'Network analysis', share_copy: 'Copy Link', share_open: 'Open',
         stats_link: 'Regional stats →',
         footer_stats: 'Stats', footer_privacy: 'Privacy', footer_terms: 'Terms',
       }

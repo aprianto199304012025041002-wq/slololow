@@ -371,7 +371,9 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
   }
 
   // 10. Supabase insert (non-blocking)
+  const sampleId = crypto.randomUUID();
   const row = {
+    id: sampleId,
     ip_daily_hash:           ipHash,
     ip_encrypted:            ip_encrypted,
     isp_asn:                 geo.isp_asn,
@@ -416,6 +418,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     diagnosis: diag,
     geo: { ...geo, ...revGeo },
     from_cache: fromCache,
+    sample_id: sampleId,
   }), {
     headers: {
       'Content-Type': 'application/json',
