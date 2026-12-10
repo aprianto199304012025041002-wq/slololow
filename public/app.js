@@ -373,7 +373,7 @@ function renderDiag(result) {
 }
 
 // ── Load activity summary (agregat tanpa nama ISP) ───────────────────────────
-async function loadLeaderboard() {
+async function loadLeaderboard(showPanel = true) {
   try {
     const res  = await fetch('/api/stats');
     const data = await res.json();
@@ -384,7 +384,7 @@ async function loadLeaderboard() {
     const avgDl     = (data.reduce((s, r) => s + (r.avg_download_mbps || 0) * (r.total_samples || 0), 0) / (totalTes || 1)).toFixed(1);
 
     const pa = $('panelActivity');
-    if (pa) { pa.classList.add('show'); requestAnimationFrame(() => pa.classList.add('anim')); }
+    if (pa && showPanel) { pa.classList.add('show'); requestAnimationFrame(() => pa.classList.add('anim')); }
     $('activitySummary').innerHTML = [
       { value: totalTes,         label: t('stat_tests'),   color: 'text-indigo-400' },
       { value: totalKota || '—', label: t('stat_cities'),  color: 'text-teal-400'   },
@@ -645,5 +645,5 @@ async function startTest() {
   }
 }
 
-// Load leaderboard on page load
-loadLeaderboard();
+// Pre-fetch leaderboard data on page load, but don't show panel yet
+loadLeaderboard(false);
