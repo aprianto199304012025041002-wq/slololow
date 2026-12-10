@@ -418,6 +418,15 @@ Desain keputusan:
 
 ---
 
+### v2.33 — Turnstile hard-fail jika secret tidak dikonfigurasi
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **Sebelum:** `verifyTurnstile()` soft-fail (`return`) jika `TURNSTILE_SECRET` tidak diset di env — bot bisa bypass dengan menghapus/mengosongkan env var.
+- **Sesudah:** hard-fail (`throw Error('turnstile_not_configured')`) → request langsung ditolak 403 jika secret tidak ada. Tidak ada celah bypass konfigurasi.
+
+---
+
 ### v2.32 — Fix region DIY di tabel Recent Tests admin (samples.js)
 **Tanggal:** 10 Des 2026
 

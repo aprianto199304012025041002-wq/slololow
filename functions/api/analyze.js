@@ -68,7 +68,7 @@ async function verifyNonce(token, hmacSecret) {
 }
 
 async function verifyTurnstile(token, secret, clientIP) {
-  if (!secret) return; // skip if not configured
+  if (!secret) throw new Error("turnstile_not_configured");
   const fd = new FormData();
   fd.append('secret', secret);
   fd.append('response', token);
