@@ -35,6 +35,12 @@ Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost**
 | **Dark/Light theme** | Tersimpan di localStorage |
 | **Auto-rollup DB** | pg_cron pruning otomatis agar Supabase free tier tidak penuh |
 | **Telegram alert** | Notifikasi degradasi ISP otomatis ke Telegram jika download turun >30% atau ping naik >50% |
+| **AI narasi degradasi** | Gemini 2.5 Flash analisis penyebab degradasi + rekomendasi aksi tim teknis, dikirim bersama alert Telegram |
+| **Outlier explanation** | Jika tes tidak valid, user mendapat pesan spesifik penyebab (upload=0, packet loss 100%, dll) |
+| **Chat follow-up AI** | Setelah hasil tes, user bisa tanya lanjut ke Gemini tentang koneksinya — dijawab berdasarkan data tes aktual |
+| **Diagnosis kontekstual** | Gemini membandingkan hasil tes dengan rata-rata kota + ISP yang sama (24 jam, dari Supabase) |
+| **AI Admin Report** | Laporan eksekutif otomatis — Gemini generate narasi per ISP + region dari data agregat, tersedia di dashboard admin |
+| **Peta kualitas AI** | Klik provinsi di peta choropleth → Gemini generate ringkasan kualitas internet provinsi tersebut (cache 30 menit) |
 
 ---
 
@@ -54,10 +60,13 @@ Browser (PWA)
   ├── /api/stats-trend      → edge-cached (10 min) tren harian per provinsi, 30 hari
   ├── /api/alert-check      → deteksi degradasi ISP + notifikasi Telegram
   ├── /api/keepalive        → anti-pause Supabase (dipanggil cron tiap 3 hari)
+  ├── /api/chat             → AI follow-up tanya jawab pasca-tes (stateless, POST)
+  ├── /api/map-summary      → AI ringkasan kualitas internet per provinsi (GET, cache 30 min)
   └── /api/admin/*          → endpoint internal (auth token wajib)
       ├── stats             → ISP nasional + meta provinsi; region DIY dikoreksi
       ├── samples           → recent tests raw; region DIY dikoreksi sebelum dikirim
-      └── degradation       → status degradasi ISP real-time
+      ├── degradation       → status degradasi ISP real-time
+      └── report            → AI laporan eksekutif per ISP + region (Gemini generate narasi)
 
 Halaman statis:
   index.html, stats.html, result.html, admin.html, api-docs.html, privacy.html, terms.html
@@ -239,16 +248,17 @@ function sanitize(d) {
 Sample yang secara teknis mustahil atau indikasi koneksi putus otomatis ditandai `is_valid_sample = false`:
 
 ```js
-function isValidSample(dl, ul, ping, loss) {
-  if (ul != null && ul === 0)       return false;  // upload gagal total
-  if (loss != null && loss >= 100)  return false;  // koneksi putus saat tes
-  if (dl != null && dl < 0.5)      return false;  // download terlalu rendah
-  if (ping != null && ping > 5000) return false;  // ping timeout
-  return true;
+function outlierReason(dl, ul, ping, loss) {
+  if (ul != null && ul === 0)      return { id: 'Upload tidak terdeteksi…', en: 'Upload was zero…' };
+  if (loss != null && loss >= 100) return { id: 'Packet loss 100%…', en: '100% packet loss…' };
+  if (dl != null && dl < 0.5)     return { id: `Download sangat rendah (${dl} Mbps)…`, en: `Download extremely low…` };
+  if (ping != null && ping > 5000) return { id: 'Ping timeout…', en: 'Ping timeout…' };
+  return null; // valid
 }
+function isValidSample(dl, ul, ping, loss) { return outlierReason(dl, ul, ping, loss) === null; }
 ```
 
-Sample invalid tetap disimpan di database (untuk audit) tetapi dikecualikan dari statistik agregat dan leaderboard.
+Sample invalid tetap disimpan di database (untuk audit) tetapi dikecualikan dari statistik agregat dan leaderboard. Pesan spesifik `invalid_reason` dikembalikan ke client dan ditampilkan sebagai banner kuning di UI.
 
 #### 5. UUID Server-Side per Sample
 
@@ -382,13 +392,14 @@ Baris mentah individual di tabel `test_samples` dihapus otomatis setelah 30 hari
 
 Supabase free tier pause otomatis jika tidak ada aktivitas selama 7 hari. Endpoint `/api/keepalive` dipanggil oleh cron eksternal (cron-job.org) setiap 3 hari untuk mencegah ini.
 
-#### 8. Alert Degradasi ISP — Telegram
+#### 8. Alert Degradasi ISP — Telegram + AI Narasi
 
 Jika performa ISP turun signifikan, sistem otomatis mengirim notifikasi:
 - Download turun >30% dibanding baseline 1–7 jam sebelumnya
 - Ping naik >50% dibanding baseline
 - Cooldown 2 jam per ISP via Cloudflare Cache — mencegah spam notifikasi
 - Dipanggil via cron eksternal (cron-job.org) setiap 15 menit
+- **AI narasi**: `generateDegradationNarrative()` memanggil Gemini sebelum kirim alert — menghasilkan analisis penyebab potensial + rekomendasi aksi tim teknis. Jika Gemini gagal, alert tetap terkirim tanpa blok narasi.
 
 #### 9. Service Worker — Tidak Cache `/api/*`
 
@@ -536,13 +547,15 @@ POST /api/analyze
   │   ├── Cache key: SHA256(asn + city + quantized_metrics + bufferbloat + lang)
   │   └── Jika cache hit → kembalikan hasil AI tanpa panggil Gemini
   │
-  ├── 5. AI Diagnosis (Gemini 2.5 Flash)
-  │   ├── Prompt: ringkasan metrik + ISP + lokasi + bahasa aktif (ID/EN)
+  ├── 5. AI Diagnosis Kontekstual (Gemini 2.5 Flash)
+  │   ├── fetchRegionalContext(): query Supabase avg DL/ping kota + ISP yang sama (24h, min 3 sampel)
+  │   ├── Prompt: metrik + ISP + lokasi + data regional (above/below average kota) + bahasa (ID/EN)
   │   ├── Output JSON: diagnosis, tip, streaming_4k, video_call, gaming, score (0-100)
   │   └── Timeout 4.5 detik → fallback deterministik jika Gemini tidak merespons
   │
-  ├── 6. Outlier Detection
-  │   └── is_valid_sample = false jika upload=0 / loss≥100% / dl<0.5 Mbps / ping>5000 ms
+  ├── 6. Outlier Detection + Explanation
+  │   ├── is_valid_sample = false jika upload=0 / loss≥100% / dl<0.5 Mbps / ping>5000 ms
+  │   └── outlierReason() → invalid_reason (pesan spesifik per kasus) dikembalikan ke client
   │
   └── 7. Insert ke Supabase (non-blocking, via waitUntil)
       └── 35 kolom: metrik, lokasi, ISP, ip_encrypted, ip_hash, ai_result, is_valid_sample, dll.
@@ -666,12 +679,15 @@ slololow/
 │       ├── stats.js          # Leaderboard ISP per kota (edge-cached 5 min, 24 jam)
 │       ├── stats-national.js # Leaderboard ISP nasional (edge-cached 10 min, 7 hari)
 │       ├── stats-trend.js    # Tren harian per provinsi (edge-cached 10 min, 30 hari)
-│       ├── alert-check.js    # Deteksi degradasi ISP + notifikasi Telegram
+│       ├── alert-check.js    # Deteksi degradasi ISP + AI narasi penyebab + notifikasi Telegram
+│       ├── chat.js           # AI follow-up tanya jawab pasca-tes (stateless, POST)
+│       ├── map-summary.js    # AI ringkasan kualitas internet per provinsi (GET, cache 30 menit)
 │       ├── keepalive.js      # Anti-pause ping ke Supabase (cron tiap 3 hari)
 │       └── admin/
 │           ├── stats.js      # ISP nasional + meta provinsi; region DIY dikoreksi via fixRegion()
 │           ├── samples.js    # Recent tests raw; region DIY dikoreksi sebelum dikirim ke client
-│           └── degradation.js # Status degradasi ISP real-time
+│           ├── degradation.js # Status degradasi ISP real-time
+│           └── report.js     # AI laporan eksekutif per ISP + region (GET, auth Bearer)
 ├── supabase_schema.sql       # Tabel 35 kolom, RLS, view publik, pg_cron rollup (idempotent)
 ├── ROADMAP.md                # Source of truth: sejarah dev, keputusan teknis, rencana ke depan
 ├── .gitignore
