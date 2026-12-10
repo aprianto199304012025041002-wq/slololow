@@ -185,7 +185,7 @@
       const cards = [
         { label: 'Tes 24 Jam', value: data.meta?.total_samples_24h ?? '—', color: 'text-indigo-400' },
         { label: 'ISP Aktif (7h)', value: data.meta?.active_isps ?? '—', color: 'text-green-400' },
-        { label: 'Provinsi (30h)', value: countProvinces(data.national), color: 'text-teal-400' },
+        { label: 'Provinsi (30h)', value: data.meta?.active_provinces || '—', color: 'text-teal-400' },
         { label: 'ISP per Kota (24h)', value: Array.isArray(data.daily) ? data.daily.length : '—', color: 'text-violet-400' },
       ];
       $('summaryCards').innerHTML = cards.map(c => `
