@@ -9,8 +9,8 @@ export async function onRequestGet({ request, env }) {
     return json(503, { ok: false, error: 'supabase_not_configured' });
 
   const url    = new URL(request.url);
-  const hours  = Math.min(parseInt(url.searchParams.get('hours') || '24'), 2160); // default 1d, max 90d
-  const limit  = Math.min(parseInt(url.searchParams.get('limit') || '200'), 500);
+  const hours  = Math.min(Math.max(parseInt(url.searchParams.get('hours') || '24', 10) || 24, 1), 2160);
+  const limit  = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '200', 10) || 200, 1), 500);
   const search = (url.searchParams.get('search') || '').trim();
   const region = (url.searchParams.get('region') || '').trim();
   const loc    = (url.searchParams.get('loc') || '').trim(); // 'gps' | 'cf' | ''
@@ -39,17 +39,20 @@ export async function onRequestGet({ request, env }) {
   if (loc === 'gps') qs.set('location_source', 'eq.gps');
   else if (loc === 'cf') qs.set('location_source', 'eq.cf');
 
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?${qs}`, {
-    headers: {
-      'apikey': env.SUPABASE_SERVICE_KEY,
-      'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
-    },
-    signal: AbortSignal.timeout(12000),
-  });
-
-  if (!res.ok) return json(502, { ok: false, error: 'supabase_error' });
-
-  let rows = await res.json();
+  let rows;
+  try {
+    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?${qs}`, {
+      headers: {
+        'apikey': env.SUPABASE_SERVICE_KEY,
+        'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
+      },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) return json(502, { ok: false, error: 'supabase_error' });
+    rows = await res.json();
+  } catch (err) {
+    return json(502, { ok: false, error: 'supabase_timeout' });
+  }
 
   // Client-side search filter (Supabase free tier tidak support OR ilike gabungan)
   if (search) {

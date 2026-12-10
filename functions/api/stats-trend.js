@@ -16,7 +16,8 @@ export async function onRequest(context) {
   };
 
   const url   = new URL(request.url);
-  const hours = Math.min(Math.max(parseInt(url.searchParams.get('hours') || '720'), 24), 2160);
+  const rawHours = parseInt(url.searchParams.get('hours') || '720', 10);
+  const hours = Math.min(Math.max(Number.isFinite(rawHours) ? rawHours : 720, 24), 2160);
   const useHourly = hours <= 48;
 
   const cache    = await caches.open('isp-stats');

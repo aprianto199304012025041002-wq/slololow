@@ -20,26 +20,28 @@ export async function onRequestGet({ request, env }) {
   };
 
   // ISP leaderboard dari test_samples langsung (biar support filter period)
-  const ispFields = 'isp_name,isp_asn,region,city';
   const ispQs = new URLSearchParams({
     select: 'isp_name,region,city,download_mbps,upload_mbps,idle_ping_ms,packet_loss_pct,bufferbloat_grade',
     created_at: `gte.${since}`,
     is_valid_sample: 'eq.true',
   });
 
-  const [ispRes, provRes] = await Promise.all([
-    fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?${ispQs}`, {
-      headers, signal: AbortSignal.timeout(10000),
-    }),
-    fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?select=region&created_at=gte.${encodeURIComponent(since)}&is_valid_sample=eq.true`, {
-      headers, signal: AbortSignal.timeout(8000),
-    }),
-  ]);
-
-  if (!ispRes.ok) return json(502, { ok: false, error: 'supabase_error' });
-
-  const rawRows  = await ispRes.json();
-  const provRows = provRes.ok ? await provRes.json() : [];
+  let rawRows, provRows;
+  try {
+    const [ispRes, provRes] = await Promise.all([
+      fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?${ispQs}`, {
+        headers, signal: AbortSignal.timeout(10000),
+      }),
+      fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?select=region&created_at=gte.${encodeURIComponent(since)}&is_valid_sample=eq.true`, {
+        headers, signal: AbortSignal.timeout(8000),
+      }),
+    ]);
+    if (!ispRes.ok) return json(502, { ok: false, error: 'supabase_error' });
+    rawRows  = await ispRes.json();
+    provRows = provRes.ok ? await provRes.json() : [];
+  } catch (err) {
+    return json(502, { ok: false, error: 'supabase_timeout' });
+  }
 
   // Aggregate per ISP
   const ispMap = {};
