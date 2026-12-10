@@ -76,6 +76,7 @@
         map_sub: pl => `Peta rata-rata ${pl} - hover untuk detail DL/UL/Ping`,
         map_nodata: 'Belum ada data', map_legend_gray: 'abu = belum ada data',
         map_empty: 'Belum ada data peta.', map_fail: 'Gagal memuat peta GeoJSON.',
+        map_note: pl => `Rata-rata download per provinsi - ${pl} terakhir. Abu-abu = belum ada data.`,
         // ISP
         isp_title: 'Leaderboard ISP',
         isp_sub: (n, pl) => `${n} ISP dalam ${pl} terakhir - klik header untuk sort`,
@@ -145,6 +146,7 @@
         map_sub: pl => `Avg over ${pl} - hover for DL/UL/Ping detail`,
         map_nodata: 'No data', map_legend_gray: 'gray = no data',
         map_empty: 'No map data yet.', map_fail: 'Failed to load GeoJSON map.',
+        map_note: pl => `Avg download per province - last ${pl}. Gray = no data.`,
         // ISP
         isp_title: 'ISP Leaderboard',
         isp_sub: (n, pl) => `${n} ISPs in the last ${pl} - click header to sort`,
@@ -382,7 +384,7 @@
     const SESSION_KEY = 'admin_token_v1';
     const PALETTE = ['#818cf8','#34d399','#f472b6','#fb923c','#38bdf8','#a3e635'];
     let _token = null, _data = null, _samples = null, _samplesFiltered = null;
-    let _period = '1d', _autoInterval = null, _trendRows = null, _trendGran = 'day';
+    let _period = '1d', _autoInterval = null, _trendRows = null, _trendGran = 'day', _geoJsonCache = null;
     let _ispSort = { col: 'avg_download_mbps', dir: -1 };
     let _expandedRows = new Set();
     window._adminLoggedIn = false;
@@ -429,7 +431,7 @@
     // ── Re-render all when lang changes ──────────────────────────────────────
     function reRenderAll() {
       if (_data) { renderSummary(_data); renderIsp(_data.national, _data.meta); }
-      if (_trendRows) { renderTrend(_trendRows, _trendGran); renderChoropleth(_trendRows); }
+      if (_trendRows) { renderTrend(_trendRows, _trendGran); renderChoropleth(_trendRows, periodLabel(_period)); }
       if (_samples) renderSamples(_samples, $('samplesSearch')?.value || '');
       // Re-render degradation if already loaded
       const dw = $('degradWrap');
@@ -531,7 +533,7 @@
           _trendRows = rows;
           _trendGran = granularity;
           renderTrend(_trendRows, _trendGran);
-          renderChoropleth(_trendRows);
+          renderChoropleth(_trendRows, periodLabel(_period));
         } else {
           $('trendWrap').innerHTML = emptyState(t('trend_empty'));
           $('choroWrap').innerHTML = emptyState(t('map_empty'));
@@ -598,7 +600,8 @@
     }
 
     // ── Choropleth map ────────────────────────────────────────────────────────
-    function renderChoropleth(rows) {
+    function renderChoropleth(rows, pl) {
+      pl = pl || periodLabel(_period);
       const wrap = $('choroWrap');
       if (!Array.isArray(rows)||!rows.length) { wrap.innerHTML = emptyState(t('map_empty')); return; }
       const acc = {};
@@ -631,9 +634,7 @@
         tip.style.cssText='position:fixed;z-index:50;pointer-events:none;opacity:0;transition:opacity 0.1s;background:#111827;border:1px solid #374151;border-radius:8px;padding:8px 12px;font-size:12px;color:#e5e7eb;box-shadow:0 4px 24px rgba(0,0,0,0.5);min-width:160px;line-height:1.6';
         document.body.appendChild(tip);
       }
-      fetch('https://cdn.jsdelivr.net/gh/superpikar/indonesia-geojson@master/indonesia-en.geojson',{signal:AbortSignal.timeout(10000)})
-        .then(r=>{if(!r.ok)throw new Error('geo');return r.json();})
-        .then(geo=>{
+      const renderMap = geo => {
           const LON_MIN=94,LON_MAX=142,LAT_MIN=-12,LAT_MAX=7,W=900,H=400,PAD=12;
           const sx=(W-PAD*2)/(LON_MAX-LON_MIN),sy=(H-PAD*2)/(LAT_MAX-LAT_MIN),sc=Math.min(sx,sy);
           const ox=PAD+((W-PAD*2)-(LON_MAX-LON_MIN)*sc)/2;
@@ -674,8 +675,20 @@
             <span style="font-size:11px;color:#6b7280;white-space:nowrap">${Math.round(maxDl)} Mbps</span>
             <span style="font-size:11px;color:#374151;white-space:nowrap">▪ ${t('map_legend_gray')}</span>`;
           wrap.appendChild(legend);
-        })
-        .catch(()=>{ wrap.innerHTML=emptyState(t('map_fail')); });
+          // note
+          const note=document.createElement('p');
+          note.style.cssText='font-size:11px;color:#6b7280;margin-top:8px;padding:0 2px';
+          note.textContent=tf('map_note', pl);
+          wrap.appendChild(note);
+        };
+      if (_geoJsonCache) {
+        renderMap(_geoJsonCache);
+      } else {
+        fetch('https://cdn.jsdelivr.net/gh/superpikar/indonesia-geojson@master/indonesia-en.geojson',{signal:AbortSignal.timeout(10000)})
+          .then(r=>{if(!r.ok)throw new Error('geo');return r.json();})
+          .then(geo=>{ _geoJsonCache=geo; renderMap(geo); })
+          .catch(()=>{ wrap.innerHTML=emptyState(t('map_fail')); });
+      }
     }
 
     // ── ISP Leaderboard ───────────────────────────────────────────────────────
