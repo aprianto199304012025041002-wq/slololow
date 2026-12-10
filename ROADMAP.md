@@ -418,6 +418,38 @@ Desain keputusan:
 
 ---
 
+### v2.24 — Fix peta kecepatan admin: warna provinsi muncul
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **Peta kecepatan (choropleth) admin tidak tampil warna** — serangkaian bug ditemukan dan diperbaiki:
+  1. `useHourlyGran` dipakai sebelum dideklarasikan di early-return env check → `ReferenceError` → endpoint crash
+  2. `useHourlyGran` dideklarasikan di dalam `try {}` tapi dipakai di `catch {}` → scope berbeda → `ReferenceError` di error handler → endpoint selalu return 500
+  3. Hourly RPC (`get_province_trend_hourly`) belum punya `SECURITY DEFINER` → anon key tidak bisa baca `test_samples` langsung → rows kosong
+  4. Anon role belum punya `EXECUTE` permission ke fungsi → rows kosong
+  5. Window RPC diperluas dari 24h ke 48h agar data kemarin tetap muncul sebagai titik per jam
+  6. `admin.html` tidak cek `props.state||props.province||props.Province` di GeoJSON → semua provinsi abu-abu karena nama tidak terdeteksi
+
+- **Perbaikan kode:**
+  - `stats-trend.js`: pindahkan `useHourlyGran` ke luar `try/catch`; gunakan window 48h untuk RPC hourly
+  - `admin.html`: tambah `props.state||props.province||props.Province` ke lookup GeoJSON (sama seperti `stats.html`)
+
+- **SQL yang harus dijalankan** (update dari v2.23 — tambah `SECURITY DEFINER` + `GRANT`):
+  ```sql
+  CREATE OR REPLACE FUNCTION get_province_trend_hourly(p_since timestamptz)
+  RETURNS TABLE(hour timestamptz, region text, avg_download_mbps numeric,
+    avg_upload_mbps numeric, avg_idle_ping_ms numeric, total_samples bigint)
+  LANGUAGE sql STABLE SECURITY DEFINER AS $$
+    SELECT DATE_TRUNC('hour', created_at), region,
+      ROUND(AVG(download_mbps)::numeric,2), ROUND(AVG(upload_mbps)::numeric,2),
+      ROUND(AVG(idle_ping_ms)::numeric,2), COUNT(*)
+    FROM test_samples
+    WHERE created_at >= p_since AND region IS NOT NULL AND is_valid_sample = true
+    GROUP BY 1,2 ORDER BY 1 ASC;
+  $$;
+  GRANT EXECUTE ON FUNCTION get_province_trend_hourly(timestamptz) TO anon;
+  ```
+
 ### v2.23 — Default 24 jam + tren per jam
 **Tanggal:** 10 Des 2026
 
