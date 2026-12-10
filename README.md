@@ -17,7 +17,7 @@ Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost**
 | **Gemini Flash** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia atau Inggris |
 | **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → hemat kuota Gemini Flash |
 | **GPS + lokasi presisi** | Lokasi akurat dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
-| **Reverse geocoding** | Nominatim/OpenStreetMap — tiga call paralel: `zoom=16` + `zoom=12` + `zoom=8`, retry `zoom=14` jika kecamatan null, retry ulang jika semua kosong; berlaku untuk GPS maupun CF row |
+| **Reverse geocoding** | Nominatim/OpenStreetMap — tiga call paralel: `zoom=16` + `zoom=12` + `zoom=8`, retry `zoom=14` jika kecamatan null, retry ulang jika semua kosong; berlaku untuk GPS maupun CF row; backfill otomatis via cron tiap 15-30 menit |
 | **IP terenkripsi** | AES-256-GCM, tidak pernah disimpan plain text di database |
 | **IP di-hash harian** | HMAC-SHA256 dengan salt harian — hanya untuk rate limit, tidak bisa dipakai identifikasi |
 | **Turnstile hard-fail** | Jika `TURNSTILE_SECRET` tidak dikonfigurasi, server menolak semua request (tidak ada bypass) |

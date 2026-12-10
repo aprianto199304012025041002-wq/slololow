@@ -1230,6 +1230,17 @@ Nominatim/OSM coverage Jawa sangat baik:
 - `kelurahan/desa`: ~85-90% (desa terpencil mungkin belum ter-mapping di OSM)
 Null yang tersisa setelah semua retry = memang tidak ada data di peta OSM, bukan bug.
 
+#### Database dibersihkan manual (sekali)
+Setelah fix diterapkan, 233 row historis diaudit dan dibersihkan via SQL:
+- GPS 175 row: kecamatan/kelurahan/kabupaten → **0 null** ✅
+- CF 58 row: kecamatan/kelurahan/kabupaten → **0 null** ✅
+- Koordinat berulang (Klaten, Boyolali, Surakarta, Sragen) di-hardcode manual setelah verifikasi Google Maps
+- Kedepannya tidak perlu intervensi manual — kode baru + backfill otomatis mencegah null
+
+#### Tombol manual "Backfill Geo GPS" di admin dihapus
+Sudah tidak diperlukan — backfill otomatis via `alert-check.js` cukup sebagai safety net.
+Endpoint `/api/admin/backfill-geo` tetap ada tapi tidak diekspos ke UI.
+
 ---
 
 ## Catatan Teknis Penting untuk Agent AI
