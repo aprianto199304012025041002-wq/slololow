@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -31,6 +31,134 @@
       }
     }
   </script>
+
+  <style id="themeOverrides"></style>
+  <script>
+    (function() {
+      var _lang = localStorage.getItem('lang') || 'id';
+      var _theme = localStorage.getItem('theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', _theme);
+      document.documentElement.lang = _lang;
+
+      var LANG = {
+        id: {
+          back: '← Kembali',
+          title: 'Statistik Internet per Wilayah',
+          desc: 'Data agregat anonim dari pengguna SlololoW, disajikan per wilayah.',
+          sec_prov: 'Per Provinsi', sec_prov_period: '30 hari',
+          sec_city: 'Per Kota', sec_city_period: '24 jam',
+          sec_trend: 'Tren Unduh per Provinsi', sec_trend_period: '30 hari',
+          sec_map: 'Peta Kecepatan', sec_map_period: 'rata-rata 30 hari',
+          search_ph: 'Cari kota…',
+          col_prov: 'Provinsi', col_city: 'Kota', col_kec: 'Kecamatan',
+          col_dl: '↓ (Mbps)', col_ul: '↑ (Mbps)', col_ping: 'Ping (ms)', col_n: 'Tes',
+          footer_home: 'Beranda', footer_api: 'API', footer_priv: 'Privasi', footer_terms: 'Ketentuan',
+          note_prov: 'Diurutkan berdasarkan jumlah tes terbanyak.',
+          note_city_pre: 'Mencakup ', note_city_suf: ' kota/kecamatan.',
+          note_trend: 'Sumbu Y: rata-rata unduh (Mbps) per hari. 5 provinsi teratas.',
+          err_region: 'Gagal memuat data wilayah.',
+          err_trend: 'Gagal memuat data tren.',
+          err_map: 'Gagal memuat peta.',
+          err_city: 'Gagal memuat data kota.',
+          empty_region: 'Belum cukup data per wilayah.',
+          empty_trend: 'Belum cukup data historis untuk tren.',
+          empty_map: 'Belum cukup data untuk peta.',
+          empty_city: 'Belum cukup data kota.',
+          empty_city_q: 'Tidak ada kota yang cocok.',
+          nodata: 'Belum ada data',
+          samples: 'sampel',
+        },
+        en: {
+          back: '← Back',
+          title: 'Internet Quality by Region',
+          desc: 'Anonymous aggregate data from SlololoW users, presented by region.',
+          sec_prov: 'By Province', sec_prov_period: '30 days',
+          sec_city: 'By City', sec_city_period: '24 hours',
+          sec_trend: 'Download Trend by Province', sec_trend_period: '30 days',
+          sec_map: 'Speed Map', sec_map_period: 'avg 30 days',
+          search_ph: 'Search city…',
+          col_prov: 'Province', col_city: 'City', col_kec: 'District',
+          col_dl: '↓ (Mbps)', col_ul: '↑ (Mbps)', col_ping: 'Ping (ms)', col_n: 'Tests',
+          footer_home: 'Home', footer_api: 'API', footer_priv: 'Privacy', footer_terms: 'Terms',
+          note_prov: 'Sorted by most tests.',
+          note_city_pre: 'Showing ', note_city_suf: ' cities/districts.',
+          note_trend: 'Y-axis: avg download (Mbps) per day. Top 5 provinces.',
+          err_region: 'Failed to load regional data.',
+          err_trend: 'Failed to load trend data.',
+          err_map: 'Failed to load map.',
+          err_city: 'Failed to load city data.',
+          empty_region: 'Not enough data yet.',
+          empty_trend: 'Not enough historical data for trend.',
+          empty_map: 'Not enough data for map.',
+          empty_city: 'Not enough city data yet.',
+          empty_city_q: 'No matching city.',
+          nodata: 'No data',
+          samples: 'samples',
+        }
+      };
+      window.t = function(k) { return (LANG[_lang] || LANG.id)[k] || LANG.id[k] || k; };
+
+      function applyTheme(th) {
+        var el = document.getElementById('themeOverrides');
+        if (!el) return;
+        if (th === 'light') {
+          el.textContent = `
+            html[data-theme="light"] body { background: #f3f4f6 !important; color: #111827 !important; }
+            html[data-theme="light"] .bg-card, html[data-theme="light"] [class*="bg-card"] { background: #ffffff !important; }
+            html[data-theme="light"] .border-border, html[data-theme="light"] [class*="border-border"] { border-color: #d1d5db !important; }
+            html[data-theme="light"] .text-gray-100 { color: #111827 !important; }
+            html[data-theme="light"] .text-gray-200 { color: #1f2937 !important; }
+            html[data-theme="light"] .text-gray-300 { color: #374151 !important; }
+            html[data-theme="light"] .text-gray-400 { color: #4b5563 !important; }
+            html[data-theme="light"] .text-gray-500 { color: #6b7280 !important; }
+            html[data-theme="light"] .text-gray-600 { color: #9ca3af !important; }
+            html[data-theme="light"] .text-white { color: #111827 !important; }
+            html[data-theme="light"] .bg-surface, html[data-theme="light"] [class*="bg-surface"] { background: #f9fafb !important; }
+            html[data-theme="light"] input { background: #f9fafb !important; border-color: #d1d5db !important; color: #374151 !important; }
+            html[data-theme="light"] .skeleton { background: linear-gradient(90deg,#e5e7eb 25%,#f3f4f6 50%,#e5e7eb 75%) !important; }
+          `;
+        } else {
+          el.textContent = '';
+        }
+      }
+
+      window.toggleTheme = function() {
+        _theme = _theme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('theme', _theme);
+        document.documentElement.setAttribute('data-theme', _theme);
+        applyTheme(_theme);
+        var btn = document.getElementById('themeBtn');
+        if (btn) btn.textContent = _theme === 'dark' ? '☀️' : '🌙';
+      };
+
+      window.toggleLang = function() {
+        _lang = _lang === 'id' ? 'en' : 'id';
+        localStorage.setItem('lang', _lang);
+        document.documentElement.lang = _lang;
+        var btn = document.getElementById('langBtn');
+        if (btn) btn.textContent = _lang === 'id' ? 'EN' : 'ID';
+        applyI18n();
+      };
+
+      function applyI18n() {
+        document.querySelectorAll('[data-i18n]').forEach(function(el) {
+          var k = el.getAttribute('data-i18n');
+          el.textContent = window.t(k);
+        });
+        var inp = document.getElementById('citySearch');
+        if (inp) inp.placeholder = window.t('search_ph');
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        applyTheme(_theme);
+        var tb = document.getElementById('themeBtn');
+        if (tb) tb.textContent = _theme === 'dark' ? '☀️' : '🌙';
+        var lb = document.getElementById('langBtn');
+        if (lb) lb.textContent = _lang === 'id' ? 'EN' : 'ID';
+        applyI18n();
+      });
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -41,20 +169,28 @@
   </style>
 </head>
 <body class="min-h-screen text-gray-100">
-  <main class="max-w-4xl mx-auto px-4 py-10 space-y-8">
+  <!-- Header -->
+  <header class="border-b border-border/40 sticky top-0 z-30 backdrop-blur-sm" style="background:rgba(10,15,30,0.85)">
+    <div class="max-w-4xl mx-auto px-4 h-11 flex items-center gap-3">
+      <a href="/" class="text-xs text-indigo-400 hover:text-indigo-300 mr-auto" data-i18n="back">← Kembali</a>
+      <span class="text-sm font-semibold tracking-tight text-white">SlololoW</span>
+      <button id="langBtn" onclick="toggleLang()" class="text-xs text-gray-400 hover:text-gray-200 border border-border/60 rounded px-2 py-0.5 transition-colors">EN</button>
+      <button id="themeBtn" onclick="toggleTheme()" class="text-base leading-none w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors">☀️</button>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-6 space-y-5">
 
     <div>
-      <a href="/" class="text-sm text-indigo-400 hover:text-indigo-300">← Kembali ke SlololoW</a>
-      <h1 class="text-2xl font-semibold text-white mt-4">Statistik Kualitas Internet per Wilayah</h1>
-      <p class="text-sm text-gray-500 mt-1">Data agregat anonim dari hasil tes pengguna SlololoW. Disajikan per wilayah untuk keperluan pemantauan kualitas layanan internet nasional.</p>
+      <h1 class="text-xl font-semibold text-white" data-i18n="title">Statistik Internet per Wilayah</h1>
+      <p class="text-xs text-gray-500 mt-1" data-i18n="desc">Data agregat anonim dari pengguna SlololoW, disajikan per wilayah.</p>
     </div>
 
     <!-- Regional Stats Table -->
     <section class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-border flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-green-400 inline-block animate-pulse"></span>
-        <span class="text-sm font-semibold">Kualitas Internet per Provinsi</span>
-        <span class="text-xs text-gray-500 ml-auto">30 hari terakhir</span>
+        <span class="text-sm font-semibold" data-i18n="sec_prov">Per Provinsi</span>
+        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_prov_period">30 hari</span>
       </div>
       <div id="regionalWrap" class="overflow-x-auto">
         <div class="p-5 space-y-2">
@@ -69,8 +205,8 @@
     <section class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-border flex items-center gap-2 flex-wrap gap-y-2">
         <span class="w-2 h-2 rounded-full bg-teal-400 inline-block"></span>
-        <span class="text-sm font-semibold">Kualitas Internet per Kota</span>
-        <span class="text-xs text-gray-500">24 jam terakhir</span>
+        <span class="text-sm font-semibold" data-i18n="sec_city">Per Kota</span>
+        <span class="text-xs text-gray-500" data-i18n="sec_city_period">24 jam</span>
         <div class="ml-auto flex items-center gap-2">
           <input id="citySearch" type="text" placeholder="Cari kota…"
             class="bg-surface border border-border rounded-lg px-3 py-1 text-xs text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500 w-36">
@@ -89,8 +225,8 @@
     <section class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-border flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>
-        <span class="text-sm font-semibold">Tren Kecepatan Unduh per Provinsi</span>
-        <span class="text-xs text-gray-500 ml-auto">30 hari terakhir</span>
+        <span class="text-sm font-semibold" data-i18n="sec_trend">Tren Unduh per Provinsi</span>
+        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_trend_period">30 hari</span>
       </div>
       <div id="trendWrap" class="p-5">
         <div class="h-64 skeleton rounded-lg"></div>
@@ -101,28 +237,26 @@
     <section class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-border flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-violet-400 inline-block"></span>
-        <span class="text-sm font-semibold">Peta Kecepatan per Provinsi</span>
-        <span class="text-xs text-gray-500 ml-auto">rata-rata 30 hari · hover untuk detail</span>
+        <span class="text-sm font-semibold" data-i18n="sec_map">Peta Kecepatan</span>
+        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_map_period">rata-rata 30 hari</span>
       </div>
       <div id="choroWrap" class="p-5">
         <div class="h-64 skeleton rounded-lg"></div>
       </div>
     </section>
 
-    <p class="text-xs text-gray-600 text-center">
-      Data diperbarui setiap ~10 menit. Hanya menampilkan provinsi dengan jumlah sampel yang cukup. Data nama penyelenggara layanan tidak ditampilkan di halaman publik.
-    </p>
+    <p class="text-xs text-gray-600 text-center">Data diperbarui ~10 menit. Hanya provinsi dengan cukup sampel. Nama ISP tidak ditampilkan.</p>
 
   </main>
 
-  <footer class="max-w-4xl mx-auto px-4 py-8 text-center text-xs text-gray-600 space-x-4">
-    <a href="/" class="hover:text-gray-400 transition-colors">Beranda</a>
+  <footer class="max-w-4xl mx-auto px-4 py-6 text-center text-xs text-gray-600 space-x-3">
+    <a href="/" class="hover:text-gray-400 transition-colors" data-i18n="footer_home">Beranda</a>
     <span>·</span>
-    <a href="/api-docs.html" class="hover:text-gray-400 transition-colors">API Publik</a>
+    <a href="/api-docs.html" class="hover:text-gray-400 transition-colors" data-i18n="footer_api">API</a>
     <span>·</span>
-    <a href="/privacy.html" class="hover:text-gray-400 transition-colors">Kebijakan Privasi</a>
+    <a href="/privacy.html" class="hover:text-gray-400 transition-colors" data-i18n="footer_priv">Privasi</a>
     <span>·</span>
-    <a href="/terms.html" class="hover:text-gray-400 transition-colors">Syarat Penggunaan</a>
+    <a href="/terms.html" class="hover:text-gray-400 transition-colors" data-i18n="footer_terms">Ketentuan</a>
   </footer>
 
   <script>
@@ -176,7 +310,7 @@
     // ── Regional stats table (agregat per provinsi, tanpa nama ISP) ──────────
     function renderRegional(rows) {
       if (!Array.isArray(rows) || !rows.length) {
-        $('regionalWrap').innerHTML = emptyState('Belum cukup data per wilayah. Data akan muncul seiring bertambahnya pengguna dari berbagai provinsi.');
+        $('regionalWrap').innerHTML = emptyState(t('empty_region'));
         return;
       }
       // Aggregate per province across all days in the 30-day window
@@ -202,11 +336,11 @@
       $('regionalWrap').innerHTML = `
         <table class="w-full text-xs">
           <thead><tr class="border-b border-border text-gray-500">
-            <th class="px-4 py-2 text-left">Provinsi</th>
-            <th class="px-4 py-2 text-right">↓ Unduh (Mbps)</th>
-            <th class="px-4 py-2 text-right">↑ Unggah (Mbps)</th>
-            <th class="px-4 py-2 text-right">Latensi (ms)</th>
-            <th class="px-4 py-2 text-right">Jumlah Tes</th>
+            <th class="px-4 py-2 text-left">${t('col_prov')}</th>
+            <th class="px-4 py-2 text-right">${t('col_dl')}</th>
+            <th class="px-4 py-2 text-right">${t('col_ul')}</th>
+            <th class="px-4 py-2 text-right">${t('col_ping')}</th>
+            <th class="px-4 py-2 text-right">${t('col_n')}</th>
           </tr></thead>
           <tbody class="text-gray-300">
             ${provinces.map(r => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
@@ -218,13 +352,13 @@
             </tr>`).join('')}
           </tbody>
         </table>
-        <p class="px-4 py-2 text-xs text-gray-600">Diurutkan berdasarkan jumlah tes terbanyak. Data nama penyelenggara layanan hanya tersedia di dashboard internal.</p>`;
+        <p class="px-4 py-2 text-xs text-gray-600">${t('note_prov')}</p>`;
     }
 
     // ── Province trend chart (vanilla SVG, no deps) ───────────────────────────
     function renderTrend(rows) {
       if (!Array.isArray(rows) || !rows.length) {
-        $('trendWrap').innerHTML = emptyState('Belum cukup data historis untuk menampilkan tren per provinsi.');
+        $('trendWrap').innerHTML = emptyState(t('empty_trend'));
         return;
       }
       const byRegion = {};
@@ -262,7 +396,7 @@
           `<span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
             <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${PALETTE[i%PALETTE.length]}"></span>
             ${r.region} <span class="text-gray-600">(${r.total})</span></span>`).join('')}</div>
-        <p class="text-xs text-gray-600 mt-2">Sumbu Y: rata-rata kecepatan unduh (Mbps) per hari. Menampilkan 5 provinsi dengan sampel terbanyak.</p>`;
+        <p class="text-xs text-gray-600 mt-2">${t('note_trend')}</p>`;
     }
 
     // ── Choropleth map (equirectangular projection, vanilla SVG) ─────────────
@@ -270,7 +404,7 @@
       const wrap = $('choroWrap');
 
       if (!Array.isArray(rows) || !rows.length) {
-        wrap.innerHTML = emptyState('Belum cukup data untuk menampilkan peta. Data akan muncul seiring bertambahnya pengguna dari berbagai provinsi.');
+        wrap.innerHTML = emptyState(t('empty_map'));
         return;
       }
 
@@ -373,7 +507,7 @@
                 ? `<div style="font-weight:600;color:#fff;margin-bottom:2px">${rawName}</div>
                    <div>↓ <span style="color:#818cf8">${d.dl.toFixed(1)} Mbps</span> &nbsp; ↑ <span style="color:#a78bfa">${d.ul.toFixed(1)} Mbps</span></div>
                    <div>Ping <span style="color:#2dd4bf">${d.ping.toFixed(0)} ms</span> &nbsp; <span style="color:#6b7280">${d.n} sampel</span></div>`
-                : `<div style="font-weight:600;color:#fff;margin-bottom:2px">${rawName}</div><div style="color:#6b7280">Belum ada data</div>`;
+                : `<div style="font-weight:600;color:#fff;margin-bottom:2px">${rawName}</div><div style="color:#6b7280">${t('nodata')}</div>`;
             });
             el.addEventListener('mouseleave', () => {
               el.style.filter = '';
@@ -399,7 +533,7 @@
         .catch(e => {
           console.error(e);
           if (window.Sentry) window.Sentry.captureException(e);
-          wrap.innerHTML = emptyState('Gagal memuat peta provinsi. Periksa koneksi internet dan coba muat ulang halaman.');
+          wrap.innerHTML = emptyState(t('err_map'));
         });
     }
 
@@ -410,19 +544,19 @@
       const q = (filter || '').toLowerCase().trim();
       const rows = q ? cityRows.filter(r => (r.city || '').toLowerCase().includes(q) || (r.kecamatan || '').toLowerCase().includes(q)) : cityRows;
       if (!rows.length) {
-        wrap.innerHTML = emptyState(q ? `Tidak ada kota yang cocok dengan "${filter}".` : 'Belum cukup data kota. Data akan muncul seiring bertambahnya pengguna.');
+        wrap.innerHTML = emptyState(q ? t('empty_city_q') : t('empty_city'));
         return;
       }
       wrap.innerHTML = `
         <table class="w-full text-xs">
           <thead><tr class="border-b border-border text-gray-500">
-            <th class="px-4 py-2 text-left">Kota</th>
-            <th class="px-4 py-2 text-left text-gray-600">Kecamatan</th>
-            <th class="px-4 py-2 text-left text-gray-600">Provinsi</th>
-            <th class="px-4 py-2 text-right">↓ Unduh (Mbps)</th>
-            <th class="px-4 py-2 text-right">↑ Unggah (Mbps)</th>
-            <th class="px-4 py-2 text-right">Latensi (ms)</th>
-            <th class="px-4 py-2 text-right">Tes</th>
+            <th class="px-4 py-2 text-left">${t('col_city')}</th>
+            <th class="px-4 py-2 text-left text-gray-600">${t('col_kec')}</th>
+            <th class="px-4 py-2 text-left text-gray-600">${t('col_prov')}</th>
+            <th class="px-4 py-2 text-right">${t('col_dl')}</th>
+            <th class="px-4 py-2 text-right">${t('col_ul')}</th>
+            <th class="px-4 py-2 text-right">${t('col_ping')}</th>
+            <th class="px-4 py-2 text-right">${t('col_n')}</th>
           </tr></thead>
           <tbody class="text-gray-300">
             ${rows.map(r => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
@@ -436,7 +570,7 @@
             </tr>`).join('')}
           </tbody>
         </table>
-        <p class="px-4 py-2 text-xs text-gray-600">Diurutkan berdasarkan jumlah tes terbanyak. Mencakup ${rows.length} kota/kecamatan. Data nama penyelenggara layanan tidak ditampilkan.</p>`;
+        <p class="px-4 py-2 text-xs text-gray-600">${t('note_city_pre')}${rows.length}${t('note_city_suf')}</p>`;
     }
 
     // Load city data
@@ -449,7 +583,7 @@
       })
       .catch(e => {
         console.error(e);
-        $('cityWrap').innerHTML = emptyState('Gagal memuat data kota. Coba muat ulang halaman.');
+        $('cityWrap').innerHTML = emptyState(t('err_city'));
       });
 
     // ── Bootstrap: stats-trend difetch sekali, dibagi ke regional + trend + choropleth ──
@@ -463,8 +597,8 @@
       .catch(e => {
         console.error(e);
         if (window.Sentry) window.Sentry.captureException(e);
-        $('regionalWrap').innerHTML = emptyState('Gagal memuat data wilayah. Coba muat ulang halaman.');
-        $('trendWrap').innerHTML    = emptyState('Gagal memuat data tren. Coba muat ulang halaman.');
+        $('regionalWrap').innerHTML = emptyState(t('err_region'));
+        $('trendWrap').innerHTML    = emptyState(t('err_trend'));
         $('choroWrap').innerHTML    = emptyState('Gagal memuat data peta. Coba muat ulang halaman.');
       });
   </script>
