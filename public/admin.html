@@ -386,6 +386,8 @@
     let _token = null, _data = null, _samples = null, _samplesFiltered = null;
     let _period = '1d', _autoInterval = null, _trendRows = null, _trendGran = 'day', _geoJsonCache = null;
     let _ispSort = { col: 'avg_download_mbps', dir: -1 };
+    let _samplesPage = 1;
+    const SAMPLES_PER_PAGE = 50;
     let _expandedRows = new Set();
     window._adminLoggedIn = false;
 
@@ -831,6 +833,7 @@
 
     function onSamplesFilter() {
       if (!_samples) return;
+      _samplesPage = 1;
       renderSamples(_samples, $('samplesSearch')?.value||'');
     }
 
@@ -850,6 +853,29 @@
       _samplesFiltered = filtered;
       $('samplesSubtitle').textContent = tf('samples_sub', filtered.length, !!search, periodLabel(_period));
       if (!filtered.length) { $('samplesWrap').innerHTML=emptyState(search?t('samples_empty_q'):t('samples_empty')); return; }
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / SAMPLES_PER_PAGE));
+      if (_samplesPage > totalPages) _samplesPage = totalPages;
+      const start = (_samplesPage - 1) * SAMPLES_PER_PAGE;
+      const pageRows = filtered.slice(start, start + SAMPLES_PER_PAGE);
+
+      const paginationHtml = totalPages <= 1 ? '' : `
+        <div class="flex items-center justify-between px-4 py-3 border-t bdr border-[#1f2937] text-xs text-gray-500">
+          <span>${start+1}–${Math.min(start+SAMPLES_PER_PAGE,filtered.length)} dari ${filtered.length}</span>
+          <div class="flex items-center gap-1">
+            <button onclick="samplesGoPage(${_samplesPage-1})" ${_samplesPage<=1?'disabled':''} class="px-2 py-1 rounded border border-[#1f2937] bdr hover:border-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">‹</button>
+            ${Array.from({length:Math.min(totalPages,5)},(_,i)=>{
+              let p; const half=2;
+              if(totalPages<=5) p=i+1;
+              else if(_samplesPage<=half+1) p=i+1;
+              else if(_samplesPage>=totalPages-half) p=totalPages-4+i;
+              else p=_samplesPage-half+i;
+              return `<button onclick="samplesGoPage(${p})" class="w-7 py-1 rounded border ${p===_samplesPage?'border-indigo-500 text-indigo-400':'border-[#1f2937] bdr hover:border-indigo-700'} transition-colors">${p}</button>`;
+            }).join('')}
+            <button onclick="samplesGoPage(${_samplesPage+1})" ${_samplesPage>=totalPages?'disabled':''} class="px-2 py-1 rounded border border-[#1f2937] bdr hover:border-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">›</button>
+          </div>
+        </div>`;
+
       $('samplesWrap').innerHTML=`
         <table class="w-full text-xs" id="samplesTable">
           <thead><tr class="border-b bdr border-[#1f2937] text-gray-500 text-left">
@@ -871,9 +897,17 @@
             <th class="px-3 py-2">${t('th_edge')}</th>
           </tr></thead>
           <tbody class="text-gray-300" id="samplesTbody">
-            ${filtered.map((r,i)=>rowHtml(r,i)).join('')}
+            ${pageRows.map((r,i)=>rowHtml(r, start+i)).join('')}
           </tbody>
-        </table>`;
+        </table>${paginationHtml}`;
+    }
+
+    function samplesGoPage(p) {
+      const totalPages = Math.ceil((_samplesFiltered||[]).length / SAMPLES_PER_PAGE);
+      if (p < 1 || p > totalPages) return;
+      _samplesPage = p;
+      renderSamples(_samples, $('samplesSearch')?.value||'');
+      $('samplesWrap').scrollIntoView({ behavior:'smooth', block:'nearest' });
     }
 
     function rowHtml(r, i) {
