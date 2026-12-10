@@ -336,7 +336,7 @@ function showBloatBadge(grade) {
 // ── Render AI diagnosis card ──────────────────────────────────────────────────
 function renderDiag(result) {
   const card = $('diagCard');
-  card.classList.remove('hidden');
+  if (card) card.classList.remove('hidden');
 
   const diag = result.diagnosis || {};
 
@@ -383,7 +383,8 @@ async function loadLeaderboard() {
     const totalKota = new Set(data.map(r => r.city).filter(Boolean)).size;
     const avgDl     = (data.reduce((s, r) => s + (r.avg_download_mbps || 0) * (r.total_samples || 0), 0) / (totalTes || 1)).toFixed(1);
 
-    $('leaderboard').classList.remove('hidden');
+    const pa = $('panelActivity');
+    if (pa) { pa.classList.add('show'); requestAnimationFrame(() => pa.classList.add('anim')); }
     $('activitySummary').innerHTML = [
       { value: totalTes,         label: t('stat_tests'),   color: 'text-indigo-400' },
       { value: totalKota || '—', label: t('stat_cities'),  color: 'text-teal-400'   },
@@ -406,7 +407,6 @@ async function startTest() {
 
   // Reset UI
   hideError();
-  $('diagCard').classList.add('hidden');
   $('cacheHit').classList.add('hidden');
   $('bloatBadge').classList.add('hidden');
   $('bloatBadge').classList.remove('flex');
@@ -414,6 +414,14 @@ async function startTest() {
   $('extraRow').style.opacity = '0';
   ['cardDl', 'cardUl', 'cardPing'].forEach(id => $(id).style.opacity = '0.25');
   ['vDl','vUl','vPing','ciDl','ciUl','ciJitter'].forEach(id => $(id).textContent = '—');
+  // Reset stage panels
+  ['panelMetrics','panelDiag','panelActivity'].forEach(id => {
+    const el = $(id);
+    if (el) { el.classList.remove('show','anim'); }
+  });
+  // Transition hero to active (gauge shrinks, moves up)
+  const hero = $('stageHero');
+  if (hero) { hero.classList.remove('done'); hero.classList.add('active'); }
   ui.resetArc(); ui.think(null); ui.hideProg();
 
   try {
@@ -501,6 +509,9 @@ async function startTest() {
     $('ePktLoss').textContent    = `${pktLoss}%`;
     $('eNetwork').textContent    = finalNetwork;
     $('extraRow').style.opacity  = '1';
+    // Show metrics panel now that all numbers are ready
+    const pm = $('panelMetrics');
+    if (pm) { pm.classList.add('show'); requestAnimationFrame(() => pm.classList.add('anim')); }
 
     // ── 5. AI analysis ────────────────────────────────────────────────────────
     ui.status(t('status_ai'));
@@ -592,6 +603,11 @@ async function startTest() {
     // Render diagnosis card
     window._lastResult = result;
     renderDiag(result);
+    // Show diag panel with stagger
+    const pd = $('panelDiag');
+    if (pd) setTimeout(() => { pd.classList.add('show'); requestAnimationFrame(() => pd.classList.add('anim')); }, 150);
+    // Hero shrinks to compact done state
+    if (hero) { hero.classList.remove('active'); hero.classList.add('done'); }
 
     // Reset gauge to show download
     ui.color('gDl');
