@@ -561,21 +561,28 @@ async function startTest() {
       $('ispPill').style.opacity = '1';
     }
 
-    // Location precision badge
+    // Location precision badge — show place name from reverse geocode
     const locSrc = geoInfo.location_source || (loc && loc.source) || 'cf';
     const locEl  = $('locBadge');
     if (locEl) {
       locEl.classList.remove('hidden');
       locEl.classList.add('flex');
+      // Build place name: kelurahan/kecamatan (GPS) or city (CF)
+      const placeParts = locSrc === 'gps'
+        ? [geoInfo.kelurahan, geoInfo.kecamatan].filter(Boolean)
+        : [geoInfo.city].filter(Boolean);
+      const placeName = placeParts.slice(0, 2).join(', ');
+
       if (locSrc === 'gps') {
         $('locBadgeIcon').textContent = '📍';
-        $('locBadgeText').textContent = loc && loc.accuracy_m ? `${t('loc_gps')} ±${Math.round(loc.accuracy_m)}m` : t('loc_gps');
+        const accText = loc && loc.accuracy_m ? ` ±${Math.round(loc.accuracy_m)}m` : '';
+        $('locBadgeText').textContent = placeName ? `${placeName}${accText}` : `${t('loc_gps')}${accText}`;
         locEl.className = locEl.className.replace(/border-\S+/g, '');
         locEl.classList.add('border-green-700', 'bg-green-900/30', 'text-green-300');
-        locEl.title = t('loc_gps_title');
+        locEl.title = placeName ? `${placeName} — ${t('loc_gps_title')}` : t('loc_gps_title');
       } else {
         $('locBadgeIcon').textContent = '🌐';
-        $('locBadgeText').textContent = t('loc_city');
+        $('locBadgeText').textContent = placeName || t('loc_city');
         locEl.className = locEl.className.replace(/border-\S+/g, '');
         locEl.classList.add('border-yellow-700', 'bg-yellow-900/20', 'text-yellow-400');
         locEl.title = t('loc_city_title');
