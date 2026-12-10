@@ -282,6 +282,32 @@ Desain keputusan:
 
 ---
 
+### v2.4 — Admin dashboard v2 + fix reverse geocode Indonesia
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `functions/api/admin/samples.js`: endpoint baru `GET /api/admin/samples` — query langsung ke `test_samples` dengan Supabase service key. Return 50 tes terbaru dengan semua kolom lokasi (kelurahan, kecamatan, kabupaten, city, region, display_address, location_source). Support filter `?hours=&limit=` (max 720h / 200 rows).
+- `functions/api/admin/stats.js`: refactor — query langsung ke `test_samples` (bukan view) agar support filter `?period=1d|7d|30d`. Agregasi per ISP dilakukan di server (avg DL/UL/ping/loss, top bufferbloat grade). Tambah kolom `city` dan `region` di response `national`.
+- `public/admin.html`: rewrite dashboard v2:
+  - Filter periode di header (24 Jam / 7 Hari / 30 Hari) — semua section reload otomatis
+  - Auto-refresh setiap 1 menit (toggle ⏱, badge AUTO aktif)
+  - Refresh manual (↺)
+  - Tabel ISP: tambah kolom Provinsi dan Kota
+  - Section baru **Tes Terbaru**: 50 raw samples dengan kolom Waktu / ISP / Provinsi / Kota / Kecamatan / Kelurahan / DL / UL / Ping / BB / Score AI / Lokasi (📍GPS atau 🌐CF) / Network / Edge
+  - Export CSV untuk tabel ISP dan tabel Tes Terbaru
+- `functions/api/analyze.js`: fix Nominatim reverse geocode mapping untuk Indonesia:
+  - `zoom=15 → zoom=16` + `addressdetails=1` untuk presisi lebih tinggi
+  - kelurahan: `village` (rural) didahulukan sebelum `suburb` (urban) + tambah `neighbourhood`
+  - kecamatan: `city_district || municipality` — hapus `town` yang sering isi nama kota bukan kecamatan
+  - kabupaten: `state_district` (paling konsisten di ID) sebagai primary, `county` sebagai fallback
+
+Desain keputusan:
+- **Kenapa query langsung ke `test_samples` bukan view?** — View `public_isp_national` tidak support filter periode dinamis (hardcode 7 hari). Query langsung dengan service key lebih fleksibel dan aman karena admin endpoint sudah dilindungi token.
+- **Kenapa `state_district` untuk kabupaten?** — Nominatim Indonesia secara konsisten mengisi `state_district` dengan nama kabupaten/kota administratif (misal "Kabupaten Sleman", "Kota Yogyakarta"), sedangkan `county` sering kosong atau tidak tepat untuk wilayah Indonesia.
+- **Kenapa zoom=16?** — Zoom 15 mengembalikan level kecamatan, zoom 16 mengembalikan level kelurahan/desa. Karena GPS akurat sampai beberapa meter, zoom 16 memberi data yang lebih berguna.
+
+---
+
 ## Rencana ke Depan
 
 ### Prioritas Tinggi (sebelum promosi publik)
@@ -322,6 +348,7 @@ Desain keputusan:
 - [x] **Peta choropleth** — section baru di `stats.html`: peta SVG Indonesia 38 provinsi (equirectangular projection, vanilla JS, GeoJSON dari CDN jsdelivr). Provinsi diwarnai berdasarkan rata-rata kecepatan unduh 30 hari. Tooltip hover menampilkan DL/UL/ping/sampel. Ramp warna indigo: abu (no data) → biru tua → indigo cerah. CF region name di-map ke GeoJSON via `PROV_MAP` + normalisasi lowercase. Fetch `stats-trend` hanya sekali, hasilnya dibagi ke trend chart dan choropleth.
 - [x] **Alert otomatis** — `GET /api/alert-check`: deteksi degradasi ISP (DL turun >30% atau ping naik >50%), kirim notifikasi Telegram, cooldown 2 jam per ISP via CF Cache. SQL function `check_isp_degradation()` di Supabase. Setup via external cron gratis (cron-job.org).
 - [x] **UI/UX polish** — dark/light theme + toggle bahasa ID/EN di semua halaman publik: index.html, stats.html, admin.html, privacy.html, terms.html, api-docs.html
+- [x] **Admin dashboard v2** — filter periode, export CSV, raw samples dengan lokasi lengkap (kecamatan/kelurahan), auto-refresh, refresh manual
 - [ ] **Migrasi D1** — jika traffic mencapai ribuan tes/hari, raw data pindah ke Cloudflare D1
 
 ---

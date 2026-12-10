@@ -162,7 +162,7 @@ slololow/
 │       ├── ping.js           # RTT endpoint + full Cloudflare geo metadata + HMAC nonce issuer
 │       ├── download.js       # Streaming payload (max 25 MB / 4s)
 │       ├── upload.js         # Upload sinkhole (max 2 MB)
-│       ├── analyze.js        # AI brain: Turnstile + HMAC + reverse geocode + cache + Gemini + Supabase
+│       ├── analyze.js        # AI brain: Turnstile + HMAC + reverse geocode (zoom=16, ID mapping) + cache + Gemini + Supabase
 │       ├── stats.js          # Leaderboard ISP per kota (edge-cached 5 min, 24 jam)
 │       ├── stats-national.js # Leaderboard ISP nasional (edge-cached 10 min, 7 hari)
 │       ├── stats-trend.js    # Tren harian per provinsi (edge-cached 10 min, 30 hari)
