@@ -136,10 +136,23 @@ async function reverseGeocode(lat, lon) {
     // kelurahan  → village (rural) / suburb (urban) / quarter / neighbourhood
     // kecamatan  → city_district / quarter (some areas) / municipality
     // kabupaten  → state_district (most reliable for ID) / county
+    const rawKec = a.city_district || a.municipality || null;
+    const rawKab = a.state_district || a.county || null;
+
+    // Nominatim sometimes returns wrong state_district for Yogyakarta kota sub-districts.
+    // Kecamatan in Kota Yogyakarta: override kabupaten to 'Yogyakarta'.
+    const YOGYA_KEC = new Set([
+      'danurejan','gedongtengen','gondokusuman','gondomanan','jetis',
+      'kotagede','kraton','mantrijeron','mergangsan','ngampilan',
+      'pakualaman','tegalrejo','umbulharjo','wirobrajan',
+    ]);
+    const kecLower = (rawKec || '').toLowerCase();
+    const kabupaten = YOGYA_KEC.has(kecLower) ? 'Yogyakarta' : rawKab;
+
     return {
       kelurahan:    a.village || a.suburb || a.quarter || a.neighbourhood || null,
-      kecamatan:    a.city_district || a.municipality || null,
-      kabupaten:    a.state_district || a.county || null,
+      kecamatan:    rawKec,
+      kabupaten,
       display_addr: d.display_name || null,
     };
   } catch {
