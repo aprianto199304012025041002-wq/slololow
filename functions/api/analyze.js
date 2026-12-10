@@ -134,20 +134,16 @@ async function reverseGeocode(lat, lon) {
     const a = d.address || {};
     // Nominatim Indonesia field mapping:
     // kelurahan  → village (rural) / suburb (urban) / quarter / neighbourhood
-    // kecamatan  → city_district / quarter (some areas) / municipality
-    // kabupaten  → state_district (most reliable for ID) / county
+    // kecamatan  → city_district / municipality
+    // kabupaten  → county is more reliable than state_district for ID admin boundaries;
+    //              county maps to OSM admin_level 5/6 (kabupaten/kota) whereas
+    //              state_district can cross-reference a neighbouring city erroneously.
+    //              Also strip "Kabupaten " / "Kota " prefix that Nominatim sometimes includes.
     const rawKec = a.city_district || a.municipality || null;
-    const rawKab = a.state_district || a.county || null;
-
-    // Nominatim sometimes returns wrong state_district for Yogyakarta kota sub-districts.
-    // Kecamatan in Kota Yogyakarta: override kabupaten to 'Yogyakarta'.
-    const YOGYA_KEC = new Set([
-      'danurejan','gedongtengen','gondokusuman','gondomanan','jetis',
-      'kotagede','kraton','mantrijeron','mergangsan','ngampilan',
-      'pakualaman','tegalrejo','umbulharjo','wirobrajan',
-    ]);
-    const kecLower = (rawKec || '').toLowerCase();
-    const kabupaten = YOGYA_KEC.has(kecLower) ? 'Yogyakarta' : rawKab;
+    const rawKab = a.county || a.state_district || null;
+    const kabupaten = rawKab
+      ? rawKab.replace(/^(Kabupaten |Kota )\s*/i, '').trim() || rawKab
+      : null;
 
     return {
       kelurahan:    a.village || a.suburb || a.quarter || a.neighbourhood || null,
