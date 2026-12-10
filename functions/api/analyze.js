@@ -124,9 +124,9 @@ function isValidSample(dl, ul, ping, loss) {
   if (ping != null && ping > 5000) return false; // ping timeout
   return true;
 }
-const MOBILE_ASN = new Set(['17974','132897','10021','135671','141833',// Telkomsel
-  '24203','55836','138474',                                             // Indosat Ooredoo
-  '24278','138527',                                                     // XL Axiata / XLSMART
+const MOBILE_ASN = new Set(['17974','132897','10021','135671','141833','23693',// Telkomsel
+  '24203','55836','138474','4761',                                      // Indosat Ooredoo / IOH B2B
+  '24278','138527','133798',                                            // XL Axiata / XLSMART
   '10005','135773',                                                     // Tri Hutchison
   '38783','138731',                                                     // Smartfren
 ]);
@@ -138,6 +138,8 @@ const FIXED_ASN = new Set(['7713','17451',                             // Telkom
   '139029','138589',                                                   // Iconnet (PLN)
   '38193',                                                             // Moratel
   '17553',                                                             // Linknet
+  '23671',                                                             // LIFEMEDIA
+  '131706',                                                            // Infrastruktur Terabit Jawa
 ]);
 
 function inferNetworkByASN(asn, dl) {
