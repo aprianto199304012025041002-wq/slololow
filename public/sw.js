@@ -2,12 +2,13 @@
  * SlololoW Service Worker
  * Strategy: Network-first for shell, never cache /api/* routes
  * Provides instant shell loading on repeat visits
+ * Offline: serve /offline.html when navigation fails
  */
 
-const CACHE_NAME = 'slololow-v2';
-const SHELL_URLS = ['/', '/index.html', '/app.js', '/manifest.json'];
+const CACHE_NAME = 'slololow-v3';
+const SHELL_URLS = ['/', '/index.html', '/app.js', '/manifest.json', '/offline.html'];
 
-// Install: pre-cache the app shell
+// Install: pre-cache the app shell + offline page
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_URLS))
@@ -33,10 +34,12 @@ self.addEventListener('fetch', event => {
   // NEVER intercept API calls — always network
   if (url.pathname.startsWith('/api/')) return;
 
-  // Network-first for navigation (HTML)
+  // Network-first for navigation (HTML) — fallback to offline page
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/index.html'))
+      fetch(request).catch(() =>
+        caches.match(request).then(cached => cached || caches.match('/offline.html'))
+      )
     );
     return;
   }

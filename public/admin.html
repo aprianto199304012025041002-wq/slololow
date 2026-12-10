@@ -101,6 +101,7 @@
         // Samples
         samples_title: 'Tes Terbaru',
         samples_sub: (n, filt, pl) => `${n} tes (${pl})${filt ? ' - difilter' : ''} - klik baris untuk expand detail`,
+        filter_all_prov: 'Semua Provinsi',
         samples_search: 'Cari ISP / wilayah...',
         loc_all: 'Semua Lokasi', loc_gps: 'GPS saja', loc_cf: 'CF saja',
         samples_empty: 'Belum ada data tes.', samples_empty_q: 'Tidak ada hasil pencarian.',
@@ -171,6 +172,7 @@
         // Samples
         samples_title: 'Recent Tests',
         samples_sub: (n, filt, pl) => `${n} tests (${pl})${filt ? ' - filtered' : ''} - click row to expand detail`,
+        filter_all_prov: 'All Provinces',
         samples_search: 'Search ISP / region...',
         loc_all: 'All Locations', loc_gps: 'GPS only', loc_cf: 'CF only',
         samples_empty: 'No test data.', samples_empty_q: 'No search results.',
@@ -360,6 +362,10 @@
           <input id="samplesSearch" type="text" data-i18n="samples_search" placeholder="Cari ISP / wilayah..."
             class="text-xs bg-[#0a0f1e] border border-[#1f2937] bdr rounded-lg px-3 py-1.5 text-gray-300 placeholder-gray-600 focus:outline-none focus:border-indigo-500 w-44"
             oninput="onSamplesFilter()">
+          <select id="regionFilter" onchange="onSamplesFilter()"
+            class="text-xs bg-[#0a0f1e] border border-[#1f2937] bdr rounded-lg px-2 py-1.5 text-gray-300">
+            <option value="" data-i18n="filter_all_prov">Semua Provinsi</option>
+          </select>
           <select id="locFilter" onchange="onSamplesFilter()"
             class="text-xs bg-[#0a0f1e] border border-[#1f2937] bdr rounded-lg px-2 py-1.5 text-gray-300">
             <option value="">Semua Lokasi</option>
@@ -388,6 +394,7 @@
     let _ispSort = { col: 'avg_download_mbps', dir: -1 };
     let _samplesPage = 1;
     const SAMPLES_PER_PAGE = 20;
+    let _samplesSort = { col: 'created_at', dir: -1 };
     let _expandedRows = new Set();
     window._adminLoggedIn = false;
 
@@ -827,6 +834,7 @@
         const res=await fetch(`/api/admin/samples?${qs}`,{signal:AbortSignal.timeout(14000)});
         const data=await res.json();
         _samples=data.rows||[];
+        populateRegionFilter(_samples);
         renderSamples(_samples, $('samplesSearch')?.value||'');
       } catch { $('samplesWrap').innerHTML=emptyState(t('samples_fail')); }
     }
@@ -837,11 +845,21 @@
       renderSamples(_samples, $('samplesSearch')?.value||'');
     }
 
+    function populateRegionFilter(rows) {
+      const sel = $('regionFilter'); if (!sel) return;
+      const regions = [...new Set(rows.map(r=>r.region).filter(Boolean))].sort();
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">${t('filter_all_prov')}</option>` +
+        regions.map(r=>`<option value="${r}"${r===cur?' selected':''}>${r}</option>`).join('');
+    }
+
     function renderSamples(rows, search) {
       let filtered = rows;
+      const regionVal = $('regionFilter')?.value || '';
+      if (regionVal) filtered = filtered.filter(r => r.region === regionVal);
       if (search) {
         const q=search.toLowerCase();
-        filtered=rows.filter(r=>
+        filtered=filtered.filter(r=>
           (r.isp_name||'').toLowerCase().includes(q)||
           (r.city||'').toLowerCase().includes(q)||
           (r.kabupaten||'').toLowerCase().includes(q)||
@@ -850,6 +868,14 @@
           (r.region||'').toLowerCase().includes(q)
         );
       }
+      // Sort
+      filtered = [...filtered].sort((a,b) => {
+        const col = _samplesSort.col;
+        const av = a[col] ?? '', bv = b[col] ?? '';
+        if (av < bv) return -_samplesSort.dir;
+        if (av > bv) return _samplesSort.dir;
+        return 0;
+      });
       _samplesFiltered = filtered;
       $('samplesSubtitle').textContent = tf('samples_sub', filtered.length, !!search, periodLabel(_period));
       if (!filtered.length) { $('samplesWrap').innerHTML=emptyState(search?t('samples_empty_q'):t('samples_empty')); return; }
@@ -879,27 +905,38 @@
       $('samplesWrap').innerHTML=`
         <table class="w-full text-xs" id="samplesTable">
           <thead><tr class="border-b bdr border-[#1f2937] text-gray-500 text-left">
-            <th class="px-3 py-2 whitespace-nowrap">${t('th_time')}</th>
-            <th class="px-3 py-2">${t('th_isp')}</th>
-            <th class="px-3 py-2">${t('th_prov')}</th>
-            <th class="px-3 py-2">${t('th_kota')}</th>
-            <th class="px-3 py-2">${t('th_kec')}</th>
-            <th class="px-3 py-2">${t('th_kel')}</th>
-            <th class="px-3 py-2 text-right">↓ DL</th>
-            <th class="px-3 py-2 text-right">↑ UL</th>
-            <th class="px-3 py-2 text-right">Ping</th>
-            <th class="px-3 py-2 text-right">${t('th_jitter')}</th>
-            <th class="px-3 py-2 text-right">${t('th_loss')}</th>
-            <th class="px-3 py-2 text-right">${t('th_bb_th')}</th>
-            <th class="px-3 py-2 text-right">${t('th_score')}</th>
-            <th class="px-3 py-2">${t('th_loc')}</th>
-            <th class="px-3 py-2">${t('th_net')}</th>
-            <th class="px-3 py-2">${t('th_edge')}</th>
+            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('created_at')"><span class="inline-flex items-center gap-1">${t('th_time')}<span id="ss_created_at" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('isp_name')"><span class="inline-flex items-center gap-1">${t('th_isp')}<span id="ss_isp_name" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('region')"><span class="inline-flex items-center gap-1">${t('th_prov')}<span id="ss_region" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('kabupaten')"><span class="inline-flex items-center gap-1">${t('th_kota')}<span id="ss_kabupaten" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('kecamatan')"><span class="inline-flex items-center gap-1">${t('th_kec')}<span id="ss_kecamatan" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('kelurahan')"><span class="inline-flex items-center gap-1">${t('th_kel')}<span id="ss_kelurahan" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('download_mbps')"><span class="inline-flex items-center gap-1">${'↓ DL'}<span id="ss_download_mbps" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('upload_mbps')"><span class="inline-flex items-center gap-1">${'↑ UL'}<span id="ss_upload_mbps" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('idle_ping_ms')"><span class="inline-flex items-center gap-1">${'Ping'}<span id="ss_idle_ping_ms" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('jitter_ms')"><span class="inline-flex items-center gap-1">${t('th_jitter')}<span id="ss_jitter_ms" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('packet_loss_pct')"><span class="inline-flex items-center gap-1">${t('th_loss')}<span id="ss_packet_loss_pct" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('bufferbloat_grade')"><span class="inline-flex items-center gap-1">${t('th_bb_th')}<span id="ss_bufferbloat_grade" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('score_val')"><span class="inline-flex items-center gap-1">${t('th_score')}<span id="ss_score_val" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('location_source')"><span class="inline-flex items-center gap-1">${t('th_loc')}<span id="ss_location_source" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('inferred_network')"><span class="inline-flex items-center gap-1">${t('th_net')}<span id="ss_inferred_network" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('edge_colo')"><span class="inline-flex items-center gap-1">${t('th_edge')}<span id="ss_edge_colo" class="text-[10px]"></span></span></th>
           </tr></thead>
           <tbody class="text-gray-300" id="samplesTbody">
             ${pageRows.map((r,i)=>rowHtml(r, start+i)).join('')}
           </tbody>
         </table>${paginationHtml}`;
+    }
+
+    function sortSamples(col) {
+      if (_samplesSort.col === col) _samplesSort.dir *= -1;
+      else { _samplesSort.col = col; _samplesSort.dir = col === 'created_at' ? -1 : 1; }
+      _samplesPage = 1;
+      renderSamples(_samples, $('samplesSearch')?.value||'');
+      // Update sort indicators
+      document.querySelectorAll('[id^="ss_"]').forEach(el => el.textContent = '');
+      const ind = document.getElementById('ss_' + col);
+      if (ind) ind.textContent = _samplesSort.dir === 1 ? '↑' : '↓';
     }
 
     function samplesGoPage(p) {
