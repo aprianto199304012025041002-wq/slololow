@@ -389,6 +389,23 @@ Desain keputusan:
 
 ---
 
+### v2.19 — Audit menyeluruh semua halaman
+**Tanggal:** 10 Des 2026
+
+Hasil audit:
+- Favicon ✅ semua 6 halaman
+- Title bilingual ✅ stats, privacy, terms, api-docs ikut toggle ID/EN
+- Meta description ✅ 5 halaman publik (admin noindex, tidak perlu)
+- Lang attribute `<html lang>` ✅ semua halaman, diupdate JS saat toggle
+- Footer link ke home ✅ semua halaman publik
+- `sw.js` ✅ tidak pernah cache `/api/*` — sesuai prinsip keamanan
+- Tidak ada `<meta name="canonical">` — belum diperlukan, baru relevan setelah pakai domain custom (bukan `pages.dev`)
+- `admin.html` tidak ada `manifest.json` — disengaja, admin bukan PWA
+
+Tidak ada perubahan kode pada versi ini — murni audit dan dokumentasi.
+
+---
+
 ### v2.18 — Meta description semua halaman publik
 **Tanggal:** 10 Des 2026
 
