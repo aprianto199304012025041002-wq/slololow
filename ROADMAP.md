@@ -418,6 +418,20 @@ Desain keputusan:
 
 ---
 
+### v2.36 — Badge persentil download per kota di stats publik
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- Tambah badge **Atas** (hijau) dan **Bawah** (merah) di nama kota pada tabel stats publik
+- Badge muncul jika download kota ada di atas persentil 75 atau di bawah persentil 25 dari seluruh kota yang tampil
+- Kota rata-rata (p25–p75) tidak mendapat badge — tidak memancing opini berlebihan
+- Tooltip menjelaskan arti badge saat hover
+- Tidak ada nama ISP yang terekspos — sesuai kebijakan netralitas data PBS Komdigi
+- Zero request baru ke server — semua dihitung client-side dari cityRows yang sudah ada
+- Support i18n ID/EN
+
+---
+
 ### v2.35 — Grafik perbandingan ISP head-to-head di admin
 **Tanggal:** 10 Des 2026
 

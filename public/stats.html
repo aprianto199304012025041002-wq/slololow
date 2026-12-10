@@ -62,6 +62,7 @@
           err_trend: 'Gagal memuat data tren.',
           err_map: 'Gagal memuat peta.',
           err_city: 'Gagal memuat data kota.',
+          badge_top: 'Atas', badge_low: 'Bawah', badge_tip_top: 'Download di atas 75% kota lain', badge_tip_low: 'Download di bawah 25% kota lain',
           empty_region: 'Belum cukup data per wilayah.',
           empty_trend: 'Belum cukup data historis untuk tren.',
           empty_map: 'Belum cukup data untuk peta.',
@@ -92,6 +93,7 @@
           err_trend: 'Failed to load trend data.',
           err_map: 'Failed to load map.',
           err_city: 'Failed to load city data.',
+          badge_top: 'Top', badge_low: 'Low', badge_tip_top: 'Download above 75% of other cities', badge_tip_low: 'Download below 25% of other cities',
           empty_region: 'Not enough data yet.',
           empty_trend: 'Not enough historical data for trend.',
           empty_map: 'Not enough data for map.',
@@ -658,6 +660,25 @@ for (const feature of geo.features) {
         : '<span class="ml-1 text-[10px] px-1 rounded bg-gray-700/50 text-gray-500">CF</span>';
     }
 
+    // Hitung persentil download semua kota untuk badge persentil
+    function buildCityPercentiles(tree) {
+      const dls = Object.values(tree)
+        .map(kd => avg(kd.rows, 'avg_download_mbps'))
+        .filter(v => v != null)
+        .sort((a, b) => a - b);
+      if (!dls.length) return { p25: null, p75: null };
+      const p25 = dls[Math.floor(dls.length * 0.25)];
+      const p75 = dls[Math.floor(dls.length * 0.75)];
+      return { p25, p75 };
+    }
+
+    function percentileBadge(dl, p25, p75) {
+      if (dl == null || p25 == null || p75 == null) return '';
+      if (dl >= p75) return ` <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-green-900/50 text-green-400 font-medium" title="${t('badge_tip_top')}">${t('badge_top')}</span>`;
+      if (dl <= p25) return ` <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-red-900/40 text-red-400 font-medium" title="${t('badge_tip_low')}">${t('badge_low')}</span>`;
+      return '';
+    }
+
     function metaCells(rows) {
       const dl   = avg(rows, 'avg_download_mbps');
       const ul   = avg(rows, 'avg_upload_mbps');
@@ -707,6 +728,7 @@ for (const feature of geo.features) {
 
       let rows_html = '';
       const kotaList = Object.keys(tree);
+      const { p25, p75 } = buildCityPercentiles(tree);
       const totalCityPages = Math.max(1, Math.ceil(kotaList.length / CITY_PER_PAGE));
       if (_cityPage > totalCityPages) _cityPage = totalCityPages;
       const cityStart = (_cityPage - 1) * CITY_PER_PAGE;
@@ -721,8 +743,9 @@ for (const feature of geo.features) {
           ? `<span class="toggle-btn mr-1.5 text-gray-500 select-none cursor-pointer" data-key="${kotaKey}">${isKotaOpen ? '▾' : '▸'}</span>`
           : '<span class="mr-1.5 text-transparent">▸</span>';
 
+        const kotaDl = avg(kd.rows, 'avg_download_mbps');
         rows_html += `<tr class="border-b border-border/40 cursor-pointer hover:bg-surface/40" data-toggle="${kotaKey}">
-          <td class="px-3 py-2.5 font-semibold text-gray-100">${chevron}${kota}${locBadge(kd.src)}</td>
+          <td class="px-3 py-2.5 font-semibold text-gray-100">${chevron}${kota}${locBadge(kd.src)}${percentileBadge(kotaDl, p25, p75)}</td>
           <td class="px-3 py-2.5 text-gray-500 text-[11px]">${kd.region || '—'}</td>
           ${metaCells(kd.rows)}
         </tr>`;
