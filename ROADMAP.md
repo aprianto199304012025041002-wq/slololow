@@ -389,6 +389,16 @@ Desain keputusan:
 
 ---
 
+### v2.18 — Meta description semua halaman publik
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- Tambah/perbarui `<meta name="description">` di 5 halaman publik: `index.html`, `stats.html`, `privacy.html`, `terms.html`, `api-docs.html`.
+- `index.html`, `stats.html`, `api-docs.html` sebelumnya sudah punya meta description lama yang pendek dan generik — duplikat dihapus, diganti dengan deskripsi baru yang lebih deskriptif.
+- `admin.html` tidak diubah — sudah `noindex,nofollow`, tidak perlu meta description untuk SEO.
+
+---
+
 ### v2.17 — Title tab ikut toggle bahasa ID/EN
 **Tanggal:** 10 Des 2026
 
