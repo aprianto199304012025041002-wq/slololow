@@ -255,10 +255,12 @@ Perubahan:
 - `public/app.js`: semua `ui.status()`, `ui.think()`, `ui.prog()`, `btn.textContent`, label QoE, badge lokasi, ringkasan aktivitas — semua pakai `t(key)` dari sistem i18n global.
 - `public/stats.html`: sticky header dengan theme + lang toggle. i18n ID/EN untuk header section, label kolom tabel, pesan error, catatan. Spacing kompak.
 - `public/admin.html`: dark/light theme toggle di dashboard header. Header dashboard satu baris (INTERNAL badge + judul + tombol). Spacing kompak.
+- `public/privacy.html`, `public/terms.html`, `public/api-docs.html`: dual language ID/EN + dark/light theme. Pola `data-lang="id/en"` dengan CSS swap — lebih clean untuk halaman prose panjang. Privacy: terjemahan 7 seksi (tabel data, hak UU PDP/GDPR). Terms: 8 seksi. API docs: dua blok konten + playground tetap satu (language-agnostic), teks tombol update dinamis.
 
 Desain keputusan:
 - **Kenapa CSS override, bukan Tailwind dark: modifier?** — Tailwind CDN tidak mendukung `dark:` modifier tanpa build step. Solusi: CSS `html[data-theme="light"] .class-name { ... !important }` yang override langsung class Tailwind yang dipakai.
 - **Kenapa `window.t()` di `index.html`, bukan file terpisah?** — Tanpa bundler, ES modules tidak praktis. `window.t()` didefinisikan di `<script>` block sebelum `<script src="/app.js">` agar tersedia global saat `app.js` dieksekusi.
+- **Kenapa `data-lang` swap untuk privacy/terms, bukan `data-i18n`?** — Halaman prose panjang dengan ratusan kata per seksi. Menduplikasi blok HTML per bahasa lebih mudah dirawat dan tidak rawan typo dibanding memetakan setiap kalimat ke key i18n.
 - **Admin tidak perlu i18n** — halaman internal untuk petugas Komdigi, selalu Bahasa Indonesia.
 
 ---
@@ -302,7 +304,7 @@ Desain keputusan:
 - [x] **API publik** — `GET /api/public/isp`: sebelumnya filter `city`/`isp`/`limit` dan return `isp_name`. Direfactor sesuai kebijakan netralitas data PBS Komdigi: filter `isp` dan field `isp_name` dihapus, response kini agregat per kota (weighted average lintas ISP). Dokumentasi + playground di `public/api-docs.html` diupdate.
 - [x] **Peta choropleth** — section baru di `stats.html`: peta SVG Indonesia 38 provinsi (equirectangular projection, vanilla JS, GeoJSON dari CDN jsdelivr). Provinsi diwarnai berdasarkan rata-rata kecepatan unduh 30 hari. Tooltip hover menampilkan DL/UL/ping/sampel. Ramp warna indigo: abu (no data) → biru tua → indigo cerah. CF region name di-map ke GeoJSON via `PROV_MAP` + normalisasi lowercase. Fetch `stats-trend` hanya sekali, hasilnya dibagi ke trend chart dan choropleth.
 - [x] **Alert otomatis** — `GET /api/alert-check`: deteksi degradasi ISP (DL turun >30% atau ping naik >50%), kirim notifikasi Telegram, cooldown 2 jam per ISP via CF Cache. SQL function `check_isp_degradation()` di Supabase. Setup via external cron gratis (cron-job.org).
-- [x] **UI/UX polish** — dark/light theme, toggle bahasa ID/EN, kompak responsif di semua ukuran layar (index.html, stats.html, admin.html)
+- [x] **UI/UX polish** — dark/light theme + toggle bahasa ID/EN di semua halaman publik: index.html, stats.html, admin.html, privacy.html, terms.html, api-docs.html
 - [ ] **Migrasi D1** — jika traffic mencapai ribuan tes/hari, raw data pindah ke Cloudflare D1
 
 ---
