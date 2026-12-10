@@ -28,6 +28,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Stage-based layout** | Pre-test: gauge fullscreen centered, footer selalu terlihat (flexbox). Saat tes: gauge mengecil. Selesai: panel hasil animate in satu per satu |
 | **Akurasi wilayah stats** | Kolom Kota di halaman stats pakai `kabupaten` dari Nominatim (bukan nama desa dari CF). Badge GPS/CF menandai sumber data tiap baris. Kecamatan tampil sebagai sub-label di bawah nama kota jika ada data |
 | **Tree collapsible stats** | Tabel per wilayah di halaman stats berbentuk tree 3 level: **Kabupaten/Kota → Kecamatan → Kelurahan**. Klik baris untuk expand/collapse. DL/UL/ping tiap level dihitung sebagai weighted average |
+| **Akurasi kabupaten stats** | Perbaikan row lama dengan `kabupaten NULL`: kecamatan yang definitif di Kota Yogyakarta (Danurejan, Gondokusuman, dll.) di-backfill manual via SQL UPDATE agar tidak muncul di bawah Sragen/Surakarta |
 | **Dark/Light theme** | Toggle tema gelap/terang di semua halaman, tersimpan di localStorage |
 | **Bahasa ID/EN** | Toggle bahasa Indonesia/Inggris di semua halaman publik (index, stats, privacy, terms, api-docs); prompt AI ke Gemini juga menyesuaikan bahasa aktif |
 | **PWA** | Bisa di-install di Android/iOS home screen |

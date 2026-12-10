@@ -364,6 +364,25 @@ Desain keputusan:
 
 ---
 
+### v2.11 — Perbaikan klasifikasi wilayah: kabupaten NULL fallback salah
+**Tanggal:** 10 Des 2026
+
+Masalah:
+- Row GPS lama (sebelum Nominatim ditambahkan) punya `kabupaten = NULL`.
+- View `public_isp_stats` pakai `COALESCE(kabupaten, city)` — jika `kabupaten` null, fallback ke kolom `city` dari CF geolocation.
+- CF geolocation tidak akurat untuk kecamatan-level: row dengan koordinat Yogyakarta kota bisa punya `city = 'Sragen'` atau `'Surakarta'` dari CF.
+- Akibatnya, kecamatan Yogyakarta (Danurejan, Gondokusuman, Gedongtengen, Pakualaman, dll.) muncul di bawah Sragen/Surakarta di halaman stats — salah secara geografis.
+
+Perbaikan:
+- SQL UPDATE: set `kabupaten = 'Yogyakarta'` untuk semua row dengan `kabupaten IS NULL` dan `kecamatan` yang definitif ada di Kota Yogyakarta (14 kecamatan).
+- 16 row diperbaiki. Setelah ini, view `COALESCE(kabupaten, city)` mengembalikan 'Yogyakarta' untuk semua baris tersebut.
+
+Desain keputusan:
+- **Kenapa UPDATE manual, bukan rekalkukasi via Nominatim?** — User di mobile, tidak bisa jalankan script Node.js. 14 kecamatan Yogyakarta kota bersifat unik secara nasional — tidak ada kabupaten lain yang punya kecamatan bernama persis sama — sehingga heuristik ini aman.
+- **Pelajaran:** CF city tidak bisa diandalkan sebagai fallback untuk kabupaten. Untuk data baru, Nominatim sudah dipanggil dan `kabupaten` selalu ter-isi. Row lama perlu backfill via Edge Function (lihat `supabase/functions/backfill-geocode/`).
+
+---
+
 ### v2.10 — Tree collapsible kabupaten/kota → kecamatan → kelurahan
 **Tanggal:** 10 Des 2026
 
