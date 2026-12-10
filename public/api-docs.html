@@ -77,6 +77,7 @@
         document.querySelectorAll('[data-lang]').forEach(function(el) {
           el.classList.toggle('active', el.getAttribute('data-lang') === l);
         });
+        document.title = l === 'en' ? 'Public API — SlololoW' : 'API Publik — SlololoW';
       }
 
       document.addEventListener('DOMContentLoaded', function() {

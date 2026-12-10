@@ -70,6 +70,7 @@
           nodata: 'Belum ada data',
           samples: 'sampel',
           footer_note: 'Data per provinsi & peta: 30 hari. Data per kabupaten/kota: 24 jam. Semua data anonim — nama ISP tidak ditampilkan.',
+          page_title: 'Statistik Wilayah — SlololoW',
         },
         en: {
           back: '← Back',
@@ -99,6 +100,7 @@
           nodata: 'No data',
           samples: 'samples',
           footer_note: 'Provincial & map data: 30 days. Regency/city data: 24 hours. All data anonymous — ISP names are not shown.',
+          page_title: 'Regional Statistics — SlololoW',
         }
       };
       window.t = function(k) { return (LANG[_lang] || LANG.id)[k] || LANG.id[k] || k; };
@@ -152,6 +154,7 @@
         });
         var inp = document.getElementById('citySearch');
         if (inp) inp.placeholder = window.t('search_ph');
+        document.title = window.t('page_title');
       }
 
       document.addEventListener('DOMContentLoaded', function() {

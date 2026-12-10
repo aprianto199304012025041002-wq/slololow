@@ -69,6 +69,7 @@
         document.querySelectorAll('[data-lang]').forEach(function(el) {
           el.classList.toggle('active', el.getAttribute('data-lang') === l);
         });
+        document.title = l === 'en' ? 'Privacy Policy — SlololoW' : 'Kebijakan Privasi — SlololoW';
       }
 
       document.addEventListener('DOMContentLoaded', function() {

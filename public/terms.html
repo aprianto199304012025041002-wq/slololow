@@ -69,6 +69,7 @@
         document.querySelectorAll('[data-lang]').forEach(function(el) {
           el.classList.toggle('active', el.getAttribute('data-lang') === l);
         });
+        document.title = l === 'en' ? 'Terms of Service — SlololoW' : 'Syarat Penggunaan — SlololoW';
       }
 
       document.addEventListener('DOMContentLoaded', function() {
