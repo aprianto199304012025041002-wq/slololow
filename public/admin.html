@@ -188,9 +188,9 @@
       const m = data.meta || {};
       const pl = periodLabel(m.period || _period);
       const cards = [
-        { label: `Total Tes (${pl})`, value: m.total_samples ?? '—', color: 'text-indigo-400' },
-        { label: 'ISP Aktif', value: m.active_isps ?? '—', color: 'text-green-400' },
-        { label: 'Provinsi Aktif', value: m.active_provinces ?? '—', color: 'text-teal-400' },
+        { label: `Total Tes (${pl})`, value: m.total_samples ?? '-', color: 'text-indigo-400' },
+        { label: 'ISP Aktif', value: m.active_isps ?? '-', color: 'text-green-400' },
+        { label: 'Provinsi Aktif', value: m.active_provinces ?? '-', color: 'text-teal-400' },
         { label: 'Periode', value: pl, color: 'text-violet-400' },
       ];
       $('summaryCards').innerHTML = cards.map(c => `
@@ -215,14 +215,14 @@
           <tbody class="text-gray-300">
             ${rows.map((r,i) => `<tr class="border-b bdr border-[#1f2937]/50 hover:bg-white/5 transition-colors">
               <td class="px-4 py-2.5 text-gray-600">${i+1}</td>
-              <td class="px-4 py-2.5 font-medium text-gray-200 whitespace-nowrap">${r.isp_name||'—'}</td>
-              <td class="px-4 py-2.5 text-gray-400">${r.region||'—'}</td>
-              <td class="px-4 py-2.5 text-gray-400">${r.city||'—'}</td>
-              <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps??'—'}</td>
-              <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps??'—'}</td>
-              <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms??'—'}</td>
-              <td class="px-4 py-2.5 text-right text-gray-400">${r.avg_packet_loss_pct!=null?r.avg_packet_loss_pct+'%':'—'}</td>
-              <td class="px-4 py-2.5 text-right font-bold ${bloatColor(r.common_bloat_grade)}">${r.common_bloat_grade||'—'}</td>
+              <td class="px-4 py-2.5 font-medium text-gray-200 whitespace-nowrap">${r.isp_name||'-'}</td>
+              <td class="px-4 py-2.5 text-gray-400">${r.region||'-'}</td>
+              <td class="px-4 py-2.5 text-gray-400">${r.city||'-'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps??'-'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps??'-'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms??'-'}</td>
+              <td class="px-4 py-2.5 text-right text-gray-400">${r.avg_packet_loss_pct!=null?r.avg_packet_loss_pct+'%': '-'}</td>
+              <td class="px-4 py-2.5 text-right font-bold ${bloatColor(r.common_bloat_grade)}">${r.common_bloat_grade||'-'}</td>
               <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
             </tr>`).join('')}
           </tbody>
@@ -253,24 +253,24 @@
           </tr></thead>
           <tbody class="text-gray-300">
             ${rows.map(r => {
-              const ts = r.created_at ? new Date(r.created_at).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'}) : '—';
-              const score = r.ai_diagnosis?.score ?? '—';
-              const sc = score >= 80 ? 'text-green-400' : score >= 50 ? 'text-yellow-400' : score !== '—' ? 'text-red-400' : 'text-gray-500';
+              const ts = r.created_at ? new Date(r.created_at).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'}) : '-';
+              const score = r.ai_diagnosis?.score ?? '-';
+              const sc = score >= 80 ? 'text-green-400' : score >= 50 ? 'text-yellow-400' : score !== '-' ? 'text-red-400' : 'text-gray-500';
               return `<tr class="border-b bdr border-[#1f2937]/50 hover:bg-white/5 transition-colors">
                 <td class="px-3 py-2.5 font-mono text-gray-500 whitespace-nowrap">${ts}</td>
-                <td class="px-3 py-2.5 font-medium text-gray-200 whitespace-nowrap">${r.isp_name||'—'}</td>
-                <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.region||'—'}</td>
-                <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.city||'—'}</td>
-                <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.kecamatan||'—'}</td>
-                <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.kelurahan||'—'}</td>
-                <td class="px-3 py-2.5 text-right font-mono text-indigo-400">${r.download_mbps!=null?(+r.download_mbps).toFixed(1):'—'}</td>
-                <td class="px-3 py-2.5 text-right font-mono text-violet-400">${r.upload_mbps!=null?(+r.upload_mbps).toFixed(1):'—'}</td>
-                <td class="px-3 py-2.5 text-right font-mono text-teal-400">${r.idle_ping_ms!=null?(+r.idle_ping_ms).toFixed(0):'—'}</td>
-                <td class="px-3 py-2.5 text-right font-bold ${bloatColor(r.bufferbloat_grade)}">${r.bufferbloat_grade||'—'}</td>
+                <td class="px-3 py-2.5 font-medium text-gray-200 whitespace-nowrap">${r.isp_name||'-'}</td>
+                <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.region||'-'}</td>
+                <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.city||'-'}</td>
+                <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.kecamatan||'-'}</td>
+                <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.kelurahan||'-'}</td>
+                <td class="px-3 py-2.5 text-right font-mono text-indigo-400">${r.download_mbps!=null?(+r.download_mbps).toFixed(1): '-'}</td>
+                <td class="px-3 py-2.5 text-right font-mono text-violet-400">${r.upload_mbps!=null?(+r.upload_mbps).toFixed(1): '-'}</td>
+                <td class="px-3 py-2.5 text-right font-mono text-teal-400">${r.idle_ping_ms!=null?(+r.idle_ping_ms).toFixed(0): '-'}</td>
+                <td class="px-3 py-2.5 text-right font-bold ${bloatColor(r.bufferbloat_grade)}">${r.bufferbloat_grade||'-'}</td>
                 <td class="px-3 py-2.5 text-right font-mono font-bold ${sc}">${score}</td>
                 <td class="px-3 py-2.5 text-[10px] text-gray-500">${r.location_source==='gps'?'📍GPS':'🌐CF'}</td>
-                <td class="px-3 py-2.5 text-gray-500">${r.inferred_network||'—'}</td>
-                <td class="px-3 py-2.5 text-gray-500 font-mono">${r.edge_colo||'—'}</td>
+                <td class="px-3 py-2.5 text-gray-500">${r.inferred_network||'-'}</td>
+                <td class="px-3 py-2.5 text-gray-500 font-mono">${r.edge_colo||'-'}</td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -285,7 +285,7 @@
       try {
         const res  = await fetch(`/api/admin/degradation?token=${encodeURIComponent(_token)}`, { signal: AbortSignal.timeout(10000) });
         const data = await res.json();
-        const t = data.checked_at ? new Date(data.checked_at).toLocaleString('id-ID') : '—';
+        const t = data.checked_at ? new Date(data.checked_at).toLocaleString('id-ID') : '-';
         $('degradCheckedAt').textContent = `Dicek: ${t}`;
         if (!data.degraded?.length) {
           $('degradWrap').innerHTML = `
@@ -311,10 +311,10 @@
                   <td class="px-3 py-2.5 font-medium text-red-300">${r.isp_name}</td>
                   <td class="px-3 py-2.5 text-right font-mono text-red-400">${r.recent_dl} Mbps</td>
                   <td class="px-3 py-2.5 text-right font-mono text-gray-400">${r.baseline_dl} Mbps</td>
-                  <td class="px-3 py-2.5 text-right font-mono text-red-400">${r.dl_drop_pct>0?r.dl_drop_pct+'%':'—'}</td>
+                  <td class="px-3 py-2.5 text-right font-mono text-red-400">${r.dl_drop_pct>0?r.dl_drop_pct+'%': '-'}</td>
                   <td class="px-3 py-2.5 text-right font-mono text-orange-400">${r.recent_ping} ms</td>
                   <td class="px-3 py-2.5 text-right font-mono text-gray-400">${r.baseline_ping} ms</td>
-                  <td class="px-3 py-2.5 text-right font-mono text-orange-400">${r.ping_increase_pct>0?r.ping_increase_pct+'%':'—'}</td>
+                  <td class="px-3 py-2.5 text-right font-mono text-orange-400">${r.ping_increase_pct>0?r.ping_increase_pct+'%': '-'}</td>
                   <td class="px-3 py-2.5 text-right text-gray-500">${r.recent_n}/${r.baseline_n}</td>
                 </tr>`).join('')}
               </tbody>
