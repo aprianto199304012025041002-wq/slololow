@@ -401,6 +401,38 @@ function renderDiag(result) {
       if (!$('historyList')?.classList.contains('hidden')) renderHistory(entries);
     }));
   }
+
+  // Outlier banner
+  const banner = $('invalidBanner');
+  if (banner) {
+    if (result.invalid_reason) {
+      banner.textContent = '⚠️ ' + result.invalid_reason;
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+
+  // Chat follow-up — siapkan konteks tes
+  const chatWrap = $('chatWrap');
+  if (chatWrap && result.sample_id) {
+    const geo = result.geo || {};
+    window._chatCtx = {
+      dl:        (result._dl  ?? metrics?.dl)?.toFixed?.(1) ?? null,
+      ul:        (result._ul  ?? metrics?.ul)?.toFixed?.(1) ?? null,
+      ping:      (result._ping ?? metrics?.ping)?.toFixed?.(0) ?? null,
+      isp:       geo.isp_name || null,
+      city:      geo.kabupaten || geo.city || null,
+      score:     (result.diagnosis || {}).score ?? null,
+      diagnosis: (result.diagnosis || {}).diagnosis || null,
+    };
+    window._chatSampleId = result.sample_id;
+    // Update placeholder bahasa
+    const inp = $('chatInput');
+    if (inp) inp.placeholder = t('chat_placeholder');
+    chatWrap.classList.remove('hidden');
+    $('chatHistory').innerHTML = '';
+  }
 }
 
 function copyShareLink() {
@@ -816,3 +848,48 @@ function renderHistory(entries) {
   if (count) count.textContent = entries.length ? `(${entries.length})` : '';
   if (panel) panel.classList.add('show');
 })();
+
+// ── Chat follow-up ──────────────────────────────────────────────────────────
+let _chatBusy = false;
+async function sendChat() {
+  if (_chatBusy) return;
+  const inp = $('chatInput');
+  const hist = $('chatHistory');
+  if (!inp || !hist) return;
+  const q = inp.value.trim();
+  if (!q) return;
+
+  inp.value = '';
+  hist.insertAdjacentHTML('beforeend',
+    `<div class="text-right"><span class="inline-block bg-indigo-900/40 border border-indigo-800/40 rounded-lg px-2 py-1 text-gray-200">${q.replace(/</g,'&lt;')}</span></div>`);
+
+  const thinking = document.createElement('div');
+  thinking.className = 'text-left';
+  thinking.innerHTML = '<span class="inline-block bg-surface border border-border rounded-lg px-2 py-1 text-gray-500 italic animate-pulse">…</span>';
+  hist.appendChild(thinking);
+  hist.scrollTop = hist.scrollHeight;
+
+  _chatBusy = true;
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sample_id: window._chatSampleId,
+        question: q,
+        context: window._chatCtx || {},
+        lang: window._lang || 'id',
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const data = await res.json();
+    thinking.innerHTML = data.ok
+      ? `<span class="inline-block bg-surface border border-border rounded-lg px-2 py-1 text-gray-200">${(data.answer||'').replace(/</g,'&lt;')}</span>`
+      : `<span class="inline-block bg-red-950/40 border border-red-800/40 rounded-lg px-2 py-1 text-red-400">${t('chat_error')}</span>`;
+  } catch {
+    thinking.innerHTML = `<span class="inline-block bg-red-950/40 border border-red-800/40 rounded-lg px-2 py-1 text-red-400">${t('chat_error')}</span>`;
+  } finally {
+    _chatBusy = false;
+    hist.scrollTop = hist.scrollHeight;
+  }
+}

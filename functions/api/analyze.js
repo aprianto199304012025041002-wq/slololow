@@ -117,12 +117,15 @@ async function checkRateLimit(ipHash) {
   }));
 }
 
+function outlierReason(dl, ul, ping, loss) {
+  if (ul != null && ul === 0)      return { id: 'Upload tidak terdeteksi — koneksi mungkin terputus saat tes. Coba ulangi tes di tempat yang sama.', en: 'Upload was zero — connection may have dropped during the test. Please try again.' };
+  if (loss != null && loss >= 100) return { id: 'Packet loss 100% — koneksi terputus selama tes berlangsung. Periksa kabel/WiFi lalu ulangi.', en: '100% packet loss — connection dropped during the test. Check your cable/WiFi and retry.' };
+  if (dl != null && dl < 0.5)     return { id: `Download sangat rendah (${dl.toFixed(2)} Mbps) — sinyal lemah atau interferensi tinggi. Coba pindah lokasi atau hubungi ISP.`, en: `Download extremely low (${dl.toFixed(2)} Mbps) — weak signal or heavy interference. Try moving closer to your router or contact your ISP.` };
+  if (ping != null && ping > 5000) return { id: `Ping timeout (${ping.toFixed(0)} ms) — server tidak terjangkau dengan baik. Periksa koneksi dan coba lagi.`, en: `Ping timeout (${ping.toFixed(0)} ms) — server unreachable. Check your connection and retry.` };
+  return null; // valid
+}
 function isValidSample(dl, ul, ping, loss) {
-  if (ul != null && ul === 0)    return false; // upload gagal
-  if (loss != null && loss >= 100) return false; // koneksi putus saat tes
-  if (dl != null && dl < 0.5)   return false; // download terlalu rendah
-  if (ping != null && ping > 5000) return false; // ping timeout
-  return true;
+  return outlierReason(dl, ul, ping, loss) === null;
 }
 const MOBILE_ASN = new Set(['17974','132897','10021','135671','141833','23693',// Telkomsel
   '24203','55836','138474','4761',                                      // Indosat Ooredoo / IOH B2B
@@ -523,6 +526,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     waitUntil(saveToSupabase(row, env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY));
   }
 
+  const invalidReason = outlierReason(metrics.dl, metrics.ul, metrics.ping, parseFloat(body.packet_loss_pct));
   return new Response(JSON.stringify({
     ok: true,
     diagnosis: diag,
@@ -530,6 +534,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     inferred_network: inferNetworkByASN(geo.isp_asn, metrics.dl),
     from_cache: fromCache,
     sample_id: sampleId,
+    invalid_reason: invalidReason ? (lang === 'en' ? invalidReason.en : invalidReason.id) : undefined,
   }), {
     headers: {
       'Content-Type': 'application/json',

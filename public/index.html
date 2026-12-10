@@ -332,6 +332,24 @@
         data-i18n="share_open">Buka</a>
     </div>
 
+    <!-- Outlier / invalid sample banner -->
+    <div id="invalidBanner" class="hidden mt-3 bg-amber-950/40 border border-amber-800/50 rounded-xl px-4 py-3 text-xs text-amber-300 leading-relaxed"></div>
+
+    <!-- Chat follow-up -->
+    <div id="chatWrap" class="hidden mt-3">
+      <div id="chatHistory" class="space-y-2 mb-2 max-h-48 overflow-y-auto text-xs"></div>
+      <div class="flex gap-2">
+        <input id="chatInput" type="text" maxlength="300"
+          placeholder="Tanya tentang hasil tes kamu…"
+          class="flex-1 min-w-0 bg-surface border border-border rounded-lg px-3 py-2 text-xs text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-700"
+          onkeydown="if(event.key==='Enter')sendChat()">
+        <button onclick="sendChat()"
+          class="shrink-0 text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-2 rounded-lg transition-colors whitespace-nowrap">
+          Kirim
+        </button>
+      </div>
+    </div>
+
     </div><!-- /panelDiag -->
 
     <!-- Activity 24h -->
@@ -406,6 +424,7 @@
         hist_title: 'Riwayat Tes', hist_clear: 'Hapus Semua', hist_empty: 'Belum ada riwayat tes.', hist_open: 'Buka',
         stats_link: 'Statistik wilayah →',
         footer_stats: 'Statistik', footer_privacy: 'Privasi', footer_terms: 'Ketentuan',
+        chat_placeholder: 'Tanya tentang hasil tes kamu…', chat_send: 'Kirim', chat_error: 'Gagal mendapat jawaban. Coba lagi.',
       },
       en: {
         start: 'Start', retry: 'Retry',
@@ -430,6 +449,7 @@
         hist_title: 'Test History', hist_clear: 'Clear All', hist_empty: 'No test history yet.', hist_open: 'Open',
         stats_link: 'Regional stats →',
         footer_stats: 'Stats', footer_privacy: 'Privacy', footer_terms: 'Terms',
+        chat_placeholder: 'Ask about your test results…', chat_send: 'Send', chat_error: 'Could not get an answer. Try again.',
       }
     };
 
