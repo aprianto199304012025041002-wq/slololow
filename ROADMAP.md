@@ -404,7 +404,9 @@ Perbaikan (SQL di Supabase):
 
 Data mentah (`test_samples.region`) tidak diubah — koreksi hanya di layer view.
 
-Bugfix menyusul: kolom `COUNT(*)` di `public_province_trend` sempat dinamai `sample_count` (typo dari versi sebelumnya) — menyebabkan choropleth NaN karena JS membaca `r.total_samples`. Dikembalikan ke `total_samples`.
+Bugfix menyusul (1): kolom `COUNT(*)` di `public_province_trend` sempat dinamai `sample_count` — menyebabkan choropleth NaN karena JS membaca `r.total_samples`. Dikembalikan ke `total_samples`.
+
+Bugfix menyusul (2): kolom `avg_upload_mbps` dan `avg_idle_ping_ms` hilang dari `public_province_trend` saat rewrite — menyebabkan card Per Provinsi NaN. Kedua kolom dikembalikan.
 
 Desain keputusan:
 - **Kenapa di view, bukan UPDATE raw data?** — CF bisa saja salah lagi untuk row baru. Fix di view berlaku otomatis untuk semua data sekarang dan masa depan tanpa perlu backfill ulang.
