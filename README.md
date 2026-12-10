@@ -25,6 +25,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Dashboard admin** | Halaman `/admin` untuk petugas Komdigi — data ISP lengkap, alert degradasi, auth token |
 | **Indikator presisi lokasi** | Badge GPS/CF di hasil tes — bedakan lokasi akurat (GPS) vs perkiraan kota (CF) |
 | **Badge lokasi** | Tampilkan nama kelurahan/kecamatan (GPS) atau kota (CF) di badge hasil tes |
+| **Stage-based layout** | Pre-test: gauge fullscreen centered. Saat tes: gauge mengecil ke atas. Selesai: gauge tersembunyi, panel hasil animate in satu per satu |
 | **Dark/Light theme** | Toggle tema gelap/terang di semua halaman, tersimpan di localStorage |
 | **Bahasa ID/EN** | Toggle bahasa Indonesia/Inggris di semua halaman publik (index, stats, privacy, terms, api-docs); prompt AI ke Gemini juga menyesuaikan bahasa aktif |
 | **PWA** | Bisa di-install di Android/iOS home screen |

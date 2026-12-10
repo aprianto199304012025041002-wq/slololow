@@ -324,6 +324,28 @@ Desain keputusan:
 
 ---
 
+### v2.6 — Stage-based dynamic layout (Opsi A)
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/index.html`: restrukturisasi layout menjadi dua stage — `#stageHero` (gauge + kontrol) dan `#resultsArea` (tiga panel hasil). CSS transitions untuk tiap state: pre-test (gauge fullscreen centered), active (gauge mengecil saat tes berjalan), done (gauge tersembunyi, summary bar muncul).
+- `public/index.html`: `#doneSummary` bar baru — tampil saat tes selesai dengan ringkasan `DL ↓ / UL ↑ / Ping ms` dalam satu baris compact, menggantikan gauge yang tersembunyi.
+- `public/index.html`: tiga `.results-panel` div (`#panelMetrics`, `#panelDiag`, `#panelActivity`) — `display:none` secara default, animate in satu per satu saat data tersedia.
+- `public/app.js`: logika stage transitions:
+  - Test mulai → `stageHero.classList.add('active')` (gauge mengecil ke 10rem)
+  - Packet loss selesai → `panelMetrics` fade in
+  - AI diagnosis selesai → `panelDiag` fade in (delay 150ms), `stageHero` → `done` (gauge hilang), `doneSummary` tampil
+  - Leaderboard load → `panelActivity` fade in
+  - Retry → semua panel reset, `doneSummary` disembunyikan, hero kembali ke `active`
+- Fix: gauge yang collapse menjadi kotak putih kosong di state `done` → sekarang tersembunyi smooth via `width:0, height:0, opacity:0`
+
+Desain keputusan:
+- **Kenapa gauge disembunyikan di done, bukan dikecilkan?** — Gauge yang kecil (11rem) masih memakan ruang dan terlihat seperti elemen rusak saat arc-nya menunjukkan nilai statis. `doneSummary` bar lebih informatif: langsung tampilkan angka DL/UL/Ping tanpa kesan "gauge nganggur".
+- **Kenapa tiga panel terpisah, bukan satu container?** — Stagger animation berbeda: metrics muncul segera, diagnosis muncul 150ms setelah AI selesai, activity muncul setelah leaderboard load. Memisahkan ke tiga panel memungkinkan timing independent.
+- **Kenapa `display:none → display:block` via class, bukan `visibility` atau `opacity` saja?** — `display:none` memastikan panel tidak makan ruang layout sebelum data siap (menghindari blank space). Class `.show` switch ke `display:block` lalu `.anim` trigger animation — dua langkah diperlukan karena CSS tidak bisa animate dari `display:none` langsung.
+
+---
+
 ## Rencana ke Depan
 
 ### Prioritas Tinggi (sebelum promosi publik)
