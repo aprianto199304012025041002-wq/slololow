@@ -418,6 +418,16 @@ Desain keputusan:
 
 ---
 
+### v2.26 — Sort + filter provinsi samples, pagination kota, PWA offline
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **Sort kolom recent tests (admin):** semua 16 kolom sortable, klik header untuk sort asc/desc, indikator ↑↓ di header aktif, default sort waktu terbaru
+- **Filter provinsi recent tests (admin):** dropdown "Semua Provinsi" auto-populate dari data, kombinasi dengan search text + filter lokasi + pagination
+- **Pagination tabel kota/kabupaten (stats.html):** 15 kota per halaman, kontrol `‹ [1][2][3] ›` + counter `X–Y dari N`, reset saat search berubah
+- **PWA offline page:** `public/offline.html` — tampil saat jaringan putus, animasi 📡 pulse, tombol "Coba Lagi", auto-reload saat koneksi kembali (`window.addEventListener('online', ...)`)
+- **Service Worker v3:** pre-cache `offline.html`, navigation fallback ke `offline.html` bukan `index.html` saat fetch gagal
+
 ### v2.25 — Performa, bug hunt, responsif mobile, pagination recent tests
 **Tanggal:** 10 Des 2026
 
