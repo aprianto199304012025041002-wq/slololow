@@ -560,6 +560,28 @@ async function startTest() {
       $('ispPill').style.opacity = '1';
     }
 
+    // Location precision badge
+    const locSrc = geoInfo.location_source || (loc && loc.source) || 'cf';
+    const locEl  = $('locBadge');
+    if (locEl) {
+      locEl.classList.remove('hidden');
+      locEl.classList.add('flex');
+      if (locSrc === 'gps') {
+        const acc = loc && loc.accuracy_m ? ` ±${Math.round(loc.accuracy_m)}m` : '';
+        $('locBadgeIcon').textContent = '📍';
+        $('locBadgeText').textContent = `GPS · akurat${acc}`;
+        locEl.className = locEl.className.replace(/border-\S+/g, '');
+        locEl.classList.add('border-green-700', 'bg-green-900/30', 'text-green-300');
+        locEl.title = 'Lokasi dari GPS perangkat — akurasi tinggi, bisa sampai kelurahan';
+      } else {
+        $('locBadgeIcon').textContent = '🌐';
+        $('locBadgeText').textContent = 'Perkiraan kota';
+        locEl.className = locEl.className.replace(/border-\S+/g, '');
+        locEl.classList.add('border-yellow-700', 'bg-yellow-900/20', 'text-yellow-400');
+        locEl.title = 'Lokasi dari data jaringan CF — estimasi kota, bukan GPS';
+      }
+    }
+
     // Render diagnosis card
     renderDiag(result);
 
