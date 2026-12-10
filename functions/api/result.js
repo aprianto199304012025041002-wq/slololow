@@ -14,7 +14,7 @@ export async function onRequestGet({ request, env }) {
   if (!id || !/^[0-9a-f-]{36}$/i.test(id))
     return json(400, { ok: false, error: 'invalid_id' }, SEC);
 
-  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY)
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
     return json(503, { ok: false, error: 'not_configured' }, SEC);
 
   const fields = [
@@ -31,8 +31,8 @@ export async function onRequestGet({ request, env }) {
       `${env.SUPABASE_URL}/rest/v1/test_samples?id=eq.${encodeURIComponent(id)}&select=${fields}&limit=1`,
       {
         headers: {
-          'apikey': env.SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
+          'apikey': env.SUPABASE_SERVICE_KEY,
+          'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
         },
         signal: AbortSignal.timeout(5000),
       }
