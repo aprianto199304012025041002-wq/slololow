@@ -65,6 +65,26 @@
       </div>
     </section>
 
+    <!-- City Breakdown Table -->
+    <section class="bg-card border border-border rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-border flex items-center gap-2 flex-wrap gap-y-2">
+        <span class="w-2 h-2 rounded-full bg-teal-400 inline-block"></span>
+        <span class="text-sm font-semibold">Kualitas Internet per Kota</span>
+        <span class="text-xs text-gray-500">24 jam terakhir</span>
+        <div class="ml-auto flex items-center gap-2">
+          <input id="citySearch" type="text" placeholder="Cari kota…"
+            class="bg-surface border border-border rounded-lg px-3 py-1 text-xs text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500 w-36">
+        </div>
+      </div>
+      <div id="cityWrap" class="overflow-x-auto">
+        <div class="p-5 space-y-2">
+          <div class="h-8 skeleton rounded-lg"></div>
+          <div class="h-8 skeleton rounded-lg"></div>
+          <div class="h-8 skeleton rounded-lg"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Province Trend Chart -->
     <section class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-border flex items-center gap-2">
@@ -382,6 +402,55 @@
           wrap.innerHTML = emptyState('Gagal memuat peta provinsi. Periksa koneksi internet dan coba muat ulang halaman.');
         });
     }
+
+    // ── City breakdown table ─────────────────────────────────────────────────
+    let cityRows = [];
+    function renderCity(filter) {
+      const wrap = $('cityWrap');
+      const q = (filter || '').toLowerCase().trim();
+      const rows = q ? cityRows.filter(r => (r.city || '').toLowerCase().includes(q) || (r.kecamatan || '').toLowerCase().includes(q)) : cityRows;
+      if (!rows.length) {
+        wrap.innerHTML = emptyState(q ? `Tidak ada kota yang cocok dengan "${filter}".` : 'Belum cukup data kota. Data akan muncul seiring bertambahnya pengguna.');
+        return;
+      }
+      wrap.innerHTML = `
+        <table class="w-full text-xs">
+          <thead><tr class="border-b border-border text-gray-500">
+            <th class="px-4 py-2 text-left">Kota</th>
+            <th class="px-4 py-2 text-left text-gray-600">Kecamatan</th>
+            <th class="px-4 py-2 text-left text-gray-600">Provinsi</th>
+            <th class="px-4 py-2 text-right">↓ Unduh (Mbps)</th>
+            <th class="px-4 py-2 text-right">↑ Unggah (Mbps)</th>
+            <th class="px-4 py-2 text-right">Latensi (ms)</th>
+            <th class="px-4 py-2 text-right">Tes</th>
+          </tr></thead>
+          <tbody class="text-gray-300">
+            ${rows.map(r => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
+              <td class="px-4 py-2.5 font-medium text-gray-200">${r.city || '—'}</td>
+              <td class="px-4 py-2.5 text-gray-500 text-xs">${r.kecamatan || '—'}</td>
+              <td class="px-4 py-2.5 text-gray-500 text-xs">${r.region || '—'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps != null ? r.avg_download_mbps.toFixed(1) : '—'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps != null ? r.avg_upload_mbps.toFixed(1) : '—'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms != null ? Math.round(r.avg_idle_ping_ms) : '—'}</td>
+              <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+        <p class="px-4 py-2 text-xs text-gray-600">Diurutkan berdasarkan jumlah tes terbanyak. Mencakup ${rows.length} kota/kecamatan. Data nama penyelenggara layanan tidak ditampilkan.</p>`;
+    }
+
+    // Load city data
+    fetch('/api/public/isp?limit=100', { signal: AbortSignal.timeout(8000) })
+      .then(r => r.json())
+      .then(data => {
+        cityRows = Array.isArray(data.results) ? data.results : [];
+        renderCity('');
+        $('citySearch').addEventListener('input', e => renderCity(e.target.value));
+      })
+      .catch(e => {
+        console.error(e);
+        $('cityWrap').innerHTML = emptyState('Gagal memuat data kota. Coba muat ulang halaman.');
+      });
 
     // ── Bootstrap: stats-trend difetch sekali, dibagi ke regional + trend + choropleth ──
     fetch('/api/stats-trend', { signal: AbortSignal.timeout(8000) })
