@@ -61,8 +61,9 @@ export async function onRequest(context) {
       );
       if (rpcRes.ok) {
         data = await rpcRes.json();
-      } else {
-        // Fallback: daily view, last 2 days to ensure coverage
+      }
+      // Fallback to daily view if RPC failed or returned empty
+      if (!rpcRes.ok || !data || !data.length) {
         const since2d = new Date(Date.now() - 2 * 24 * 3600_000).toISOString().slice(0, 10);
         const qs = new URLSearchParams({ select: '*', order: 'day.asc', day: `gte.${since2d}` });
         const fbRes = await fetch(
