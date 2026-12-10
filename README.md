@@ -17,7 +17,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **GPS + lokasi presisi** | Lokasi presisi dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
 | **Reverse geocoding** | Nominatim/OpenStreetMap — kelurahan/kecamatan/kabupaten dari koordinat |
 | **IP terenkripsi** | AES-256-GCM, tidak pernah disimpan plain text |
-| **CIA Triad Security** | Turnstile + HMAC nonce + hashed IP + CSP headers + rate limit |
+| **CIA Triad Security** | Turnstile + HMAC nonce + hashed IP + CSP headers + rate limit. Role `anon` hanya SELECT pada view publik — tidak ada INSERT/UPDATE/DELETE ke tabel raw data |
 | **Cloudflare `request.cf`** | ISP/kota/ASN/region dari edge Cloudflare — tanpa GeoIP API pihak ketiga |
 | **Error state UI** | 16 jenis error dipetakan ke pesan Bahasa Indonesia yang jelas |
 | **Sentry monitoring** | Error tracking client-side otomatis |

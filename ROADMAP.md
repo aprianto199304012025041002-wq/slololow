@@ -364,6 +364,31 @@ Desain keputusan:
 
 ---
 
+### v2.14 — Security: revoke grant berlebihan dari role anon di Supabase
+**Tanggal:** 10 Des 2026
+
+Masalah:
+- Role `anon` (Supabase public key — ter-expose di frontend) memiliki INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER pada beberapa tabel/view kritis:
+  - `test_samples` — tabel data mentah utama
+  - `daily_isp_summary`, `public_isp_national`, `public_isp_stats` — view/tabel agregat
+- Meskipun Supabase RLS (Row Level Security) bisa memblokir eksekusi aktual, prinsip **least privilege** dilanggar: izin yang tidak diperlukan tidak boleh diberikan sama sekali.
+- `anon` tidak pernah perlu menulis langsung ke database — semua insert ke `test_samples` dilakukan via `/api/analyze` menggunakan `service_role` key di sisi server.
+
+Perbaikan (SQL di Supabase Dashboard):
+```sql
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+ON test_samples, daily_isp_summary, public_isp_national, public_isp_stats
+FROM anon;
+```
+
+Tabel internal Supabase Storage (`buckets`, `objects`, `messages`) tidak disentuh — dikelola Supabase.
+
+Desain keputusan:
+- **Kenapa INSERT di test_samples juga direvoke?** — API analyze.js pakai `service_role`, bukan `anon`. `anon` tidak pernah butuh INSERT langsung.
+- **Apakah ini breaking change?** — Tidak. Semua akses publik ke data sudah melalui view (`public_isp_stats`, `public_province_trend`) dan API layer, bukan akses tabel langsung dari frontend.
+
+---
+
 ### v2.13 — Perbaikan teks disclaimer & note di halaman stats
 **Tanggal:** 10 Des 2026
 
