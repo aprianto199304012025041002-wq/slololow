@@ -537,41 +537,141 @@
         });
     }
 
-    // ── City breakdown table ─────────────────────────────────────────────────
+    // ── City breakdown table (collapsible tree: Kota → Kecamatan → Kelurahan) ──
     let cityRows = [];
+    const _open = new Set(); // key kota/kecamatan yang sedang dibuka
+
+    function avg(rows, field) {
+      const valid = rows.filter(r => r[field] != null);
+      if (!valid.length) return null;
+      const wSum = valid.reduce((s, r) => s + r[field] * r.total_samples, 0);
+      const nSum = valid.reduce((s, r) => s + r.total_samples, 0);
+      return nSum ? wSum / nSum : null;
+    }
+
+    function locBadge(src) {
+      return src === 'gps'
+        ? '<span class="ml-1 text-[10px] px-1 rounded bg-teal-900/50 text-teal-400">GPS</span>'
+        : '<span class="ml-1 text-[10px] px-1 rounded bg-gray-700/50 text-gray-500">CF</span>';
+    }
+
+    function metaCells(rows) {
+      const dl   = avg(rows, 'avg_download_mbps');
+      const ul   = avg(rows, 'avg_upload_mbps');
+      const ping = avg(rows, 'avg_idle_ping_ms');
+      const n    = rows.reduce((s, r) => s + r.total_samples, 0);
+      return `
+        <td class="px-3 py-2 text-right font-mono text-indigo-400">${dl   != null ? dl.toFixed(1)       : '—'}</td>
+        <td class="px-3 py-2 text-right font-mono text-violet-400">${ul   != null ? ul.toFixed(1)       : '—'}</td>
+        <td class="px-3 py-2 text-right font-mono text-teal-400">${ping != null ? Math.round(ping) : '—'}</td>
+        <td class="px-3 py-2 text-right text-gray-500">${n}</td>`;
+    }
+
     function renderCity(filter) {
       const wrap = $('cityWrap');
       const q = (filter || '').toLowerCase().trim();
-      const rows = q ? cityRows.filter(r => (r.city || '').toLowerCase().includes(q) || (r.kecamatan || '').toLowerCase().includes(q)) : cityRows;
-      if (!rows.length) {
+
+      // Filter baris
+      const filtered = q
+        ? cityRows.filter(r =>
+            (r.city      || '').toLowerCase().includes(q) ||
+            (r.kecamatan || '').toLowerCase().includes(q) ||
+            (r.kelurahan || '').toLowerCase().includes(q))
+        : cityRows;
+
+      if (!filtered.length) {
         wrap.innerHTML = emptyState(q ? t('empty_city_q') : t('empty_city'));
         return;
       }
+
+      // Susun tree: kota → kecamatan → kelurahan
+      const tree = {};
+      for (const r of filtered) {
+        const kota = r.city || '—';
+        const kec  = r.kecamatan || null;
+        const kel  = r.kelurahan || null;
+        if (!tree[kota]) tree[kota] = { region: r.region, src: r.location_source, children: {}, rows: [] };
+        tree[kota].rows.push(r);
+        if (kec) {
+          if (!tree[kota].children[kec]) tree[kota].children[kec] = { children: {}, rows: [] };
+          tree[kota].children[kec].rows.push(r);
+          if (kel) {
+            if (!tree[kota].children[kec].children[kel]) tree[kota].children[kec].children[kel] = { rows: [] };
+            tree[kota].children[kec].children[kel].rows.push(r);
+          }
+        }
+      }
+
+      let rows_html = '';
+      const kotaList = Object.keys(tree);
+
+      for (const kota of kotaList) {
+        const kd = tree[kota];
+        const kotaKey = kota;
+        const isKotaOpen = _open.has(kotaKey);
+        const hasKec = Object.keys(kd.children).length > 0;
+        const chevron = hasKec
+          ? `<span class="toggle-btn mr-1.5 text-gray-500 select-none cursor-pointer" data-key="${kotaKey}">${isKotaOpen ? '▾' : '▸'}</span>`
+          : '<span class="mr-1.5 text-transparent">▸</span>';
+
+        rows_html += `<tr class="border-b border-border/40 cursor-pointer hover:bg-surface/40" data-toggle="${kotaKey}">
+          <td class="px-3 py-2.5 font-semibold text-gray-100">${chevron}${kota}${locBadge(kd.src)}</td>
+          <td class="px-3 py-2.5 text-gray-500 text-[11px]">${kd.region || '—'}</td>
+          ${metaCells(kd.rows)}
+        </tr>`;
+
+        if (isKotaOpen && hasKec) {
+          for (const kec of Object.keys(kd.children)) {
+            const cd = kd.children[kec];
+            const kecKey = kotaKey + '::' + kec;
+            const isKecOpen = _open.has(kecKey);
+            const hasKel = Object.keys(cd.children).length > 0;
+            const chevronKec = hasKel
+              ? `<span class="toggle-btn text-gray-500 select-none cursor-pointer" data-key="${kecKey}">${isKecOpen ? '▾' : '▸'}</span>`
+              : '<span class="text-transparent">▸</span>';
+
+            rows_html += `<tr class="border-b border-border/30 bg-surface/20 cursor-pointer hover:bg-surface/40" data-toggle="${kecKey}">
+              <td class="pl-8 pr-3 py-2 text-gray-300">${chevronKec} ${kec}</td>
+              <td class="px-3 py-2 text-gray-600 text-[11px]"></td>
+              ${metaCells(cd.rows)}
+            </tr>`;
+
+            if (isKecOpen && hasKel) {
+              for (const kel of Object.keys(cd.children)) {
+                const keld = cd.children[kel];
+                rows_html += `<tr class="border-b border-border/20 bg-surface/10">
+                  <td class="pl-14 pr-3 py-1.5 text-gray-500 text-[11px]">${kel}</td>
+                  <td class="px-3 py-1.5 text-gray-700 text-[11px]"></td>
+                  ${metaCells(keld.rows)}
+                </tr>`;
+              }
+            }
+          }
+        }
+      }
+
       wrap.innerHTML = `
         <table class="w-full text-xs">
           <thead><tr class="border-b border-border text-gray-500">
-            <th class="px-4 py-2 text-left">${t('col_city')}</th>
-            <th class="px-4 py-2 text-left text-gray-600">${t('col_prov')}</th>
-            <th class="px-4 py-2 text-right">${t('col_dl')}</th>
-            <th class="px-4 py-2 text-right">${t('col_ul')}</th>
-            <th class="px-4 py-2 text-right">${t('col_ping')}</th>
-            <th class="px-4 py-2 text-right">${t('col_n')}</th>
+            <th class="px-3 py-2 text-left">${t('col_city')}</th>
+            <th class="px-3 py-2 text-left text-gray-600">${t('col_prov')}</th>
+            <th class="px-3 py-2 text-right">${t('col_dl')}</th>
+            <th class="px-3 py-2 text-right">${t('col_ul')}</th>
+            <th class="px-3 py-2 text-right">${t('col_ping')}</th>
+            <th class="px-3 py-2 text-right">${t('col_n')}</th>
           </tr></thead>
-          <tbody class="text-gray-300">
-            ${rows.map(r => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
-              <td class="px-4 py-2.5">
-                <div class="font-medium text-gray-200">${r.city || '—'}<span class="ml-1 text-[10px] px-1 rounded ${r.location_source === 'gps' ? 'bg-teal-900/50 text-teal-400' : 'bg-gray-700/50 text-gray-500'}">${r.location_source === 'gps' ? 'GPS' : 'CF'}</span></div>
-                ${r.kecamatan ? `<div class="text-[11px] text-gray-500 mt-0.5">${r.kecamatan}</div>` : ''}
-              </td>
-              <td class="px-4 py-2.5 text-gray-500">${r.region || '—'}</td>
-              <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps != null ? r.avg_download_mbps.toFixed(1) : '—'}</td>
-              <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps != null ? r.avg_upload_mbps.toFixed(1) : '—'}</td>
-              <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms != null ? Math.round(r.avg_idle_ping_ms) : '—'}</td>
-              <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
-            </tr>`).join('')}
-          </tbody>
+          <tbody class="text-gray-300">${rows_html}</tbody>
         </table>
-        <p class="px-4 py-2 text-xs text-gray-600">${t('note_city_pre')}${rows.length}${t('note_city_suf')}</p>`;
+        <p class="px-4 py-2 text-xs text-gray-600">${t('note_city_pre')}${kotaList.length}${t('note_city_suf')}</p>`;
+
+      // Event delegation untuk toggle
+      wrap.querySelectorAll('[data-toggle]').forEach(el => {
+        el.addEventListener('click', e => {
+          const key = el.dataset.toggle;
+          if (_open.has(key)) _open.delete(key); else _open.add(key);
+          renderCity(filter);
+        });
+      });
     }
 
     // Load city data
