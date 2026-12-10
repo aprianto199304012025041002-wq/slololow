@@ -389,6 +389,15 @@ Desain keputusan:
 
 ---
 
+### v2.16 — Favicon di semua halaman
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- Tambah `<link rel="icon" href="/icons/icon-192.png">` ke semua 6 halaman: `index.html`, `stats.html`, `admin.html`, `privacy.html`, `terms.html`, `api-docs.html`.
+- `admin.html` sebelumnya tidak punya tag icon sama sekali; halaman lain punya `apple-touch-icon` tapi tidak punya `rel="icon"` sehingga browser fallback ke `favicon.ico` yang tidak ada.
+
+---
+
 ### v2.15 — i18n footer note disclaimer di halaman stats
 **Tanggal:** 10 Des 2026
 
