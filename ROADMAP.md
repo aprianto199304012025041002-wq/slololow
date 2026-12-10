@@ -849,6 +849,99 @@ Desain keputusan:
 - **Kenapa flexbox, bukan kalkulasi `svh`?** — `100svh` pada Android Chrome masih tidak reliable antar versi dan device (tergantung apakah address bar visible/hidden, navigation gesture mode, dll). Flexbox menyerahkan kalkulasi ke browser — lebih robust dan zero magic number.
 - **Kenapa `loadLeaderboard(false)` di init?** — Data di-prefetch agar saat panel muncul setelah tes, data sudah siap tanpa loading delay. Tapi panel disembunyikan sampai tes pertama selesai agar pre-test screen bersih.
 
+### v3.0 — 6 Fitur AI baru + fix arsitektur Supabase publik
+**Tanggal:** 10 Des 2026
+
+#### Fitur AI baru
+
+**1. Chat follow-up AI** (`functions/api/chat.js`)
+- Setelah hasil tes, user bisa tanya lanjut ke Gemini tentang koneksinya
+- Stateless POST — konteks tes (ISP, DL/UL/ping/bufferbloat, diagnosis) dikirim tiap request
+- Hanya butuh `GEMINI_API_KEY`, tidak ada Supabase
+
+**2. Peta kualitas AI** (`functions/api/map-summary.js`)
+- Klik provinsi di peta choropleth → Gemini generate ringkasan kualitas internet provinsi
+- Cache 30 menit per provinsi via CF edge cache
+- Fallback: data agregat diambil dari RPC `get_map_summary_data` jika tidak ada dari query param
+
+**3. AI Admin Report** (`functions/api/admin/report.js`)
+- Endpoint `GET /api/admin/report` (auth Bearer token) — Gemini generate laporan eksekutif
+- Data agregat per ISP + region (avg DL/UL/ping/bufferbloat, sampel 7 hari)
+- Output: narasi per ISP + ringkasan nasional, dikirim sebagai JSON
+
+**4. AI narasi degradasi** (`functions/api/alert-check.js`)
+- Sebelum kirim alert Telegram, Gemini di-call untuk generate analisis penyebab potensial
+- `generateDegradationNarrative()`: ISP + % penurunan DL + % kenaikan ping → narasi 3 poin
+- Jika Gemini gagal, alert tetap terkirim tanpa blok narasi (graceful fallback)
+
+**5. Diagnosis kontekstual** (`functions/api/analyze.js`)
+- `fetchRegionalContext()`: ambil avg DL + ping kota + ISP yang sama dalam 24 jam (min 3 sampel)
+- Prompt Gemini disertai perbandingan "di atas/bawah rata-rata kota/ISP sebesar X%"
+- Jika tidak ada cukup data (< 3 sampel), diagnosis tetap jalan tanpa konteks regional
+
+**6. Dropdown provinsi di peta mobile** (`public/stats.html`)
+- Peta choropleth di mobile tidak bisa hover → tambah `<select>` dropdown pilih provinsi
+- Trigger `showProvSummary(provName)` yang sama dengan klik peta di desktop
+
+#### Fix arsitektur: semua endpoint publik tidak lagi butuh `SUPABASE_SERVICE_KEY`
+
+**Root cause:** `SUPABASE_SERVICE_KEY` tidak dibutuhkan oleh endpoint SELECT publik — hanya untuk INSERT (`analyze.js`). Semua query publik diganti ke RPC `SECURITY DEFINER` via anon key.
+
+| File | Sebelum | Sesudah |
+|---|---|---|
+| `result.js` | Direct SELECT test_samples (service key) | RPC `get_test_result_public` (anon key) |
+| `analyze.js` → `fetchRegionalContext` | Direct SELECT test_samples (service key) | RPC `get_regional_context` (anon key) |
+| `map-summary.js` | Direct SELECT test_samples (service key) | RPC `get_map_summary_data` (anon key) |
+
+Migration SQL baru:
+- `20241210_get_test_result_public.sql` — share link
+- `20241210_get_regional_context.sql` — diagnosis kontekstual
+- `20241210_get_map_summary_data.sql` — peta AI
+
+Semua RPC: `SECURITY DEFINER` + `GRANT EXECUTE TO anon`. `analyze.js` INSERT **tetap** via service key.
+
+#### Fix inferred_network — berdasarkan ASN map, bukan heuristik kecepatan
+
+**Root cause:** kode lama infer tipe jaringan dari kecepatan download saja (`< 20 Mbps → 4G`). Ini salah — ISP fixed broadband seperti Infrastruktur Terabit (ASN 131706) bisa punya speed rendah tapi tetap Fixed network.
+
+**Fix:** `inferNetworkByASN(asn, dl)` di `analyze.js`:
+- `MOBILE_ASN` Set — 15 ASN operator seluler (Telkomsel, Indosat, XL, dll.)
+- `FIXED_ASN` Set — 10 ASN ISP fixed (IndiHome/Telkom, Biznet, MyRepublic, dll.)
+- Jika ASN dikenal → tipe dari map (bukan kecepatan)
+- Jika ASN tidak dikenal → fallback heuristik kecepatan (hanya untuk ISP kecil/lokal)
+
+**Backfill data historis** (`20241210_backfill_inferred_network.sql`):
+- Mobile ASN → `4G/LTE`
+- Fixed ASN + dl ≥ 20 Mbps → `Fiber`
+- Fixed ASN + dl < 20 Mbps → `Cable/HFC`
+- Fallback heuristik untuk ASN tidak dikenal
+- Hasil: 101 Cable/HFC, 75 4G/LTE, 38 Fiber dikoreksi
+
+#### Backfill region seluruh Jawa (`20241210_backfill_region_jawa.sql`)
+
+Sebelumnya backfill hanya untuk DIY. Diperluas ke 6 provinsi Jawa berbasis kabupaten:
+
+| Provinsi | Contoh |
+|---|---|
+| `Jakarta` | Jakarta Pusat, Utara, Selatan, Barat, Timur, Kepulauan Seribu |
+| `Banten` | Tangerang, Serang, Cilegon, Lebak, Pandeglang |
+| `West Java` | Bandung, Bekasi, Bogor, Depok, Cirebon, Garut, Tasikmalaya |
+| `Central Java` | Semarang, Solo, Klaten, Kudus, Magelang |
+| `Yogyakarta` | Sleman, Bantul, Kulon Progo, Gunungkidul, Kota Yogyakarta |
+| `East Java` | Surabaya, Malang, Sidoarjo, Gresik, Kediri, Jember |
+
+Hasil: 147 → Yogyakarta, 67 → Central Java dikoreksi.
+
+#### Fix duplikat `const lang` di analyze.js
+
+Bug: variabel `lang` dideklarasikan dua kali di baris 371 dan 373 → `SyntaxError: "lang" has already been declared`. Dihapus baris duplikat.
+
+#### Fix CF Pages GitHub integration tidak deploy
+
+CF Pages GitHub integration terputus sejak commit `8506d3d` ("fix: page overflow-x di mobile"). 20+ commit sesudahnya tidak ter-deploy. Fix: user reconnect GitHub di CF Pages Settings → semua commit masuk dalam satu deployment.
+
+---
+
 ---
 
 ## Rencana ke Depan
