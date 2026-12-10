@@ -1210,7 +1210,8 @@
           headers: { Authorization: `Bearer ${_token}` },
           signal: AbortSignal.timeout(30000),
         });
-        if (!res.ok) { wrap.innerHTML = `<p class="text-xs text-red-400">Gagal: ${res.status}</p>`; return; }
+        const errData = await res.json().catch(() => ({}));
+        if (!res.ok) { wrap.innerHTML = `<p class="text-xs text-red-400">Gagal: ${res.status} — ${errData.error || "unknown"}<br><span class="text-gray-500 text-xs">${errData.detail || ""}</span></p>`; return; }
         const data = await res.json();
         const m = data.meta || {};
         wrap.innerHTML = `
