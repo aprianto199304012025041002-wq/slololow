@@ -1,7 +1,8 @@
 /**
- * /api/stats-trend — Edge-cached (10 min) daily trend per province
- * Reads from Supabase view: public_province_trend
- * Query params: ?hours=720 (default 720 = 30d; pass 24/168 for shorter range)
+ * /api/stats-trend — Edge-cached (10 min) trend per province
+ * ?hours=24   → hourly granularity via RPC get_province_trend_hourly
+ * ?hours=168  → daily granularity, view public_province_trend (7d)
+ * ?hours=720  → daily granularity, view public_province_trend (30d, default)
  * Zero npm dependencies
  */
 
@@ -16,10 +17,10 @@ export async function onRequest(context) {
 
   const url   = new URL(request.url);
   const hours = Math.min(Math.max(parseInt(url.searchParams.get('hours') || '720'), 24), 2160);
-  const since = new Date(Date.now() - hours * 3600_000).toISOString().slice(0, 10); // YYYY-MM-DD
+  const useHourly = hours <= 48;
 
   const cache    = await caches.open('isp-stats');
-  const cacheKey = new Request(`https://cache/isp-stats-trend-${hours}h-v3`);
+  const cacheKey = new Request(`https://cache/isp-stats-trend-${hours}h-v4`);
   const hit      = await cache.match(cacheKey);
   if (hit) {
     return new Response(hit.body, {
@@ -33,27 +34,51 @@ export async function onRequest(context) {
   }
 
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
-    return new Response('[]', {
+    return new Response(JSON.stringify({ rows: [], granularity: useHourly ? 'hour' : 'day' }), {
       headers: { 'Content-Type': 'application/json', ...SEC_HEADERS }
     });
   }
 
   try {
-    const qs  = new URLSearchParams({ select: '*', order: 'day.asc', day: `gte.${since}` });
-    const res = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/public_province_trend?${qs}`,
-      {
-        headers: {
-          'apikey':        env.SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
-        },
-        signal: AbortSignal.timeout(5000),
-      }
-    );
+    const since = new Date(Date.now() - hours * 3600_000).toISOString();
+    let data;
 
-    if (!res.ok) throw new Error(`supabase_${res.status}`);
-    const data = await res.json();
-    const body = JSON.stringify(data);
+    if (useHourly) {
+      // Hourly granularity via RPC
+      const res = await fetch(
+        `${env.SUPABASE_URL}/rest/v1/rpc/get_province_trend_hourly`,
+        {
+          method: 'POST',
+          headers: {
+            'apikey':        env.SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
+            'Content-Type':  'application/json',
+          },
+          body: JSON.stringify({ p_since: since }),
+          signal: AbortSignal.timeout(6000),
+        }
+      );
+      if (!res.ok) throw new Error(`supabase_rpc_${res.status}`);
+      data = await res.json();
+    } else {
+      // Daily granularity via view
+      const sinceDay = since.slice(0, 10);
+      const qs  = new URLSearchParams({ select: '*', order: 'day.asc', day: `gte.${sinceDay}` });
+      const res = await fetch(
+        `${env.SUPABASE_URL}/rest/v1/public_province_trend?${qs}`,
+        {
+          headers: {
+            'apikey':        env.SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
+          },
+          signal: AbortSignal.timeout(5000),
+        }
+      );
+      if (!res.ok) throw new Error(`supabase_view_${res.status}`);
+      data = await res.json();
+    }
+
+    const body = JSON.stringify({ rows: data, granularity: useHourly ? 'hour' : 'day' });
 
     context.waitUntil(
       cache.put(cacheKey, new Response(body, {
@@ -71,7 +96,7 @@ export async function onRequest(context) {
     });
   } catch (err) {
     console.error('Stats trend error:', err.message);
-    return new Response('[]', {
+    return new Response(JSON.stringify({ rows: [], granularity: useHourly ? 'hour' : 'day' }), {
       headers: { 'Content-Type': 'application/json', ...SEC_HEADERS }
     });
   }

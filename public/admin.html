@@ -382,7 +382,7 @@
     const SESSION_KEY = 'admin_token_v1';
     const PALETTE = ['#818cf8','#34d399','#f472b6','#fb923c','#38bdf8','#a3e635'];
     let _token = null, _data = null, _samples = null, _samplesFiltered = null;
-    let _period = '1d', _autoInterval = null, _trendRows = null;
+    let _period = '1d', _autoInterval = null, _trendRows = null, _trendGran = 'day';
     let _ispSort = { col: 'avg_download_mbps', dir: -1 };
     let _expandedRows = new Set();
     window._adminLoggedIn = false;
@@ -429,7 +429,7 @@
     // ── Re-render all when lang changes ──────────────────────────────────────
     function reRenderAll() {
       if (_data) { renderSummary(_data); renderIsp(_data.national, _data.meta); }
-      if (_trendRows) { renderTrend(_trendRows); renderChoropleth(_trendRows); }
+      if (_trendRows) { renderTrend(_trendRows, _trendGran); renderChoropleth(_trendRows); }
       if (_samples) renderSamples(_samples, $('samplesSearch')?.value || '');
       // Re-render degradation if already loaded
       const dw = $('degradWrap');
@@ -526,9 +526,11 @@
         const res = await fetch(`/api/stats-trend?hours=${hours}`, { signal: AbortSignal.timeout(10000) });
         const raw = await res.json();
         const rows = Array.isArray(raw) ? raw : (raw.rows || []);
+        const granularity = raw.granularity || 'day';
         if (rows.length) {
           _trendRows = rows;
-          renderTrend(_trendRows);
+          _trendGran = granularity;
+          renderTrend(_trendRows, _trendGran);
           renderChoropleth(_trendRows);
         } else {
           $('trendWrap').innerHTML = emptyState(t('trend_empty'));
@@ -537,8 +539,10 @@
       } catch { $('trendWrap').innerHTML = emptyState(t('trend_fail')); }
     }
 
-    function renderTrend(rows) {
+    function renderTrend(rows, granularity) {
+      granularity = granularity || 'day';
       if (!Array.isArray(rows) || !rows.length) { $('trendWrap').innerHTML = emptyState(t('trend_empty')); return; }
+      const field = granularity === 'hour' ? 'hour' : 'day';
       const byRegion = {};
       for (const r of rows) {
         if (!byRegion[r.region]) byRegion[r.region] = [];
@@ -547,22 +551,38 @@
       const topRegions = Object.entries(byRegion)
         .map(([region, pts]) => ({ region, total: pts.reduce((a,p)=>a+p.total_samples,0), pts }))
         .sort((a,b)=>b.total-a.total).slice(0,5);
-      const allDays = [...new Set(rows.map(r=>r.day))].sort();
-      const W=760,H=240,padL=42,padR=20,padT=16,padB=28;
+      const allPoints = [...new Set(rows.map(r=>String(r[field])))].sort();
+      const W=760,H=240,padL=42,padR=20,padT=16,padB=36;
       const plotW=W-padL-padR, plotH=H-padT-padB;
       const maxSpeed = Math.max(10,...rows.map(r=>r.avg_download_mbps))*1.15;
-      const xFor = i => padL+(allDays.length>1?(i/(allDays.length-1))*plotW:plotW/2);
+      const xFor = i => padL+(allPoints.length>1?(i/(allPoints.length-1))*plotW:plotW/2);
       const yFor = v => padT+plotH-(v/maxSpeed)*plotH;
+      // X-axis label formatter
+      const fmtX = s => {
+        if (granularity === 'hour') {
+          const d = new Date(s);
+          return `${String(d.getHours()).padStart(2,'0')}:00`;
+        }
+        const [,m,dd] = s.split('-');
+        return `${dd}/${m}`;
+      };
       let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
       for (let g=0;g<=4;g++) {
         const gy = padT+(g/4)*plotH;
         svg += `<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="#1f2937" stroke-width="1"/>`;
         svg += `<text x="${padL-6}" y="${gy+3}" text-anchor="end" font-size="9" fill="#6b7280">${Math.round(maxSpeed-(g/4)*maxSpeed)}</text>`;
       }
+      // X-axis labels (max 12 ticks to avoid crowding)
+      const step = Math.max(1, Math.ceil(allPoints.length / 12));
+      allPoints.forEach((pt, i) => {
+        if (i % step !== 0 && i !== allPoints.length - 1) return;
+        const x = xFor(i);
+        svg += `<text x="${x}" y="${padT+plotH+14}" text-anchor="middle" font-size="8" fill="#4b5563">${fmtX(pt)}</text>`;
+      });
       topRegions.forEach((r,idx) => {
         const color = PALETTE[idx%PALETTE.length];
-        const dayMap = Object.fromEntries(r.pts.map(p=>[p.day,p.avg_download_mbps]));
-        const pts = allDays.map((d,i)=>dayMap[d]!=null?[xFor(i),yFor(dayMap[d])]:null).filter(Boolean);
+        const ptMap = Object.fromEntries(r.pts.map(p=>[String(p[field]),p.avg_download_mbps]));
+        const pts = allPoints.map((d,i)=>ptMap[d]!=null?[xFor(i),yFor(ptMap[d])]:null).filter(Boolean);
         if (pts.length) {
           svg += `<path d="${pts.map((p,i)=>`${i===0?'M':'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
           pts.forEach(p=>{ svg+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="${color}"/>`; });

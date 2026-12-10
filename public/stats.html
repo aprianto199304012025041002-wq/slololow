@@ -774,9 +774,10 @@ for (const feature of geo.features) {
       });
 
     // ── Bootstrap: stats-trend difetch sekali, dibagi ke regional + trend + choropleth ──
-    fetch('/api/stats-trend?v=2', { signal: AbortSignal.timeout(8000) })
+    fetch('/api/stats-trend', { signal: AbortSignal.timeout(8000) })
       .then(r => r.json())
-      .then(rows => {
+      .then(resp => {
+        const rows = Array.isArray(resp) ? resp : (resp.rows || []);
         renderRegional(rows);
         renderTrend(rows);
         renderChoropleth(rows);
