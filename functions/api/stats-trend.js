@@ -45,7 +45,8 @@ export async function onRequest(context) {
     let data;
 
     if (useHourly) {
-      // Try hourly RPC first; fall back to daily view if RPC not yet created
+      // Use 48h window so data from yesterday still shows as hourly points
+      const since48h = new Date(Date.now() - 48 * 3600_000).toISOString();
       const rpcRes = await fetch(
         `${env.SUPABASE_URL}/rest/v1/rpc/get_province_trend_hourly`,
         {
@@ -55,31 +56,12 @@ export async function onRequest(context) {
             'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
             'Content-Type':  'application/json',
           },
-          body: JSON.stringify({ p_since: since }),
+          body: JSON.stringify({ p_since: since48h }),
           signal: AbortSignal.timeout(6000),
         }
       );
-      if (rpcRes.ok) {
-        data = await rpcRes.json();
-      }
-      // Fallback to daily view if RPC failed or returned empty
-      if (!rpcRes.ok || !data || !data.length) {
-        const since2d = new Date(Date.now() - 2 * 24 * 3600_000).toISOString().slice(0, 10);
-        const qs = new URLSearchParams({ select: '*', order: 'day.asc', day: `gte.${since2d}` });
-        const fbRes = await fetch(
-          `${env.SUPABASE_URL}/rest/v1/public_province_trend?${qs}`,
-          {
-            headers: {
-              'apikey':        env.SUPABASE_ANON_KEY,
-              'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
-            },
-            signal: AbortSignal.timeout(5000),
-          }
-        );
-        if (!fbRes.ok) throw new Error(`supabase_fallback_${fbRes.status}`);
-        data = await fbRes.json();
-        useHourlyGran = false; // mark as daily granularity
-      }
+      if (!rpcRes.ok) throw new Error(`supabase_rpc_${rpcRes.status}`);
+      data = await rpcRes.json();
     } else {
       // Daily granularity via view
       const sinceDay = since.slice(0, 10);
