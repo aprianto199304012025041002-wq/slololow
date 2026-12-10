@@ -418,6 +418,17 @@ Desain keputusan:
 
 ---
 
+### v2.21 — Ganti em dash dengan single dash di semua halaman
+**Commit:** `eae9bb9`
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- Semua em dash (`—`) diganti dengan single dash (`-`) di 6 file HTML: `index.html`, `stats.html`, `admin.html`, `privacy.html`, `terms.html`, `api-docs.html`.
+- Lokasi yang diubah: `<title>` tag, `document.title` JS strings, `<meta name="description">` content, LANG/i18n string values (`page_title`, `footer_note`, tooltip titles), dan teks disclaimer/body yang terlihat di halaman.
+- Em dash sebagai placeholder nilai kosong (misal `'—'` di sel tabel kosong) **tidak diubah** — fungsinya berbeda (bukan pemisah judul).
+
+---
+
 ### v2.19 — Audit menyeluruh semua halaman
 **Tanggal:** 10 Des 2026
 
