@@ -416,11 +416,13 @@
     }
 
     // ── Province trend chart (vanilla SVG, no deps) ───────────────────────────
-    function renderTrend(rows) {
+    function renderTrend(rows, granularity) {
+      granularity = granularity || 'day';
       if (!Array.isArray(rows) || !rows.length) {
         $('trendWrap').innerHTML = emptyState(t('empty_trend'));
         return;
       }
+      const field = granularity === 'hour' ? 'hour' : 'day';
       const byRegion = {};
       for (const r of rows) {
         if (!byRegion[r.region]) byRegion[r.region] = [];
@@ -429,22 +431,35 @@
       const topRegions = Object.entries(byRegion)
         .map(([region, pts]) => ({ region, total: pts.reduce((a, p) => a + p.total_samples, 0), pts }))
         .sort((a, b) => b.total - a.total).slice(0, 5);
-      const allDays = [...new Set(rows.map(r => r.day))].sort();
-      const W = 760, H = 260, padL = 40, padR = 20, padT = 20, padB = 30;
+      const allPoints = [...new Set(rows.map(r => String(r[field])))].sort();
+      const W = 760, H = 260, padL = 40, padR = 20, padT = 20, padB = 36;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const maxSpeed = Math.max(10, ...rows.map(r => r.avg_download_mbps)) * 1.15;
-      const xFor = i => padL + (allDays.length > 1 ? (i / (allDays.length - 1)) * plotW : plotW / 2);
+      const xFor = i => padL + (allPoints.length > 1 ? (i / (allPoints.length - 1)) * plotW : plotW / 2);
       const yFor = v => padT + plotH - (v / maxSpeed) * plotH;
+      const fmtX = s => {
+        if (granularity === 'hour') {
+          const d = new Date(s);
+          return `${String(d.getHours()).padStart(2,'0')}:00`;
+        }
+        const [,m,dd] = s.split('-');
+        return `${dd}/${m}`;
+      };
       let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
       for (let g = 0; g <= 4; g++) {
         const gy = padT + (g / 4) * plotH;
         svg += `<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="#1f2937" stroke-width="1"/>`;
         svg += `<text x="${padL-6}" y="${gy+3}" text-anchor="end" font-size="9" fill="#6b7280">${Math.round(maxSpeed-(g/4)*maxSpeed)}</text>`;
       }
+      const step = Math.max(1, Math.ceil(allPoints.length / 12));
+      allPoints.forEach((pt, i) => {
+        if (i % step !== 0 && i !== allPoints.length - 1) return;
+        svg += `<text x="${xFor(i)}" y="${padT+plotH+14}" text-anchor="middle" font-size="8" fill="#4b5563">${fmtX(pt)}</text>`;
+      });
       topRegions.forEach((r, idx) => {
         const color = PALETTE[idx % PALETTE.length];
-        const dayMap = Object.fromEntries(r.pts.map(p => [p.day, p.avg_download_mbps]));
-        const pts = allDays.map((d, i) => dayMap[d] != null ? [xFor(i), yFor(dayMap[d])] : null).filter(Boolean);
+        const ptMap = Object.fromEntries(r.pts.map(p => [String(p[field]), p.avg_download_mbps]));
+        const pts = allPoints.map((d, i) => ptMap[d] != null ? [xFor(i), yFor(ptMap[d])] : null).filter(Boolean);
         if (pts.length) {
           svg += `<path d="${pts.map((p,i) => `${i===0?'M':'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
           pts.forEach(p => { svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="${color}"/>`; });
@@ -778,8 +793,9 @@ for (const feature of geo.features) {
       .then(r => r.json())
       .then(resp => {
         const rows = Array.isArray(resp) ? resp : (resp.rows || []);
+        const gran = resp.granularity || 'day';
         renderRegional(rows);
-        renderTrend(rows);
+        renderTrend(rows, gran);
         renderChoropleth(rows);
       })
       .catch(e => {
