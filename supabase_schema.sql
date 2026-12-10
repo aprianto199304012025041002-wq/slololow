@@ -276,7 +276,7 @@ SELECT
     ELSE region
   END AS region,
   ROUND(AVG(download_mbps)::numeric, 2) AS avg_download_mbps,
-  COUNT(*)                              AS sample_count
+  COUNT(*)                              AS total_samples
 FROM test_samples
 WHERE created_at >= now() - INTERVAL '30 days'
   AND download_mbps IS NOT NULL
