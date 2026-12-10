@@ -111,7 +111,10 @@ Gunakan bahasa formal, padat, dan berbasis data. Maksimum 250 kata.`;
         signal: AbortSignal.timeout(10000),
       }
     );
-    if (!geminiRes.ok) return json(502, { error: `gemini_${geminiRes.status}` });
+    if (!geminiRes.ok) {
+      const errBody = await geminiRes.text().catch(() => "");
+      return json(502, { error: `gemini_${geminiRes.status}`, detail: errBody.slice(0, 300) });
+    }
 
     const gd     = await geminiRes.json();
     const report = gd.candidates?.[0]?.content?.parts?.[0]?.text || null;

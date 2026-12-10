@@ -91,7 +91,7 @@ Jangan sebutkan nama ISP. Jadikan informatif untuk pembuat kebijakan.`;
         signal: AbortSignal.timeout(15000),
       }
     );
-    if (!r.ok) throw new Error(`gemini_${r.status}`);
+    if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`gemini_${r.status}: ${eb.slice(0,200)}`); }
     const data    = await r.json();
     const summary = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
     if (!summary) throw new Error('empty');
