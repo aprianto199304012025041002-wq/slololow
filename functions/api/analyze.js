@@ -170,32 +170,29 @@ function fixRegion(region, kabupaten, city) {
   if (DIY_CITY.has((city     || '').toLowerCase())) return 'Yogyakarta';
   return region;
 }
-async function fetchRegionalContext(city, ispAsn, supabaseUrl, serviceKey) {
-  if (!supabaseUrl || !serviceKey || !city) return null;
+async function fetchRegionalContext(city, ispAsn, supabaseUrl, anonKey) {
+  if (!supabaseUrl || !anonKey || !city) return null;
   try {
-    const headers = { 'apikey': serviceKey, 'Authorization': `Bearer ${serviceKey}` };
-    const since   = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const base    = `${supabaseUrl}/rest/v1/test_samples`;
-    const filter  = `created_at=gte.${since}&is_valid_sample=eq.true&limit=500`;
-
-    const [cityRes, ispRes] = await Promise.all([
-      fetch(`${base}?select=download_mbps,idle_ping_ms&city=eq.${encodeURIComponent(city)}&${filter}`,
-        { headers, signal: AbortSignal.timeout(2000) }),
-      fetch(`${base}?select=download_mbps&city=eq.${encodeURIComponent(city)}&isp_asn=eq.${ispAsn}&${filter}`,
-        { headers, signal: AbortSignal.timeout(2000) }),
-    ]);
-
-    const cityRows = cityRes.ok ? await cityRes.json() : [];
-    const ispRows  = ispRes.ok  ? await ispRes.json()  : [];
-    if (cityRows.length < 3) return null;
-
-    const avg = (arr, key) => arr.reduce((s, r) => s + (parseFloat(r[key]) || 0), 0) / arr.length;
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/get_regional_context`, {
+      method: 'POST',
+      headers: {
+        'apikey': anonKey,
+        'Authorization': `Bearer ${anonKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ p_city: city, p_asn: ispAsn, p_since: since }),
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (!d || !d.city_n || d.city_n < 3) return null;
     return {
-      city_avg_dl:   +(avg(cityRows, 'download_mbps')).toFixed(1),
-      city_avg_ping: +(avg(cityRows, 'idle_ping_ms')).toFixed(0),
-      city_n:        cityRows.length,
-      isp_avg_dl:    ispRows.length >= 3 ? +(avg(ispRows, 'download_mbps')).toFixed(1) : null,
-      isp_n:         ispRows.length,
+      city_avg_dl:   d.city_avg_dl,
+      city_avg_ping: d.city_avg_ping,
+      city_n:        d.city_n,
+      isp_avg_dl:    d.isp_n >= 3 ? d.isp_avg_dl : null,
+      isp_n:         d.isp_n,
     };
   } catch { return null; }
 }
@@ -420,7 +417,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   } else {
     // 9. Fetch konteks regional (parallel-safe, timeout 2s, fails gracefully)
     const queryCity = revGeo.kabupaten || geo.city;
-    const ctx = await fetchRegionalContext(queryCity, geo.isp_asn, env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY);
+    const ctx = await fetchRegionalContext(queryCity, geo.isp_asn, env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
 
     // 10. Build Gemini prompt dengan konteks regional
     const isEN = lang === 'en';
