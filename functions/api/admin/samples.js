@@ -35,7 +35,7 @@ export async function onRequestGet({ request, env }) {
     order: 'created_at.desc',
     limit: String(limit),
   });
-  if (region) qs.set('region', `eq.${region}`);
+  // region filter dilakukan di JS setelah koreksi DIY (lihat bawah)
   if (loc === 'gps') qs.set('location_source', 'eq.gps');
   else if (loc === 'cf') qs.set('location_source', 'eq.cf');
 
@@ -52,6 +52,23 @@ export async function onRequestGet({ request, env }) {
     rows = await res.json();
   } catch (err) {
     return json(502, { ok: false, error: 'supabase_timeout' });
+  }
+
+  // Koreksi region DIY: kabupaten/kota DIY kadang masuk Central Java di raw data
+  const DIY_KAB  = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta']);
+  const DIY_CITY = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta',
+    'kota yogyakarta','kabupaten bantul','kabupaten sleman',
+    'kabupaten kulon progo','kabupaten gunungkidul']);
+  rows = rows.map(r => {
+    let corrected = r.region;
+    if (DIY_KAB.has((r.kabupaten || '').toLowerCase())) corrected = 'Yogyakarta';
+    else if (DIY_CITY.has((r.city || '').toLowerCase())) corrected = 'Yogyakarta';
+    return corrected !== r.region ? { ...r, region: corrected } : r;
+  });
+
+  // Filter region setelah koreksi (Supabase filter region=eq.X tidak bisa pakai raw value yang salah)
+  if (region) {
+    rows = rows.filter(r => (r.region || '') === region);
   }
 
   // Client-side search filter (Supabase free tier tidak support OR ilike gabungan)

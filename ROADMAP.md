@@ -418,6 +418,16 @@ Desain keputusan:
 
 ---
 
+### v2.32 — Fix region DIY di tabel Recent Tests admin (samples.js)
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **Root cause:** `/api/admin/samples` mengembalikan rows mentah dari `test_samples` tanpa koreksi region — tabel Recent Tests di admin tampilkan "Central Java" untuk Bantul, Yogyakarta (Danurejan), dll.
+- **Fix koreksi rows:** setiap row dimap lewat logika koreksi DIY yang sama (DIY_KAB + DIY_CITY) sebelum dikembalikan ke client.
+- **Fix filter region:** filter `region=eq.X` dipindah dari Supabase query ke JS setelah koreksi, agar filter "Yogyakarta" match data yang sebelumnya salah region.
+
+---
+
 ### v2.31 — Fix region DIY di admin dashboard (Bantul masuk Central Java di admin)
 **Tanggal:** 10 Des 2026
 
