@@ -82,7 +82,7 @@
         isp_sub: (n, pl) => `${n} ISP dalam ${pl} terakhir - klik header untuk sort`,
         isp_search: 'Cari ISP / kota...',
         isp_empty: 'Tidak ada data ISP.', isp_csv: '↓ CSV',
-        h2h_title: 'Perbandingan ISP', h2h_sub: 'Pilih dua ISP untuk dibandingkan', h2h_pick: 'Pilih ISP...', h2h_empty: 'Pilih dua ISP berbeda untuk melihat grafik.',
+        h2h_title: 'Perbandingan ISP', h2h_sub: 'Terbaik vs Terburuk berdasarkan rata-rata download', h2h_pick: 'Pilih ISP...', h2h_empty: 'Pilih dua ISP berbeda untuk melihat grafik.',
         // ISP table cols
         th_no:'#', th_isp:'ISP', th_prov:'Provinsi', th_city:'Kota',
         th_dl:'↓ DL (Mbps)', th_ul:'↑ UL (Mbps)', th_ping:'Ping (ms)',
@@ -154,7 +154,7 @@
         isp_sub: (n, pl) => `${n} ISPs in the last ${pl} - click header to sort`,
         isp_search: 'Search ISP / city...',
         isp_empty: 'No ISP data.', isp_csv: '↓ CSV',
-        h2h_title: 'ISP Comparison', h2h_sub: 'Select two ISPs to compare', h2h_pick: 'Select ISP...', h2h_empty: 'Select two different ISPs to see the chart.',
+        h2h_title: 'ISP Comparison', h2h_sub: 'Best vs Worst by average download', h2h_pick: 'Select ISP...', h2h_empty: 'Select two different ISPs to see the chart.',
         // ISP table cols
         th_no:'#', th_isp:'ISP', th_prov:'Province', th_city:'City',
         th_dl:'↓ DL (Mbps)', th_ul:'↑ UL (Mbps)', th_ping:'Ping (ms)',
@@ -254,6 +254,9 @@
 </head>
 <body class="min-h-screen">
 
+  <!-- Fixed pagination nav — kiri layar, hanya muncul saat tabel samples aktif -->
+  <div id="fixedPageNav" style="display:none" class="fixed left-3 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-1.5 bg-[#111827]/90 backdrop-blur border border-[#1f2937] rounded-xl p-2 shadow-xl"></div>
+
   <header class="sticky top-0 z-50 bg-[#0a0f1e] border-b bdr border-[#1f2937] px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2">
       <span class="text-[10px] font-bold tracking-widest text-red-400 bg-red-900/30 border border-red-800/50 px-2 py-0.5 rounded hidden sm:inline">INTERNAL</span>
@@ -340,20 +343,11 @@
       <div id="ispWrap" class="overflow-x-auto"><div class="h-32 skeleton m-4 rounded-xl"></div></div>
     </section>
 
-    <!-- ISP Head-to-Head -->
+    <!-- ISP Head-to-Head: Best vs Worst otomatis -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937]">
         <h2 id="h2hTitle" class="text-sm font-semibold">Perbandingan ISP</h2>
-        <p id="h2hSub" class="text-xs text-gray-500 mt-0.5">Pilih dua ISP untuk dibandingkan</p>
-      </div>
-      <div class="px-5 py-4 flex flex-wrap gap-3 items-center">
-        <select id="h2hA" onchange="renderH2H()" class="bg-[#0d1117] border border-[#1f2937] text-gray-300 text-xs rounded-lg px-3 py-1.5 min-w-[160px]">
-          <option value="">Pilih ISP A...</option>
-        </select>
-        <span class="text-gray-600 text-xs font-mono">vs</span>
-        <select id="h2hB" onchange="renderH2H()" class="bg-[#0d1117] border border-[#1f2937] text-gray-300 text-xs rounded-lg px-3 py-1.5 min-w-[160px]">
-          <option value="">Pilih ISP B...</option>
-        </select>
+        <p id="h2hSub" class="text-xs text-gray-500 mt-0.5">Terbaik vs Terburuk berdasarkan rata-rata download</p>
       </div>
       <div id="h2hWrap" class="px-5 pb-5"></div>
     </section>
@@ -929,22 +923,26 @@
       const start = (_samplesPage - 1) * SAMPLES_PER_PAGE;
       const pageRows = filtered.slice(start, start + SAMPLES_PER_PAGE);
 
-      const paginationHtml = totalPages <= 1 ? '' : `
-        <div class="flex items-center justify-between px-4 py-3 border-t bdr border-[#1f2937] text-xs text-gray-500">
-          <span>${start+1}–${Math.min(start+SAMPLES_PER_PAGE,filtered.length)} dari ${filtered.length}</span>
-          <div class="flex items-center gap-1">
-            <button onclick="samplesGoPage(${_samplesPage-1})" ${_samplesPage<=1?'disabled':''} class="px-2 py-1 rounded border border-[#1f2937] bdr hover:border-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">‹</button>
-            ${Array.from({length:Math.min(totalPages,5)},(_,i)=>{
-              let p; const half=2;
-              if(totalPages<=5) p=i+1;
-              else if(_samplesPage<=half+1) p=i+1;
-              else if(_samplesPage>=totalPages-half) p=totalPages-4+i;
-              else p=_samplesPage-half+i;
-              return `<button onclick="samplesGoPage(${p})" class="w-7 py-1 rounded border ${p===_samplesPage?'border-indigo-500 text-indigo-400':'border-[#1f2937] bdr hover:border-indigo-700'} transition-colors">${p}</button>`;
-            }).join('')}
-            <button onclick="samplesGoPage(${_samplesPage+1})" ${_samplesPage>=totalPages?'disabled':''} class="px-2 py-1 rounded border border-[#1f2937] bdr hover:border-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">›</button>
-          </div>
-        </div>`;
+      // Update fixed pagination nav
+      const pgNav = document.getElementById('fixedPageNav');
+      if (totalPages <= 1) {
+        pgNav.style.display = 'none';
+      } else {
+        pgNav.style.display = 'flex';
+        pgNav.innerHTML = `
+          <span class="text-[10px] text-gray-500 mb-1">${start+1}–${Math.min(start+SAMPLES_PER_PAGE,filtered.length)} / ${filtered.length}</span>
+          <button onclick="samplesGoPage(${_samplesPage-1})" ${_samplesPage<=1?'disabled':''} class="w-8 h-8 rounded border border-[#1f2937] bdr hover:border-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm">‹</button>
+          ${Array.from({length:Math.min(totalPages,5)},(_,i)=>{
+            let p; const half=2;
+            if(totalPages<=5) p=i+1;
+            else if(_samplesPage<=half+1) p=i+1;
+            else if(_samplesPage>=totalPages-half) p=totalPages-4+i;
+            else p=_samplesPage-half+i;
+            return `<button onclick="samplesGoPage(${p})" class="w-8 h-8 rounded border text-xs ${p===_samplesPage?'border-indigo-500 text-indigo-400':'border-[#1f2937] bdr hover:border-indigo-700'} transition-colors">${p}</button>`;
+          }).join('')}
+          <button onclick="samplesGoPage(${_samplesPage+1})" ${_samplesPage>=totalPages?'disabled':''} class="w-8 h-8 rounded border border-[#1f2937] bdr hover:border-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm">›</button>`;
+      }
+      const paginationHtml = '';
 
       $('samplesWrap').innerHTML=`
         <table class="w-full text-xs" id="samplesTable">
@@ -969,7 +967,7 @@
           <tbody class="text-gray-300" id="samplesTbody">
             ${pageRows.map((r,i)=>rowHtml(r, start+i)).join('')}
           </tbody>
-        </table>${paginationHtml}`;
+        </table>`;
     }
 
     function sortSamples(col) {
@@ -1090,25 +1088,17 @@
       $('autoBtn').classList.remove('text-green-400'); $('autoBtn').classList.add('text-gray-400');
     }
 
-    // ── ISP Head-to-Head ─────────────────────────────────────────────────────
-    function populateH2H(rows) {
-      const isps = [...new Set(rows.map(r => r.isp_name).filter(Boolean))].sort();
-      ['h2hA','h2hB'].forEach(id => {
-        const sel = $(id);
-        const cur = sel.value;
-        sel.innerHTML = `<option value="">${t('h2h_pick')}</option>` +
-          isps.map(n => `<option value="${n}"${n===cur?' selected':''}>${n}</option>`).join('');
-      });
-    }
+    // ── ISP Head-to-Head: best vs worst otomatis ─────────────────────────────
+    function populateH2H() { renderH2H(); }
 
     function renderH2H() {
       const wrap = $('h2hWrap');
-      const a = $('h2hA')?.value, b = $('h2hB')?.value;
-      if (!a || !b || a === b) { wrap.innerHTML = `<p class="text-xs text-gray-600 pb-2">${t('h2h_empty')}</p>`; return; }
-      const rows = _data?.national || [];
-      const ra = rows.find(r => r.isp_name === a);
-      const rb = rows.find(r => r.isp_name === b);
-      if (!ra || !rb) { wrap.innerHTML = `<p class="text-xs text-gray-600 pb-2">${t('h2h_empty')}</p>`; return; }
+      const rows = (_data?.national || []).filter(r => r.isp_name && r.avg_download_mbps != null);
+      if (rows.length < 2) { wrap.innerHTML = '<p class="text-xs text-gray-600 pb-2">Data ISP belum cukup.</p>'; return; }
+      const sorted = [...rows].sort((x,y) => (y.avg_download_mbps||0) - (x.avg_download_mbps||0));
+      const ra = sorted[0];
+      const rb = sorted[sorted.length - 1];
+      const a = ra.isp_name, b = rb.isp_name;
 
       const metrics = [
         { key: 'avg_download_mbps', label: 'Download', unit: 'Mbps', fmt: v => v!=null?(+v).toFixed(1):'-', colorA: '#818cf8', colorB: '#34d399', lowerBetter: false },
@@ -1124,9 +1114,9 @@
       let html = `<div class="space-y-5 pt-1">`;
 
       // Legend
-      html += `<div class="flex gap-5 text-xs">
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-indigo-400"></span><span class="text-gray-300 font-medium">${a}</span></span>
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-emerald-400"></span><span class="text-gray-300 font-medium">${b}</span></span>
+      html += `<div class="flex gap-5 text-xs pt-1">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-indigo-400"></span><span class="text-gray-300 font-medium">${a}</span><span class="text-[10px] text-indigo-300 ml-0.5">🏆 Terbaik</span></span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-emerald-400"></span><span class="text-gray-300 font-medium">${b}</span><span class="text-[10px] text-gray-500 ml-0.5">↓ Terburuk</span></span>
       </div>`;
 
       for (const m of metrics) {
