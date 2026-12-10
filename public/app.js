@@ -175,7 +175,7 @@ async function measureIdlePing(rounds = 10) {
       await fetch(`/api/ping?_=${Date.now()}-${i}`, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
     } catch {}
     times.push(performance.now() - t0);
-    if (i % 2 === 0) ui.prog((i / rounds) * 100, 'Idle ping');
+    if (i % 2 === 0) ui.prog((i / rounds) * 100, t('prog_ping'));
     await wait(80);
   }
 
@@ -220,7 +220,7 @@ async function measureDownload() {
     const elapsed = performance.now() - t0;
     const pct = Math.min(elapsed / MAX_MS * 100, 95);
     const speedNow = totalBytes > 0 ? (totalBytes * 8 / 1e6) / (elapsed / 1000) : 0;
-    ui.prog(pct, 'Download');
+    ui.prog(pct, t('prog_dl'));
     ui.arc(speedNow, 500);
     ui.num(speedNow);
   }, 150);
@@ -347,9 +347,9 @@ function renderDiag(result) {
 
   // QoE ratings — field asli dari Gemini schema: streaming_4k, video_call, gaming
   const labels = {
-    streaming_4k: '4K Streaming',
-    video_call:   'Video Call',
-    gaming:       'Gaming Kompetitif',
+    streaming_4k: t('qoe_4k'),
+    video_call:   t('qoe_call'),
+    gaming:       t('qoe_game'),
   };
   const colorMap = {
     Excellent: 'text-green-400',
@@ -385,9 +385,9 @@ async function loadLeaderboard() {
 
     $('leaderboard').classList.remove('hidden');
     $('activitySummary').innerHTML = [
-      { value: totalTes,        label: 'tes dilakukan',    color: 'text-indigo-400' },
-      { value: totalKota || '—', label: 'kota terpantau',  color: 'text-teal-400'   },
-      { value: avgDl + ' Mbps', label: 'rata-rata unduh',  color: 'text-violet-400' },
+      { value: totalTes,         label: t('stat_tests'),   color: 'text-indigo-400' },
+      { value: totalKota || '—', label: t('stat_cities'),  color: 'text-teal-400'   },
+      { value: avgDl + ' Mbps',  label: t('stat_avg_dl'), color: 'text-violet-400' },
     ].map(c => `
       <div>
         <div class="text-xl font-semibold font-mono ${c.color}">${c.value}</div>
@@ -420,7 +420,7 @@ async function startTest() {
     const hw = getHardwareTelemetry();
 
     // ── 1. Idle ping ──────────────────────────────────────────────────────────
-    ui.status('Mengukur latency baseline…');
+    ui.status(t('status_ping'));
     ui.phase('idle ping');
     ui.color('gPing');
     ui.unit('ms');
@@ -442,13 +442,13 @@ async function startTest() {
     const gpsPromise = getUserLocation(cfLat, cfLon);
 
     // ── 2. Download ───────────────────────────────────────────────────────────
-    ui.status('Mengukur kecepatan unduh…');
+    ui.status(t('status_dl'));
     ui.phase('download');
     ui.color('gDl');
     ui.unit('Mbps');
     $('gMax').textContent = '500';
     ui.resetArc();
-    ui.think('Menganalisa pola throughput multi-stream…');
+    ui.think(t('think_dl'));
 
     const dl = await measureDownload();
     await animTo(dl.speed, 500, 400);
@@ -462,13 +462,13 @@ async function startTest() {
     if (bloatEstimate) showBloatBadge(bloatEstimate);
 
     // ── 3. Upload ─────────────────────────────────────────────────────────────
-    ui.status('Mengukur kecepatan unggah…');
+    ui.status(t('status_ul'));
     ui.phase('upload');
     ui.color('gUl');
     ui.unit('Mbps');
     $('gMax').textContent = '200';
     ui.resetArc();
-    ui.think('Mengukur throughput unggah…');
+    ui.think(t('think_ul'));
 
     const ul = await measureUpload();
     await animTo(ul.speed, 200, 400);
@@ -478,7 +478,7 @@ async function startTest() {
     $('cardUl').style.opacity = '1';
 
     // ── 4. Packet loss ────────────────────────────────────────────────────────
-    ui.status('Mengukur packet loss…');
+    ui.status(t('status_loss'));
     ui.phase('packet loss');
     const pktLoss = await estimatePacketLoss(10);
 
@@ -503,9 +503,9 @@ async function startTest() {
     $('extraRow').style.opacity  = '1';
 
     // ── 5. AI analysis ────────────────────────────────────────────────────────
-    ui.status('Meminta diagnosis AI dari Gemini…');
+    ui.status(t('status_ai'));
     ui.phase('analyzing');
-    ui.think('Menyintesis semua data probe untuk diagnosis akhir…');
+    ui.think(t('think_ai'));
 
     // Tunggu GPS (sudah diminta sejak idle ping selesai, jadi ada ~8s window)
     const loc = await gpsPromise;
@@ -567,22 +567,22 @@ async function startTest() {
       locEl.classList.remove('hidden');
       locEl.classList.add('flex');
       if (locSrc === 'gps') {
-        const acc = loc && loc.accuracy_m ? ` ±${Math.round(loc.accuracy_m)}m` : '';
         $('locBadgeIcon').textContent = '📍';
-        $('locBadgeText').textContent = `GPS · akurat${acc}`;
+        $('locBadgeText').textContent = loc && loc.accuracy_m ? `${t('loc_gps')} ±${Math.round(loc.accuracy_m)}m` : t('loc_gps');
         locEl.className = locEl.className.replace(/border-\S+/g, '');
         locEl.classList.add('border-green-700', 'bg-green-900/30', 'text-green-300');
-        locEl.title = 'Lokasi dari GPS perangkat — akurasi tinggi, bisa sampai kelurahan';
+        locEl.title = t('loc_gps_title');
       } else {
         $('locBadgeIcon').textContent = '🌐';
-        $('locBadgeText').textContent = 'Perkiraan kota';
+        $('locBadgeText').textContent = t('loc_city');
         locEl.className = locEl.className.replace(/border-\S+/g, '');
         locEl.classList.add('border-yellow-700', 'bg-yellow-900/20', 'text-yellow-400');
-        locEl.title = 'Lokasi dari data jaringan CF — estimasi kota, bukan GPS';
+        locEl.title = t('loc_city_title');
       }
     }
 
     // Render diagnosis card
+    window._lastResult = result;
     renderDiag(result);
 
     // Reset gauge to show download
@@ -593,8 +593,8 @@ async function startTest() {
     ui.conf(null);
     ui.arc(dl.speed, 500);
 
-    ui.status('Tes selesai');
-    btn.textContent = 'Ulangi Tes';
+    ui.status(t('status_done'));
+    btn.textContent = t('retry');
 
   } catch (err) {
     console.error(err);
@@ -607,8 +607,8 @@ async function startTest() {
       else if (err instanceof TypeError) code = 'no_connection';
     }
     showError(code || 'default');
-    ui.status('Tes dihentikan');
-    btn.textContent = 'Mulai Tes';
+    ui.status(t('status_stopped'));
+    btn.textContent = t('start');
   } finally {
     busy    = false;
     btn.disabled = false;
