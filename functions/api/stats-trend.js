@@ -14,7 +14,7 @@ export async function onRequest(context) {
   };
 
   const cache    = await caches.open('isp-stats');
-  const cacheKey = new Request('https://cache/isp-stats-trend-30d');
+  const cacheKey = new Request('https://cache/isp-stats-trend-30d-v2');
   const hit      = await cache.match(cacheKey);
   if (hit) {
     return new Response(hit.body, {
