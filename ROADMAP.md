@@ -427,6 +427,8 @@ Perubahan:
 - Lokasi yang diubah: `<title>` tag, `document.title` JS strings, `<meta name="description">` content, LANG/i18n string values (`page_title`, `footer_note`, tooltip titles), dan teks disclaimer/body yang terlihat di halaman.
 - Em dash sebagai placeholder nilai kosong (misal `'—'` di sel tabel kosong) **tidak diubah** — fungsinya berbeda (bukan pemisah judul).
 
+Bugfix menyusul: `admin.html` juga menyisakan em dash di placeholder nilai kosong tabel (sel ISP, region, kota, kecamatan, kelurahan, DL/UL/ping, dll.). Semua diganti ke `'-'` untuk konsistensi penuh (**commit:** `b35b9ae`).
+
 ---
 
 ### v2.19 — Audit menyeluruh semua halaman
