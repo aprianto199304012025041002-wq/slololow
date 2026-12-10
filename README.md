@@ -1,42 +1,40 @@
-# SlololoW — AI Internet Speed Test v2
+# SlololoW — AI Internet Speed Test
 
-Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** menggunakan Cloudflare Pages/Functions + Gemini 2.5 Flash + Supabase PostgreSQL.
+Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** untuk PBS Komdigi, dibangun di atas Cloudflare Pages/Functions + Gemini 2.5 Flash + Supabase PostgreSQL.
 
 🔗 Live: **slololow.pages.dev**
 
 > Untuk sejarah pengembangan lengkap, keputusan teknis, dan rencana ke depan, baca **[ROADMAP.md](./ROADMAP.md)** — itu source of truth proyek ini.
 
-## Fitur utama
+---
+
+## Fitur Utama
 
 | Fitur | Keterangan |
 |---|---|
 | **Idle + Loaded Latency** | 10 baseline ping → concurrent ping saat download/upload → deteksi bufferbloat |
-| **Bufferbloat Grade A–F** | Grading ilmiah berdasarkan delta idle vs loaded ping |
-| **Gemini 2.5 Flash AI** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia atau Inggris (mengikuti pilihan bahasa user) |
-| **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → hemat kuota Gemini |
-| **GPS + lokasi presisi** | Lokasi presisi dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
-| **Reverse geocoding** | Nominatim/OpenStreetMap — dua call paralel: `zoom=16` (kelurahan/kecamatan) + `zoom=8` (kabupaten/kota). Zoom=8 = admin_level 6 Indonesia, akurat untuk seluruh 514 kabupaten/kota tanpa daftar hardcode |
-| **IP terenkripsi** | AES-256-GCM, tidak pernah disimpan plain text |
-| **CIA Triad Security** | Turnstile + HMAC nonce + hashed IP + CSP headers + rate limit. Role `anon` hanya SELECT pada view publik — tidak ada INSERT/UPDATE/DELETE ke tabel raw data |
-| **Cloudflare `request.cf`** | ISP/kota/ASN/region dari edge Cloudflare — tanpa GeoIP API pihak ketiga |
-| **Error state UI** | 16 jenis error dipetakan ke pesan Bahasa Indonesia yang jelas |
-| **Sentry monitoring** | Error tracking client-side otomatis |
-| **Statistik wilayah** | Statistik agregat per provinsi (tanpa ranking ISP) + grafik tren per jam + peta choropleth + tabel kota dengan pagination 15 baris/halaman - semua data 24 jam terakhir |
-| **Dashboard admin** | Halaman `/admin` untuk petugas Komdigi — data ISP lengkap, alert degradasi, auth token, toggle bahasa ID/EN, dark/light theme, sortable table, expand row detail, export CSV, limit selector 100/200/500, period selector 24j/7h/30h, tren per jam (1d) atau per hari (7d/30d), pagination 20 baris/halaman + sort semua kolom + filter provinsi di recent tests |
-| **Indikator presisi lokasi** | Badge GPS/CF di hasil tes — bedakan lokasi akurat (GPS) vs perkiraan kota (CF) |
-| **Badge lokasi** | Tampilkan nama kelurahan/kecamatan (GPS) atau kota (CF) di badge hasil tes |
-| **Stage-based layout** | Pre-test: gauge fullscreen centered, footer selalu terlihat (flexbox). Saat tes: gauge mengecil. Selesai: panel hasil animate in satu per satu |
-| **Akurasi wilayah stats** | Kolom Kota di halaman stats pakai `kabupaten` dari Nominatim (bukan nama desa dari CF). Badge GPS/CF menandai sumber data tiap baris. Kecamatan tampil sebagai sub-label di bawah nama kota jika ada data. Region DIY dikoreksi empat lapis: (1) `kabupaten IN (Sleman,Bantul,...)` untuk GPS rows di SQL view/RPC, (2) `city IN (Bantul,Sleman,...)` untuk CF rows tanpa GPS di SQL view/RPC, (3) `fixRegion()` di `admin/stats.js` + `admin/samples.js` agar tabel Recent Tests dan leaderboard admin juga benar, (4) SQL `UPDATE test_samples` backfill seluruh data historis → 0 rows salah region di database |
-| **Tree collapsible stats** | Tabel per wilayah di halaman stats berbentuk tree 3 level: **Kabupaten/Kota → Kecamatan → Kelurahan**. Klik baris untuk expand/collapse. DL/UL/ping tiap level dihitung sebagai weighted average |
-| **Teks & disclaimer stats** | Perbaikan semua note/disclaimer di halaman stats: label kabupaten/kota benar, hint klik expand, footer window waktu per seksi (30 hari provinsi / 24 jam kota), note peta bilingual (ID/EN) menjelaskan arti warna & abu-abu. Footer note kini i18n (berubah saat toggle ID/EN) |
-| **Akurasi kabupaten stats** | Perbaikan row lama dengan `kabupaten NULL` via SQL hardcode: kecamatan Yogyakarta kota (Danurejan, Gondokusuman, dll.), Gilingan→Surakarta, Muja-muju→Yogyakarta. Semua row GPS kini `kabupaten IS NOT NULL` | Lanjutan v2.12: backfill Gilingan (Surakarta) dan Muja-muju (Yogyakarta) via SQL hardcode. Semua row GPS kini punya kabupaten yang benar (0 NULL). |
-| **Favicon & title tab** | Ikon tab browser (`rel="icon"`) + apple-touch-icon terpasang di semua 6 halaman. Title tab ikut toggle ID/EN: stats, privacy, terms, api-docs masing-masing punya judul Bahasa Indonesia dan Inggris |
-| **Meta description** | Semua halaman publik (index, stats, privacy, terms, api-docs) punya `<meta name="description">` untuk preview link di mesin pencari dan aplikasi chat |
-| **Konsistensi teks** | Semua em dash (`—`) di judul, meta description, disclaimer, teks UI, dan placeholder nilai kosong di tabel diganti dengan single dash (`-`) di seluruh 6 halaman |
-| **Dark/Light theme** | Toggle tema gelap/terang di semua halaman, tersimpan di localStorage |
-| **Bahasa ID/EN** | Toggle bahasa Indonesia/Inggris di semua halaman (index, stats, privacy, terms, api-docs, **admin**); prompt AI ke Gemini juga menyesuaikan bahasa aktif |
+| **Bufferbloat Grade A–F** | Grading ilmiah berdasarkan delta idle vs loaded ping (referensi IETF RFC 8290) |
+| **Gemini 2.5 Flash AI** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia atau Inggris |
+| **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → hemat kuota Gemini API |
+| **GPS + lokasi presisi** | Lokasi akurat dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
+| **Reverse geocoding** | Nominatim/OpenStreetMap — dua call paralel: `zoom=16` (kelurahan/kecamatan) + `zoom=8` (kabupaten/kota) |
+| **IP terenkripsi** | AES-256-GCM, tidak pernah disimpan plain text di database |
+| **IP di-hash harian** | HMAC-SHA256 dengan salt harian — hanya untuk rate limit, tidak bisa dipakai identifikasi |
+| **Turnstile hard-fail** | Jika `TURNSTILE_SECRET` tidak dikonfigurasi, server menolak semua request (tidak ada bypass) |
+| **HMAC nonce anti-replay** | Nonce single-use, window 3–60 detik, disimpan di CF Cache untuk cek replay |
+| **Rate limiting** | 3 req/60 detik per IP hash. Response 429 menyertakan `Retry-After` header dan pesan dinamis |
+| **Outlier detection** | `is_valid_sample` otomatis `false` jika upload=0, packet_loss≥100%, download<0.5 Mbps, atau ping>5000 ms |
+| **Share link per tes** | UUID unik per sample — `/result?id=UUID` publik dengan field aman (tanpa IP, koordinat GPS, hardware info) |
+| **History tes lokal** | IndexedDB di browser — 20 entry terakhir, tidak ada data yang dikirim ke server, bisa dihapus manual |
+| **Statistik wilayah** | Statistik agregat per provinsi (tanpa ranking ISP) + grafik tren per jam + peta choropleth + tree kabupaten/kecamatan/kelurahan |
+| **Badge persentil kota** | Badge Atas/Bawah rata-rata nasional di tabel kota berdasarkan persentil p25/p75 — tanpa nama ISP |
+| **Dashboard admin** | `/admin` untuk Komdigi: ISP nasional, alert degradasi, recent tests, export CSV, ISP head-to-head chart, filter provinsi, period 24j/7h/30h |
+| **Koreksi region DIY** | 4 lapis: SQL view/RPC → `fixRegion()` di admin API → SQL backfill historis → semua Bantul/Sleman/dll selalu masuk DIY |
 | **PWA** | Bisa di-install di Android/iOS home screen |
+| **Multi-bahasa ID/EN** | Toggle bahasa di semua halaman; prompt Gemini juga menyesuaikan bahasa aktif |
+| **Dark/Light theme** | Tersimpan di localStorage |
 | **Auto-rollup DB** | pg_cron pruning otomatis agar Supabase free tier tidak penuh |
+| **Telegram alert** | Notifikasi degradasi ISP otomatis ke Telegram jika download turun >30% atau ping naik >50% |
 
 ---
 
@@ -44,22 +42,427 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 
 ```
 Browser (PWA)
-  ├── /api/ping             → idle ping + HMAC nonce + full CF geo metadata
+  ├── /api/ping             → idle ping + HMAC nonce issuer + full CF geo metadata
   ├── /api/download         → streaming blob (max 25 MB / 4s)
-  ├── /api/upload           → upload sinkhole (max 2 MB)
+  ├── /api/upload           → upload sinkhole (max 2 MB, buang bytes, ukur throughput)
   ├── /api/analyze          → Turnstile → HMAC verify → rate limit → reverse geocode
   │                                     → quantized cache → Gemini 2.5 Flash
-  │                                     → Supabase insert (non-blocking)
+  │                                     → Supabase insert (non-blocking, via waitUntil)
+  ├── /api/result           → GET per sample_id (field aman saja, tanpa IP/koordinat/hardware)
   ├── /api/stats            → edge-cached (5 min) leaderboard ISP per kota, 24 jam
   ├── /api/stats-national   → edge-cached (10 min) leaderboard ISP nasional, 7 hari
-  └── /api/stats-trend      → edge-cached (10 min) tren harian per provinsi, 30 hari
+  ├── /api/stats-trend      → edge-cached (10 min) tren harian per provinsi, 30 hari
+  ├── /api/alert-check      → deteksi degradasi ISP + notifikasi Telegram
+  ├── /api/keepalive        → anti-pause Supabase (dipanggil cron tiap 3 hari)
+  └── /api/admin/*          → endpoint internal (auth token wajib)
+      ├── stats             → ISP nasional + meta provinsi; region DIY dikoreksi
+      ├── samples           → recent tests raw; region DIY dikoreksi sebelum dikirim
+      └── degradation       → status degradasi ISP real-time
 
-Halaman statis: index.html, stats.html, admin.html, api-docs.html, privacy.html, terms.html
+Halaman statis:
+  index.html, stats.html, result.html, admin.html, api-docs.html, privacy.html, terms.html
 ```
 
 ---
 
-## Arsitektur & Flow Kerja
+## CIA Triad — Implementasi Keamanan
+
+Bagian ini menjelaskan bagaimana aplikasi mengimplementasikan tiga pilar keamanan informasi: **Confidentiality** (Kerahasiaan), **Integrity** (Integritas), dan **Availability** (Ketersediaan).
+
+---
+
+### C — Confidentiality (Kerahasiaan)
+
+Memastikan data sensitif tidak dapat diakses oleh pihak yang tidak berwenang.
+
+#### 1. Enkripsi IP Address — AES-256-GCM
+
+IP pengguna **tidak pernah disimpan sebagai teks biasa** di database. Setiap IP dienkripsi menggunakan AES-256-GCM sebelum disimpan:
+
+```js
+// functions/api/analyze.js
+async function encryptIP(ip, aesKeyHex) {
+  const keyBytes = Uint8Array.from(aesKeyHex.match(/.{2}/g).map(h => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['encrypt']);
+  const iv  = crypto.getRandomValues(new Uint8Array(12));        // IV baru tiap request
+  const enc = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(ip));
+  const combined = new Uint8Array(iv.byteLength + enc.byteLength);
+  combined.set(iv);
+  combined.set(new Uint8Array(enc), iv.byteLength);
+  return btoa(String.fromCharCode(...combined));                  // iv + ciphertext, base64
+}
+```
+
+- Kunci (`AES_KEY`) hanya ada di environment variables Cloudflare Pages — tidak pernah di kode
+- IV baru di-generate acak per request sehingga dua IP yang sama menghasilkan ciphertext berbeda
+- Tanpa `AES_KEY`, kolom `ip_encrypted` NULL — data tetap tersimpan, IP tetap tidak terbaca
+
+#### 2. Hashing IP Harian — HMAC-SHA256
+
+Untuk rate limiting, IP di-hash menggunakan HMAC-SHA256 dengan **salt harian**:
+
+```js
+async function hashIP(ip, hmacKey) {
+  const date = new Date().toISOString().slice(0, 10);            // "2026-12-10"
+  const data = new TextEncoder().encode(`${ip}:${hmacKey}:${date}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+```
+
+- Hash berubah setiap hari — satu hash dari hari kemarin tidak bisa dipakai untuk melacak IP yang sama hari ini
+- Kolom `ip_daily_hash` di database hanya berisi 16 karakter hex — tidak bisa di-reverse ke IP asli tanpa `HMAC_SECRET`
+- Digunakan **hanya untuk rate limiting**, bukan untuk identifikasi atau profiling pengguna
+
+#### 3. Semua Secret di Environment Variables
+
+Tidak ada satu pun API key atau secret yang di-commit ke repository:
+
+| Variable | Fungsi |
+|---|---|
+| `GEMINI_API_KEY` | Akses Gemini 2.5 Flash |
+| `SUPABASE_URL` | Endpoint Supabase |
+| `SUPABASE_SERVICE_KEY` | Write access ke database (tidak pernah dikirim ke client) |
+| `SUPABASE_ANON_KEY` | Read-only stats publik |
+| `TURNSTILE_SECRET` | Verifikasi bot protection server-side |
+| `HMAC_SECRET` | Kunci HMAC nonce + salt hashing IP |
+| `AES_KEY` | Kunci enkripsi AES-256-GCM untuk IP |
+| `ADMIN_TOKEN` | Auth token dashboard internal `/admin` |
+| `ALERT_SECRET` | Proteksi endpoint `/api/alert-check` dan `/api/keepalive` |
+| `TELEGRAM_BOT_TOKEN` | Notifikasi degradasi ISP (opsional) |
+| `TELEGRAM_CHAT_ID` | Tujuan notifikasi Telegram (opsional) |
+| `SENTRY_DSN` | Error tracking server-side (opsional) |
+
+#### 4. RLS Supabase — Zero Write Access untuk Publik
+
+Row Level Security (RLS) di Supabase dikonfigurasi agar:
+- Role `anon` (kunci publik) **hanya bisa SELECT** pada SQL view publik yang sudah diagregat
+- INSERT/UPDATE/DELETE ke tabel `test_samples` hanya via `service_role` key yang ada di server-side
+- View publik tidak mengekspos: `ip_encrypted`, `ip_daily_hash`, `latitude`, `longitude`, `hardware_concurrency`, `device_memory_gb`
+
+#### 5. Endpoint `/api/result` — Field Filtering
+
+Share link per tes hanya mengembalikan field yang aman:
+
+```
+✅ Dikembalikan: id, created_at, isp_name, city, kabupaten, kecamatan, kelurahan,
+                  region, country, location_source, download_mbps, upload_mbps,
+                  idle_ping_ms, jitter_ms, packet_loss_pct, bufferbloat_grade,
+                  inferred_network, is_valid_sample, ai_diagnosis
+
+❌ Tidak dikembalikan: ip_encrypted, ip_daily_hash, latitude, longitude,
+                        gps_accuracy_m, hardware_concurrency, device_memory_gb
+```
+
+#### 6. Dashboard Admin — `noindex` + Auth Token
+
+- `admin.html` menyertakan `<meta name="robots" content="noindex">` — tidak terindeks mesin pencari
+- Semua endpoint `/api/admin/*` mewajibkan header `Authorization: Bearer <ADMIN_TOKEN>`
+- Tanpa token yang valid, server merespons 401
+
+#### 7. History Tes — IndexedDB Lokal
+
+History tes disimpan sepenuhnya di browser user (IndexedDB), bukan di server:
+- Tidak ada data yang dikirim ke server saat membuka panel history
+- Konten: `sample_id`, waktu tes, metrik (DL/UL/ping/score), lokasi — tanpa IP
+- Auto-prune 20 entry — data lama dihapus otomatis
+- User bisa hapus manual dengan tombol "Hapus Semua"
+
+---
+
+### I — Integrity (Integritas)
+
+Memastikan data yang masuk valid, tidak dimanipulasi, dan berasal dari sumber sah.
+
+#### 1. Cloudflare Turnstile — Hard-Fail
+
+Bot protection diimplementasikan dengan **hard-fail**: jika `TURNSTILE_SECRET` tidak dikonfigurasi, **semua request ditolak** — tidak ada fallback yang mem-bypass verifikasi:
+
+```js
+async function verifyTurnstile(token, secret, clientIP) {
+  if (!secret) throw new Error("turnstile_not_configured");   // ← hard-fail
+  const fd = new FormData();
+  fd.append('secret', secret);
+  fd.append('response', token);
+  fd.append('remoteip', clientIP);
+  const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST', body: fd,
+  });
+  const d = await r.json();
+  if (!d.success) throw new Error('turnstile_failed');
+}
+```
+
+Turnstile menggunakan mode **Invisible** — tidak menampilkan CAPTCHA ke user kecuali terdeteksi mencurigakan.
+
+#### 2. HMAC Nonce — Anti-Replay
+
+Setiap sesi tes mendapat nonce dari `/api/ping` yang di-sign dengan HMAC-SHA256:
+
+```
+format: <nonce>:<timestamp>:<signature_hex>
+window: 3–60 detik (terlalu cepat atau terlalu lambat → ditolak)
+replay: nonce disimpan di CF Cache max-age=120 detik — request kedua dengan nonce yang sama → ditolak
+```
+
+```js
+async function verifyNonce(token, hmacSecret) {
+  // ...parse + verify signature...
+  const cacheKey = `https://nonce-store/${nonce}`;
+  const hit = await caches.default.match(cacheKey);
+  if (hit) throw new Error('nonce_replayed');                  // ← tolak replay
+  await caches.default.put(cacheKey, new Response('used', {
+    headers: { 'Cache-Control': 'max-age=120' },
+  }));
+}
+```
+
+#### 3. Physics Sanity Check — Sanitasi Input
+
+Sebelum diproses, semua metrik divalidasi terhadap batas fisik yang wajar:
+
+```js
+function sanitize(d) {
+  const dl   = parseFloat(d.download_mbps);
+  const ul   = parseFloat(d.upload_mbps);
+  const ping = parseFloat(d.idle_ping_ms);
+  if (isNaN(dl)   || dl   < 0 || dl   > 10000) throw new Error('bad_download');
+  if (isNaN(ul)   || ul   < 0 || ul   > 10000) throw new Error('bad_upload');
+  if (isNaN(ping) || ping <= 0 || ping > 10000) throw new Error('bad_ping');
+  return { dl, ul, ping };
+}
+```
+
+#### 4. Outlier Detection — `is_valid_sample`
+
+Sample yang secara teknis mustahil atau indikasi koneksi putus otomatis ditandai `is_valid_sample = false`:
+
+```js
+function isValidSample(dl, ul, ping, loss) {
+  if (ul != null && ul === 0)       return false;  // upload gagal total
+  if (loss != null && loss >= 100)  return false;  // koneksi putus saat tes
+  if (dl != null && dl < 0.5)      return false;  // download terlalu rendah
+  if (ping != null && ping > 5000) return false;  // ping timeout
+  return true;
+}
+```
+
+Sample invalid tetap disimpan di database (untuk audit) tetapi dikecualikan dari statistik agregat dan leaderboard.
+
+#### 5. UUID Server-Side per Sample
+
+UUID untuk share link di-generate di edge sebelum `waitUntil(saveToSupabase)`:
+
+```js
+const sampleId = crypto.randomUUID();             // di edge, bukan client
+const row = { id: sampleId, ... };
+waitUntil(saveToSupabase(row, ...));              // non-blocking
+return Response({ sample_id: sampleId, ... });   // user langsung dapat UUID
+```
+
+Client tidak bisa memilih UUID sendiri — UUID selalu dari server.
+
+#### 6. PostgreSQL CHECK Constraints
+
+Schema Supabase mendefinisikan constraint tambahan di level database:
+- `download_mbps` dan `upload_mbps` tidak boleh negatif
+- `packet_loss_pct` antara 0–100
+- `bufferbloat_grade` harus salah satu dari `A`, `B`, `C`, `D`, `F`
+
+Ini memastikan integritas data bahkan jika validasi server-side berhasil di-bypass.
+
+#### 7. Netralitas Data — Kebijakan Internal
+
+Data statistik yang ditampilkan di halaman publik (`/stats`) **tidak menyebut nama ISP** dan tidak menampilkan ranking ISP secara langsung. Kebijakan ini diterapkan untuk menjaga netralitas dan menghindari opini yang menggiring masyarakat memilih satu ISP atas ISP lain.
+
+Dashboard admin (`/admin`) menampilkan data ISP lengkap hanya untuk petugas Komdigi yang terautentikasi.
+
+---
+
+### A — Availability (Ketersediaan)
+
+Memastikan layanan tetap dapat diakses oleh pengguna yang sah, dan terlindung dari abuse.
+
+#### 1. Rate Limiting — 3 Request per 60 Detik
+
+Dibatasi per IP hash menggunakan Cloudflare Cache sebagai shared state:
+
+```js
+async function checkRateLimit(ipHash) {
+  const cache = caches.default;
+  const key = `https://rl/${ipHash}`;
+  const hit = await cache.match(key);
+  const count = hit ? parseInt(await hit.text()) : 0;
+  if (count >= 3) {
+    const age = parseInt(hit?.headers?.get('Age') || '0');
+    const retryAfter = Math.max(1, 60 - age);
+    const e = new Error('rate_limited');
+    e.retryAfter = retryAfter;
+    throw e;
+  }
+  await cache.put(key, new Response(String(count + 1), {
+    headers: { 'Cache-Control': 'max-age=60' },
+  }));
+}
+```
+
+Response 429 menyertakan `Retry-After: N` header (standar HTTP) dan field `retry_after` di JSON. UI menampilkan pesan dinamis: *"Tunggu N detik sebelum tes lagi."*
+
+#### 2. Download Cap — 25 MB / 4 Detik
+
+Endpoint `/api/download` membatasi ukuran payload maksimum untuk mencegah bandwidth abuse:
+
+```
+max payload : 25 MB
+max durasi  : 4 detik (AbortSignal.timeout di client)
+stream      : adaptive multi-stream 2–8 koneksi paralel
+```
+
+Upload endpoint (`/api/upload`) berfungsi sebagai sinkhole — server hanya membaca dan membuang bytes, tidak menyimpan ke disk, maksimum 2 MB per request.
+
+#### 3. Gemini Circuit Breaker — Timeout 4.5 Detik
+
+Jika Gemini 2.5 Flash tidak merespons dalam 4.5 detik, aplikasi otomatis jatuh ke **fallback deterministik** — diagnosis berbasis rule tanpa AI:
+
+```js
+try {
+  diag = await callGemini(prompt, env.GEMINI_API_KEY);
+} catch (geminiErr) {
+  reportToSentry(env.SENTRY_DSN, geminiErr, { endpoint: 'analyze', step: 'gemini' });
+  diag = fallbackDiagnosis({ ...body, download_mbps: metrics.dl, idle_ping_ms: metrics.ping }, geo, lang);
+}
+```
+
+User tetap mendapat hasil tes + diagnosis meski Gemini sedang down.
+
+#### 4. Quantized AI Cache — Hemat Kuota + Respons Lebih Cepat
+
+Profil jaringan yang identik (ISP + kota + download bucket + ping bucket + bufferbloat + bahasa) **reuse hasil AI** dari Cloudflare Cache selama 1 jam:
+
+```js
+function quantizedKey(asn, city, dl, ping, bloat) {
+  const dlB   = Math.round(dl   / 10) * 10;    // bucket per 10 Mbps
+  const pingB = Math.round(ping / 10) * 10;    // bucket per 10 ms
+  return `ai_diag:${asn}:${city}:${dlB}:${pingB}:${bloat || 'X'}`;
+}
+```
+
+Cache hit tidak memanggil Gemini sama sekali → respons lebih cepat + tidak menguras kuota API.
+
+#### 5. Edge-Cached Stats Endpoints
+
+Endpoint statistik publik di-cache di edge Cloudflare:
+
+| Endpoint | Cache TTL | Coverage |
+|---|---|---|
+| `/api/stats` | 5 menit | ISP per kota, 24 jam terakhir |
+| `/api/stats-national` | 10 menit | ISP nasional, 7 hari |
+| `/api/stats-trend` | 10 menit | Tren provinsi, 30 hari |
+
+Traffic tinggi ke halaman `/stats` tidak menyentuh Supabase setiap request.
+
+#### 6. Auto-Pruning Database — pg_cron
+
+Baris mentah individual di tabel `test_samples` dihapus otomatis setelah 30 hari via pg_cron di Supabase. Hanya ringkasan statistik agregat (tanpa data individual) yang disimpan permanen. Ini mencegah Supabase free tier (500 MB) kehabisan ruang.
+
+#### 7. Anti-Pause Supabase
+
+Supabase free tier pause otomatis jika tidak ada aktivitas selama 7 hari. Endpoint `/api/keepalive` dipanggil oleh cron eksternal (cron-job.org) setiap 3 hari untuk mencegah ini.
+
+#### 8. Alert Degradasi ISP — Telegram
+
+Jika performa ISP turun signifikan, sistem otomatis mengirim notifikasi:
+- Download turun >30% dibanding baseline 1–7 jam sebelumnya
+- Ping naik >50% dibanding baseline
+- Cooldown 2 jam per ISP via Cloudflare Cache — mencegah spam notifikasi
+- Dipanggil via cron eksternal (cron-job.org) setiap 15 menit
+
+#### 9. Service Worker — Tidak Cache `/api/*`
+
+Service Worker (`sw.js`) menggunakan strategi **network-first** dan secara eksplisit **tidak meng-cache endpoint API**. Ini memastikan data tes selalu segar dan perubahan server-side langsung berlaku.
+
+---
+
+## Metode Pengukuran
+
+### Download
+
+Throughput diukur menggunakan **multi-stream TCP paralel** dengan ukuran payload yang adaptif. Ini mengikuti prinsip bahwa kecepatan TCP tunggal dibatasi oleh *bandwidth-delay product* (BDP = RTT × bandwidth), sehingga satu koneksi sering kali tidak mencapai kapasitas penuh jalur.
+
+**Fase pengukuran:**
+1. Warm-up 1 detik (data dibuang) untuk membiarkan TCP slow-start selesai
+2. Pengukuran aktif: throughput dicatat tiap 200 ms selama maks 4 detik — 2 sampai 8 stream adaptif
+3. Hasil akhir: **median** dari seluruh sampel throughput (lebih tahan outlier dibanding rata-rata)
+
+### Upload
+
+Metode serupa: multi-stream POST ke `/api/upload` yang berfungsi sebagai *sinkhole* — server membaca dan membuang bytes masuk tanpa menyimpannya, hanya mengukur laju penerimaan. Ini mencegah disk I/O server menjadi bottleneck palsu.
+
+### Ping & Jitter
+
+**Idle ping** diukur sebelum tes throughput:
+- 10 request berurutan ke `/api/ping`
+- RTT tiap request = `Date.now()` setelah response − `Date.now()` sebelum request
+- **Idle ping** = median 10 sampel RTT
+- **Jitter** = MAD (Median Absolute Deviation) dari 10 sampel RTT
+
+MAD dipilih dibanding standar deviasi karena lebih robust terhadap outlier.
+
+**Loaded ping** diukur secara konkuren saat download berlangsung:
+- 10 request ping paralel berjalan selama fase download aktif
+- Loaded ping = median 10 sampel RTT selama beban tinggi
+
+### Bufferbloat
+
+```
+bufferbloat_ms = loaded_ping_ms − idle_ping_ms
+```
+
+| Grade | Delta (loaded - idle) | Interpretasi |
+|---|---|---|
+| **A** | < 5 ms | Excellent - bufferbloat hampir tidak ada |
+| **B** | 5–29 ms | Good - sedikit antrian, masih nyaman |
+| **C** | 30–59 ms | Fair - terasa saat video call |
+| **D** | 60–199 ms | Poor - gaming/VoIP terganggu |
+| **F** | ≥ 200 ms | Fail - bufferbloat parah |
+
+### Dasar Ilmiah / Referensi
+
+| Konsep | Referensi |
+|---|---|
+| Multi-stream TCP untuk mengisi kapasitas jalur | RFC 793 — TCP Slow Start & Congestion Avoidance; Hemminger, 2012 — Bufferbloat in Home Routers |
+| Bandwidth-delay product & buffer sizing | Allman & Paxson, 1999 — RFC 2581; Gettys & Nichols, 2012 — Bufferbloat: Dark Buffers in the Internet (ACM Queue) |
+| Penggunaan median untuk throughput | Sundaresan et al., 2011 — Broadband Internet Performance: A Study of Measurement Methodology (SIGCOMM) |
+| Loaded latency / latency under load | IETF RFC 8290 — FQ-CoDel; Bufferbloat.net — Testing for Bufferbloat |
+| Jitter & MAD | ITU-T G.1010 — End-user multimedia QoS categories; Rousseeuw & Croux, 1993 — Alternatives to the Median Absolute Deviation (JASA) |
+| Reverse geocoding untuk lokasi presisi | Nominatim / OpenStreetMap Reverse Geocoding API (nominatim.org) |
+| Cloudflare edge geolocation | Cloudflare Workers Request Object — request.cf properties (developers.cloudflare.com) |
+
+---
+
+## Stack & Komponen
+
+| Lapisan | Teknologi | Keterangan |
+|---|---|---|
+| **Frontend** | HTML + Tailwind CDN + Vanilla JS | Gauge SVG animasi, PWA manifest, Service Worker |
+| **Edge Functions** | Cloudflare Pages Functions | Serverless per-request, zero cold start, gratis |
+| **AI** | Google Gemini 2.5 Flash | Diagnosis bahasa Indonesia/Inggris, timeout 4.5s |
+| **Database** | Supabase PostgreSQL | RLS, view publik, SECURITY DEFINER RPC, pg_cron |
+| **Enkripsi** | AES-256-GCM (Web Crypto API) | IP tidak pernah disimpan plain text |
+| **Bot protection** | Cloudflare Turnstile (Invisible) | Zero-friction CAPTCHA, hard-fail jika tidak dikonfigurasi |
+| **Anti-replay** | HMAC-SHA256 nonce | Nonce 3–60 detik window, single-use, replay check via CF Cache |
+| **Rate limiting** | Cloudflare Cache (shared state) | 3 req/60s per IP hash, Retry-After header |
+| **Lokasi** | GPS browser + Nominatim OSM | GPS override > koordinat kota CF; zoom=16 (kelurahan) + zoom=8 (kabupaten) |
+| **Peta choropleth** | GeoJSON + SVG equirectangular | indonesia-en.geojson via jsDelivr CDN |
+| **History lokal** | IndexedDB (browser) | 20 entry terakhir, tidak dikirim ke server |
+| **Error tracking** | Sentry (opsional) | Client-side + server-side error monitoring |
+| **Notifikasi** | Telegram Bot API (opsional) | Alert degradasi ISP otomatis |
+| **Anti-pause DB** | pg_cron + /api/keepalive | Cegah Supabase free tier pause 7 hari |
+
+---
+
+## Alur Kerja Detail
 
 ### Alur Tes Kecepatan (Client-Side)
 
@@ -71,7 +474,7 @@ Halaman statis: index.html, stats.html, admin.html, api-docs.html, privacy.html,
 
 2. Download Test
    ├── Fase warm-up: 1 stream × 1 detik (buang data)
-   └── Fase ukur: multi-stream paralel (2–8 stream adaptif)
+   └── Fase ukur: multi-stream paralel (2-8 stream adaptif)
        ├── GET /api/download → streaming blob ~25 MB / maks 4 detik
        ├── Catat throughput tiap 200 ms → array sampel
        ├── CONCURRENT: Loaded Ping (10x GET /api/ping saat download berlangsung)
@@ -79,7 +482,7 @@ Halaman statis: index.html, stats.html, admin.html, api-docs.html, privacy.html,
 
 3. Upload Test
    ├── Fase warm-up: 1 stream × 1 detik
-   └── Fase ukur: multi-stream paralel (1–4 stream adaptif)
+   └── Fase ukur: multi-stream paralel (1-4 stream adaptif)
        ├── POST /api/upload → sinkhole (buang bytes, hanya ukur throughput)
        ├── CONCURRENT: Loaded Ping (10x saat upload berlangsung)
        └── Kalkulasi: median throughput = upload_mbps
@@ -87,9 +490,9 @@ Halaman statis: index.html, stats.html, admin.html, api-docs.html, privacy.html,
 4. Kalkulasi Final (client-side, sebelum kirim ke /api/analyze)
    ├── idle_ping_ms   = median 10 baseline ping
    ├── loaded_ping_ms = median ping saat download berlangsung
-   ├── jitter_ms      = MAD (Median Absolute Deviation) dari idle ping samples
-   ├── bufferbloat_ms = loaded_ping_ms − idle_ping_ms
-   └── bufferbloat_grade: A (< 5 ms) · B (< 30 ms) · C (< 60 ms) · D (< 200 ms) · F (≥ 200 ms)
+   ├── jitter_ms      = MAD dari idle ping samples
+   ├── bufferbloat_ms = loaded_ping_ms - idle_ping_ms
+   └── bufferbloat_grade: A (<5 ms) · B (<30 ms) · C (<60 ms) · D (<200 ms) · F (>=200 ms)
 ```
 
 ### Alur Penyimpanan Data (Server-Side)
@@ -98,8 +501,9 @@ Halaman statis: index.html, stats.html, admin.html, api-docs.html, privacy.html,
 POST /api/analyze
   │
   ├── 1. Validasi
-  │   ├── Turnstile token verify (Cloudflare Turnstile API)
-  │   ├── HMAC nonce verify (SHA-256, window 3–60 detik, anti-replay)
+  │   ├── Turnstile hard-fail (TURNSTILE_SECRET wajib ada)
+  │   ├── HMAC nonce verify (SHA-256, window 3-60 detik, anti-replay)
+  │   ├── Rate limit 3 req/60s per IP hash
   │   └── Physics sanity check (download/upload dalam batas fisik wajar)
   │
   ├── 2. Lokasi & ISP
@@ -107,105 +511,31 @@ POST /api/analyze
   │   │   dari Cloudflare edge — tanpa GeoIP API pihak ketiga
   │   ├── GPS override (jika user izinkan): koordinat browser → Nominatim reverse geocode
   │   │   zoom=16 (kelurahan/kecamatan) + zoom=8 paralel (kabupaten/kota)
-  │   └── ISP: request.cf.{asn, asOrganization} → normalisasi nama ISP
+  │   └── ISP: request.cf.{asn, asOrganization}
   │
   ├── 3. Enkripsi & Hashing IP
   │   ├── Enkripsi: AES-256-GCM(ip, AES_KEY) → ip_encrypted (tidak dapat dibaca tanpa key)
-  │   └── Hash: HMAC-SHA256(ip, salt_harian) → ip_hash (untuk rate limiting, bukan identifikasi)
+  │   └── Hash: HMAC-SHA256(ip, salt_harian) → ip_hash (rate limit saja, bukan identifikasi)
   │
   ├── 4. Kuantisasi & AI Cache
-  │   ├── Kuantisasi: download/upload dibulatkan ke 5 Mbps bucket, ping ke 10 ms bucket
-  │   ├── Cache key: SHA256(isp + region + kuantized_metrics + lang)
+  │   ├── Kuantisasi: download/upload dibulatkan ke 10 Mbps bucket, ping ke 10 ms bucket
+  │   ├── Cache key: SHA256(asn + city + quantized_metrics + bufferbloat + lang)
   │   └── Jika cache hit → kembalikan hasil AI tanpa panggil Gemini
   │
   ├── 5. AI Diagnosis (Gemini 2.5 Flash)
   │   ├── Prompt: ringkasan metrik + ISP + lokasi + bahasa aktif (ID/EN)
-  │   ├── Output: rootCause (akar masalah) + recommendation (saran perbaikan)
+  │   ├── Output JSON: diagnosis, tip, streaming_4k, video_call, gaming, score (0-100)
   │   └── Timeout 4.5 detik → fallback deterministik jika Gemini tidak merespons
   │
-  └── 6. Insert ke Supabase (non-blocking, via waitUntil)
-      └── 35 kolom: metrik, lokasi, ISP, ip_encrypted, ip_hash, ai_result, dll.
+  ├── 6. Outlier Detection
+  │   └── is_valid_sample = false jika upload=0 / loss≥100% / dl<0.5 Mbps / ping>5000 ms
+  │
+  └── 7. Insert ke Supabase (non-blocking, via waitUntil)
+      └── 35 kolom: metrik, lokasi, ISP, ip_encrypted, ip_hash, ai_result, is_valid_sample, dll.
+          UUID di-generate di edge sebelum waitUntil → user langsung dapat sample_id
 ```
-
-### Stack & Komponen
-
-| Lapisan | Teknologi | Keterangan |
-|---|---|---|
-| **Frontend** | HTML + Tailwind CDN + Vanilla JS | Gauge SVG animasi, PWA manifest, Service Worker |
-| **Edge Functions** | Cloudflare Pages Functions | Serverless per-request, zero cold start, gratis |
-| **AI** | Google Gemini 2.5 Flash | Diagnosis bahasa Indonesia/Inggris, timeout 4.5s |
-| **Database** | Supabase PostgreSQL | RLS, view publik, SECURITY DEFINER RPC, pg_cron |
-| **Enkripsi** | AES-256-GCM (Web Crypto API) | IP tidak pernah disimpan plain text |
-| **Bot protection** | Cloudflare Turnstile (Invisible) | Zero-friction CAPTCHA untuk end user |
-| **Anti-replay** | HMAC-SHA256 nonce | Nonce 3–60 detik window, single-use |
-| **Peta choropleth** | GeoJSON + SVG equirectangular | indonesia-en.geojson via jsDelivr CDN |
-| **Tren provinsi** | Supabase RPC + edge cache 10 menit | Hourly (48 jam) atau daily (> 48 jam) |
-| **Error tracking** | Sentry (opsional) | Client-side error monitoring |
-| **Notifikasi** | Telegram Bot API (opsional) | Alert degradasi ISP otomatis |
-| **Anti-pause DB** | pg_cron + /api/keepalive | Cegah Supabase free tier pause 7 hari |
 
 ---
-
-## Metode Pengukuran
-
-### Download
-
-Throughput diukur menggunakan **multi-stream TCP paralel** dengan ukuran payload yang adaptif. Ini mengikuti prinsip bahwa kecepatan TCP tunggal dibatasi oleh *bandwidth-delay product* (BDP = RTT × bandwidth), sehingga satu koneksi sering kali tidak mencapai kapasitas penuh jalur. Dengan membuka beberapa stream secara paralel, efek limiting ini diminimalkan.
-
-**Fase pengukuran:**
-1. Warm-up 1 detik (data dibuang) untuk membiarkan TCP slow-start selesai
-2. Pengukuran aktif: throughput dicatat tiap 200 ms selama maks 4 detik
-3. Hasil akhir: **median** dari seluruh sampel throughput (bukan rata-rata — lebih tahan outlier saat koneksi tidak stabil)
-
-### Upload
-
-Metode serupa dengan download: multi-stream POST ke `/api/upload` yang berfungsi sebagai *sinkhole* — server membaca dan membuang bytes masuk tanpa menyimpannya, hanya mengukur laju penerimaan. Ini mencegah disk I/O server menjadi bottleneck palsu.
-
-### Ping & Jitter
-
-**Idle ping** diukur sebelum tes throughput dimulai:
-- 10 request berurutan ke `/api/ping`
-- RTT tiap request = `Date.now()` setelah response diterima − `Date.now()` sebelum request dikirim
-- **Idle ping** = median 10 sampel RTT
-- **Jitter** = MAD (Median Absolute Deviation) dari 10 sampel RTT
-
-MAD dipilih dibanding standar deviasi karena lebih robust terhadap outlier (mis. satu request yang kebetulan mengalami delay besar tidak mendistorsi angka jitter secara signifikan).
-
-**Loaded ping** diukur secara konkuren saat download berlangsung:
-- 10 request ping paralel berjalan selama fase download aktif
-- Loaded ping = median 10 sampel RTT selama beban tinggi
-
-### Bufferbloat
-
-Bufferbloat adalah kondisi di mana router/modem memiliki buffer yang terlalu besar, menyebabkan antrian paket membengkak saat jalur jenuh. Dampaknya: latensi melonjak drastis saat download/upload berlangsung, membuat aktivitas real-time (video call, gaming, VoIP) terasa berat bahkan saat kecepatan download tinggi.
-
-**Kalkulasi:**
-```
-bufferbloat_ms = loaded_ping_ms − idle_ping_ms
-```
-
-**Grading (berbasis IETF RFC 8290 & rekomendasi Bufferbloat.net):**
-
-| Grade | Delta (loaded - idle) | Interpretasi |
-|---|---|---|
-| **A** | < 5 ms | Excellent - bufferbloat hampir tidak ada |
-| **B** | 5-29 ms | Good - sedikit antrian, masih nyaman |
-| **C** | 30-59 ms | Fair - terasa saat video call |
-| **D** | 60-199 ms | Poor - gaming/VoIP terganggu |
-| **F** | >= 200 ms | Fail - bufferbloat parah |
-
-### Dasar Ilmiah / Referensi
-
-| Konsep | Referensi |
-|---|---|
-| Multi-stream TCP untuk mengisi kapasitas jalur | RFC 793 - TCP Slow Start & Congestion Avoidance; Hemminger, 2012 - Bufferbloat in Home Routers (bufferbloat.net) |
-| Bandwidth-delay product & buffer sizing | Allman & Paxson, 1999 - RFC 2581; Gettys & Nichols, 2012 - Bufferbloat: Dark Buffers in the Internet (ACM Queue) |
-| Penggunaan median untuk throughput | Sundaresan et al., 2011 - Broadband Internet Performance: A Study of Measurement Methodology (SIGCOMM) |
-| Loaded latency / latency under load | IETF RFC 8290 - FQ-CoDel; Bufferbloat.net - Testing for Bufferbloat |
-| Jitter & MAD | ITU-T G.1010 - End-user multimedia QoS categories; Rousseeuw & Croux, 1993 - Alternatives to the Median Absolute Deviation (JASA) |
-| Reverse geocoding untuk lokasi presisi | Nominatim / OpenStreetMap Reverse Geocoding API (nominatim.org) |
-| Cloudflare edge geolocation | Cloudflare Workers Request Object - request.cf properties (developers.cloudflare.com) |
-
 
 ## Setup
 
@@ -225,33 +555,30 @@ git push origin main
 4. Uncomment baris `cron.schedule(...)` di bagian bawah `supabase_schema.sql` lalu jalankan lagi
 5. Catat dari **Settings → API**:
    - Project URL: `https://xxxx.supabase.co`
-   - **service_role key** (bukan anon key — untuk write dari server)
+   - **service_role key** (untuk write dari server)
    - **anon key** (untuk read stats publik dari edge)
 
 ### 3. Siapkan Gemini API
 
 1. Buka [aistudio.google.com](https://aistudio.google.com) → **Get API key**
-2. Klik **Create API key**
-3. Catat key-nya
-4. (Opsional) Cek halaman **Usage** — pastikan masih di **Free tier** untuk menghindari risiko tagihan
+2. Klik **Create API key** → catat key-nya
 
 ### 4. Siapkan Cloudflare Turnstile
 
 1. Login ke [dash.cloudflare.com](https://dash.cloudflare.com) → **Turnstile**
-2. Klik **Add widget** → Hostname: domain kamu (atau `pages.dev` untuk testing) → Widget mode: **Invisible**
+2. Klik **Add widget** → Hostname: domain kamu → Widget mode: **Invisible**
 3. Catat **Site Key** dan **Secret Key**
 4. Ganti `data-sitekey` di `public/index.html` dengan Site Key kamu
 
 ### 5. Deploy ke Cloudflare Pages
 
 1. Login ke [dash.cloudflare.com](https://dash.cloudflare.com) → **Compute → Workers & Pages**
-2. Klik **Create** → kalau diarahkan ke flow Workers, klik link **"Continue to Pages"** di bagian bawah untuk flow Pages klasik
-3. **Connect to Git** → pilih repo `slololow`
-4. Build settings:
+2. **Connect to Git** → pilih repo `slololow`
+3. Build settings:
    - Framework preset: `None`
    - Build command: *(kosongkan)*
    - Build output directory: `public`
-5. Sebelum klik Deploy, buka **Environment variables (advanced)** dan tambahkan ketujuh variabel berikut:
+4. Sebelum klik Deploy, buka **Environment variables (advanced)** dan tambahkan variabel berikut:
 
 | Variable | Nilai |
 |---|---|
@@ -260,21 +587,19 @@ git push origin main
 | `SUPABASE_SERVICE_KEY` | service_role key dari Supabase |
 | `SUPABASE_ANON_KEY` | anon key dari Supabase |
 | `TURNSTILE_SECRET` | Secret key dari Cloudflare Turnstile |
-| `HMAC_SECRET` | 32-byte hex, generate: `openssl rand -hex 32` |
-| `AES_KEY` | 32-byte hex untuk enkripsi IP, generate: `openssl rand -hex 32` |
-| `SENTRY_DSN` | *(opsional)* DSN dari Sentry untuk error tracking server-side |
-| `ALERT_SECRET` | *(opsional)* Rahasia untuk proteksi endpoint `/api/alert-check` |
-| `TELEGRAM_BOT_TOKEN` | *(opsional)* Token bot Telegram untuk notifikasi degradasi ISP |
-| `TELEGRAM_CHAT_ID` | *(opsional)* Chat ID tujuan notifikasi Telegram (bisa group/channel) |
-| `ADMIN_TOKEN` | Token untuk akses dashboard internal `/admin` (wajib untuk fitur admin) |
+| `HMAC_SECRET` | 32-byte hex: `openssl rand -hex 32` |
+| `AES_KEY` | 32-byte hex untuk enkripsi IP: `openssl rand -hex 32` |
+| `ADMIN_TOKEN` | Token bebas untuk akses `/admin` (wajib) |
+| `ALERT_SECRET` | Rahasia untuk proteksi `/api/alert-check` (opsional) |
+| `SENTRY_DSN` | DSN dari Sentry (opsional) |
+| `TELEGRAM_BOT_TOKEN` | Token bot Telegram (opsional) |
+| `TELEGRAM_CHAT_ID` | Chat ID tujuan notifikasi Telegram (opsional) |
 
-6. Klik **Save and Deploy** → selesai!
-
-> **Branch strategy**: push ke branch `dev` dulu untuk testing (Cloudflare otomatis membuat preview deployment terpisah), baru merge ke `main` untuk production.
+5. Klik **Save and Deploy**
 
 ---
 
-## Penggunaan lokal (development)
+## Penggunaan Lokal (Development)
 
 Install [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/):
 
@@ -283,52 +608,56 @@ npm install -g wrangler
 wrangler pages dev public --compatibility-date=2024-01-01
 ```
 
-Buat file `.dev.vars` (tidak di-commit):
+Buat file `.dev.vars` (tidak di-commit, sudah ada di `.gitignore`):
+
 ```
 GEMINI_API_KEY=...
 SUPABASE_URL=...
 SUPABASE_SERVICE_KEY=...
 SUPABASE_ANON_KEY=...
-TURNSTILE_SECRET=1x0000000000000000000000000000000AA  # test key
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA  # test key Cloudflare
 HMAC_SECRET=random_hex_string_min_32_chars
 AES_KEY=random_32_byte_hex_key
 ALERT_SECRET=random_secret_string
 TELEGRAM_BOT_TOKEN=...
 TELEGRAM_CHAT_ID=...
-ADMIN_TOKEN=...           # token untuk /admin dashboard
+ADMIN_TOKEN=local_dev_token
 ```
 
 ---
 
-## Struktur file
+## Struktur File
 
 ```
 slololow/
 ├── public/
-│   ├── index.html            # UI utama: gauge, bufferbloat badge, AI diagnosis card, leaderboard
+│   ├── index.html            # UI utama: gauge, bufferbloat badge, AI diagnosis, share link, history
+│   ├── result.html           # Halaman share per hasil tes (noindex, field aman saja)
+│   ├── stats.html            # Statistik wilayah: tree kabupaten/kecamatan/kelurahan, peta choropleth
+│   ├── admin.html            # Dashboard internal Komdigi — auth token, ISP chart, head-to-head, alert (noindex)
 │   ├── privacy.html          # Kebijakan Privasi
 │   ├── terms.html            # Syarat Penggunaan
-│   ├── stats.html            # Statistik wilayah: agregat per provinsi (tanpa ranking ISP)
-│   ├── admin.html            # Dashboard internal Komdigi — auth token, data ISP lengkap, alert (noindex)
-│   ├── app.js                # Measurement engine: idle/loaded ping, multi-stream DL/UL, GPS, render diagnosis
+│   ├── api-docs.html         # Dokumentasi API publik
+│   ├── app.js                # Measurement engine: idle/loaded ping, multi-stream DL/UL, GPS, IndexedDB history
 │   ├── manifest.json         # PWA manifest
-│   ├── sw.js                 # Service Worker (network-first, never cache /api/*)
+│   ├── sw.js                 # Service Worker (network-first, tidak pernah cache /api/*)
 │   └── icons/                # PWA icons (icon-192.png, icon-512.png)
 ├── functions/
 │   └── api/
-│       ├── ping.js           # RTT endpoint + full Cloudflare geo metadata + HMAC nonce issuer
+│       ├── ping.js           # RTT endpoint + full CF geo metadata + HMAC nonce issuer
 │       ├── download.js       # Streaming payload (max 25 MB / 4s)
-│       ├── upload.js         # Upload sinkhole (max 2 MB)
-│       ├── analyze.js        # AI brain: Turnstile + HMAC + reverse geocode (zoom=16, ID mapping) + cache + Gemini + Supabase
+│       ├── upload.js         # Upload sinkhole (max 2 MB, buang bytes)
+│       ├── analyze.js        # Pipeline utama: Turnstile → HMAC → rate limit → geocode → cache → Gemini → Supabase
+│       ├── result.js         # GET /api/result?id=UUID — public share endpoint (field aman saja)
 │       ├── stats.js          # Leaderboard ISP per kota (edge-cached 5 min, 24 jam)
 │       ├── stats-national.js # Leaderboard ISP nasional (edge-cached 10 min, 7 hari)
 │       ├── stats-trend.js    # Tren harian per provinsi (edge-cached 10 min, 30 hari)
-│       ├── alert-check.js    # Deteksi degradasi ISP + notifikasi Telegram (dipanggil via cron-job.org)
-│       ├── keepalive.js      # Anti-pause ping ke Supabase (dipanggil cron setiap 3 hari)
+│       ├── alert-check.js    # Deteksi degradasi ISP + notifikasi Telegram
+│       ├── keepalive.js      # Anti-pause ping ke Supabase (cron tiap 3 hari)
 │       └── admin/
-│           ├── stats.js      # Endpoint admin: ISP nasional + meta provinsi; region DIY dikoreksi via fixRegion() (auth token)
-│           ├── samples.js    # Endpoint admin: recent tests raw; region DIY dikoreksi sebelum dikirim ke client (auth token)
-│           └── degradation.js # Endpoint admin: status degradasi ISP real-time (auth token)
+│           ├── stats.js      # ISP nasional + meta provinsi; region DIY dikoreksi via fixRegion()
+│           ├── samples.js    # Recent tests raw; region DIY dikoreksi sebelum dikirim ke client
+│           └── degradation.js # Status degradasi ISP real-time
 ├── supabase_schema.sql       # Tabel 35 kolom, RLS, view publik, pg_cron rollup (idempotent)
 ├── ROADMAP.md                # Source of truth: sejarah dev, keputusan teknis, rencana ke depan
 ├── .gitignore
@@ -339,77 +668,40 @@ slololow/
 
 ## Setup Alert Otomatis Degradasi ISP
 
-Fitur ini opsional. Ketika aktif, sistem akan mendeteksi penurunan performa ISP secara otomatis dan mengirim notifikasi ke Telegram.
-
 ### Cara kerja
 
 - Endpoint `GET /api/alert-check` memanggil SQL function `check_isp_degradation()` di Supabase
 - Ambang batas: download turun >30% ATAU ping naik >50% dibanding baseline 1–7 jam sebelumnya
-- Cooldown 2 jam per ISP (via Cloudflare Cache) untuk mencegah spam notifikasi
+- Cooldown 2 jam per ISP via Cloudflare Cache untuk mencegah spam notifikasi
 - Dipanggil secara periodik oleh external cron gratis (cron-job.org)
 
-### Langkah setup
+### Langkah Setup
 
-1. **Buat Telegram Bot**
-   - Chat dengan [@BotFather](https://t.me/BotFather) → `/newbot` → catat token
-   - Tambahkan bot ke group/channel tujuan → kirim pesan apapun
-   - Ambil Chat ID: `https://api.telegram.org/bot<TOKEN>/getUpdates`
-
-2. **Tambahkan env vars** di Cloudflare Pages Settings → Environment variables:
-   - `ALERT_SECRET` = string rahasia (bebas, min 16 karakter)
-   - `TELEGRAM_BOT_TOKEN` = token dari BotFather
-   - `TELEGRAM_CHAT_ID` = chat ID grup/channel (biasanya negatif untuk grup)
-
-3. **Jalankan SQL function** di Supabase SQL Editor (sudah ada di `supabase_schema.sql`):
-   ```sql
-   -- Pastikan supabase_schema.sql sudah di-run ulang setelah update v2.0
-   -- Atau jalankan bagian "v2.0 — Alert" saja
-   ```
-
+1. **Buat Telegram Bot** — chat dengan [@BotFather](https://t.me/BotFather) → `/newbot` → catat token
+2. Tambahkan bot ke group/channel tujuan → ambil Chat ID via `https://api.telegram.org/bot<TOKEN>/getUpdates`
+3. **Tambahkan env vars** di Cloudflare Pages: `ALERT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
 4. **Setup cron di [cron-job.org](https://cron-job.org)** (gratis):
-   - Buat akun → **CREATE CRONJOB**
    - URL: `https://slololow.pages.dev/api/alert-check?secret=<ALERT_SECRET>`
    - Schedule: setiap 15 menit
-   - Method: GET
-   - Aktifkan → Save
 
-5. **Test manual**:
-   ```bash
-   curl "https://slololow.pages.dev/api/alert-check?secret=<ALERT_SECRET>"
-   ```
-   Response berhasil: `{"ok":true,"alerts_sent":0,"message":"No degradation detected"}`
-
----
-
-## Mitigasi Supabase Free Tier Pause
-
-Supabase free tier **pause otomatis** jika tidak ada aktivitas selama 7 hari. Endpoint `/api/keepalive` mencegah ini dengan melakukan query ringan ke Supabase secara terjadwal.
-
-### Setup cron keepalive (cron-job.org)
-
-1. Login ke [cron-job.org](https://cron-job.org) → **CREATE CRONJOB**
-2. URL: `https://slololow.pages.dev/api/keepalive?secret=<ALERT_SECRET>`
-3. Schedule: **setiap 3 hari** (atau pilih "Every N days" → 3)
-4. Method: GET
-5. Aktifkan → Save
-
-> Reuses env var `ALERT_SECRET` yang sudah ada — tidak perlu env var baru.
-
-### Test manual
 ```bash
-curl "https://slololow.pages.dev/api/keepalive?secret=<ALERT_SECRET>"
-# Response: {"ok":true,"latency_ms":120,"message":"Supabase alive","ts":"..."}
+# Test manual
+curl "https://slololow.pages.dev/api/alert-check?secret=<ALERT_SECRET>"
+# Response: {"ok":true,"alerts_sent":0,"message":"No degradation detected"}
 ```
 
 ---
 
-## Security
+## Anti-Pause Supabase
 
-- **Confidentiality**: Semua API key hanya di environment variables Cloudflare, tidak pernah di `public/`. IP dienkripsi AES-256-GCM dan di-hash dengan salt harian (SHA-256) untuk rate limiting — tidak pernah disimpan plain text.
-- **Integrity**: Cloudflare Turnstile (invisible CAPTCHA) + HMAC nonce (anti-replay, 3–60 detik window) + physics sanity check + PostgreSQL CHECK constraints.
-- **Availability**: Rate limit 3 req/60s per IP hash. Download cap 25 MB/4s, upload cap 2 MB/4s. Gemini circuit breaker (timeout 4.5s → fallback deterministik).
+```bash
+# Cron di cron-job.org, setiap 3 hari
+# URL: https://slololow.pages.dev/api/keepalive?secret=<ALERT_SECRET>
 
-Data retensi: baris mentah individual dihapus otomatis setelah 30 hari; hanya ringkasan statistik agregat (tanpa data individual) yang disimpan permanen. Detail lengkap ada di [Kebijakan Privasi](https://slololow.pages.dev/privacy.html).
+# Test manual
+curl "https://slololow.pages.dev/api/keepalive?secret=<ALERT_SECRET>"
+# Response: {"ok":true,"latency_ms":120,"message":"Supabase alive","ts":"..."}
+```
 
 ---
 
