@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0a0f1e">
-  <meta name="description" content="Statistik kecepatan internet nasional — leaderboard ISP dan tren kecepatan per provinsi, dari data pengguna SlololoW.">
-  <title>Statistik Nasional — SlololoW</title>
+  <meta name="description" content="Statistik kecepatan internet nasional per wilayah — tren kecepatan unduh dan latensi per provinsi, dari data pengguna SlololoW.">
+  <title>Statistik Wilayah — SlololoW</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <!-- Sentry error tracking (client-side) -->
@@ -45,18 +45,18 @@
 
     <div>
       <a href="/" class="text-sm text-indigo-400 hover:text-indigo-300">← Kembali ke SlololoW</a>
-      <h1 class="text-2xl font-semibold text-white mt-4">Statistik Nasional</h1>
-      <p class="text-sm text-gray-500 mt-1">Dikumpulkan dari hasil tes pengguna SlololoW secara anonim &amp; teragregasi.</p>
+      <h1 class="text-2xl font-semibold text-white mt-4">Statistik Kualitas Internet per Wilayah</h1>
+      <p class="text-sm text-gray-500 mt-1">Data agregat anonim dari hasil tes pengguna SlololoW. Disajikan per wilayah untuk keperluan pemantauan kualitas layanan internet nasional.</p>
     </div>
 
-    <!-- National ISP Leaderboard -->
+    <!-- Regional Stats Table -->
     <section class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-border flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-green-400 inline-block animate-pulse"></span>
-        <span class="text-sm font-semibold">Leaderboard ISP Nasional</span>
-        <span class="text-xs text-gray-500 ml-auto">7 hari terakhir</span>
+        <span class="text-sm font-semibold">Kualitas Internet per Provinsi</span>
+        <span class="text-xs text-gray-500 ml-auto">30 hari terakhir</span>
       </div>
-      <div id="nationalWrap" class="overflow-x-auto">
+      <div id="regionalWrap" class="overflow-x-auto">
         <div class="p-5 space-y-2">
           <div class="h-8 skeleton rounded-lg"></div>
           <div class="h-8 skeleton rounded-lg"></div>
@@ -90,7 +90,7 @@
     </section>
 
     <p class="text-xs text-gray-600 text-center">
-      Data diperbarui setiap ~10 menit. Hanya menampilkan ISP/provinsi dengan jumlah sampel yang cukup.
+      Data diperbarui setiap ~10 menit. Hanya menampilkan provinsi dengan jumlah sampel yang cukup. Data nama penyelenggara layanan tidak ditampilkan di halaman publik.
     </p>
 
   </main>
@@ -153,41 +153,52 @@
     // Normalize province name for fuzzy matching (lowercase, collapse whitespace)
     const normProv = s => s.toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
-    // ── National leaderboard ──────────────────────────────────────────────────
-    async function loadNational() {
-      try {
-        const res  = await fetch('/api/stats-national');
-        const data = await res.json();
-        if (!Array.isArray(data) || !data.length) {
-          $('nationalWrap').innerHTML = emptyState('Belum cukup data untuk menampilkan leaderboard nasional. Coba lagi nanti.');
-          return;
-        }
-        $('nationalWrap').innerHTML = `
-          <table class="w-full text-xs">
-            <thead><tr class="border-b border-border text-gray-500">
-              <th class="px-4 py-2 text-left">#</th><th class="px-4 py-2 text-left">ISP</th>
-              <th class="px-4 py-2 text-right">↓ DL (Mbps)</th><th class="px-4 py-2 text-right">↑ UL (Mbps)</th>
-              <th class="px-4 py-2 text-right">Ping (ms)</th><th class="px-4 py-2 text-right">Packet Loss</th>
-              <th class="px-4 py-2 text-right">Bufferbloat</th><th class="px-4 py-2 text-right">Sampel</th>
-            </tr></thead>
-            <tbody class="text-gray-300">
-              ${data.map((r, i) => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
-                <td class="px-4 py-2.5 text-gray-600">${i + 1}</td>
-                <td class="px-4 py-2.5 font-medium text-gray-200">${r.isp_name || '—'}</td>
-                <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps ?? '—'}</td>
-                <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps ?? '—'}</td>
-                <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms ?? '—'}</td>
-                <td class="px-4 py-2.5 text-right text-gray-400">${r.avg_packet_loss_pct != null ? r.avg_packet_loss_pct + '%' : '—'}</td>
-                <td class="px-4 py-2.5 text-right text-gray-400">${r.common_bloat_grade || '—'}</td>
-                <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
-              </tr>`).join('')}
-            </tbody>
-          </table>`;
-      } catch (e) {
-        console.error(e);
-        if (window.Sentry) window.Sentry.captureException(e);
-        $('nationalWrap').innerHTML = emptyState('Gagal memuat data. Coba muat ulang halaman.');
+    // ── Regional stats table (agregat per provinsi, tanpa nama ISP) ──────────
+    function renderRegional(rows) {
+      if (!Array.isArray(rows) || !rows.length) {
+        $('regionalWrap').innerHTML = emptyState('Belum cukup data per wilayah. Data akan muncul seiring bertambahnya pengguna dari berbagai provinsi.');
+        return;
       }
+      // Aggregate per province across all days in the 30-day window
+      const acc = {};
+      for (const r of rows) {
+        if (!r.region) continue;
+        if (!acc[r.region]) acc[r.region] = { sumDl: 0, sumUl: 0, sumPing: 0, n: 0 };
+        acc[r.region].sumDl   += r.avg_download_mbps * r.total_samples;
+        acc[r.region].sumUl   += r.avg_upload_mbps   * r.total_samples;
+        acc[r.region].sumPing += r.avg_idle_ping_ms  * r.total_samples;
+        acc[r.region].n       += r.total_samples;
+      }
+      const provinces = Object.entries(acc)
+        .map(([region, v]) => ({
+          region,
+          dl:   (v.sumDl   / v.n).toFixed(1),
+          ul:   (v.sumUl   / v.n).toFixed(1),
+          ping: (v.sumPing / v.n).toFixed(0),
+          n:    v.n,
+        }))
+        .sort((a, b) => b.n - a.n);
+
+      $('regionalWrap').innerHTML = `
+        <table class="w-full text-xs">
+          <thead><tr class="border-b border-border text-gray-500">
+            <th class="px-4 py-2 text-left">Provinsi</th>
+            <th class="px-4 py-2 text-right">↓ Unduh (Mbps)</th>
+            <th class="px-4 py-2 text-right">↑ Unggah (Mbps)</th>
+            <th class="px-4 py-2 text-right">Latensi (ms)</th>
+            <th class="px-4 py-2 text-right">Jumlah Tes</th>
+          </tr></thead>
+          <tbody class="text-gray-300">
+            ${provinces.map(r => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
+              <td class="px-4 py-2.5 font-medium text-gray-200">${r.region}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.dl}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.ul}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.ping}</td>
+              <td class="px-4 py-2.5 text-right text-gray-500">${r.n}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+        <p class="px-4 py-2 text-xs text-gray-600">Diurutkan berdasarkan jumlah tes terbanyak. Data nama penyelenggara layanan hanya tersedia di dashboard internal.</p>`;
     }
 
     // ── Province trend chart (vanilla SVG, no deps) ───────────────────────────
@@ -372,19 +383,20 @@
         });
     }
 
-    // ── Bootstrap: stats-trend difetch sekali, dibagi ke trend + choropleth ──
-    loadNational();
+    // ── Bootstrap: stats-trend difetch sekali, dibagi ke regional + trend + choropleth ──
     fetch('/api/stats-trend', { signal: AbortSignal.timeout(8000) })
       .then(r => r.json())
       .then(rows => {
+        renderRegional(rows);
         renderTrend(rows);
         renderChoropleth(rows);
       })
       .catch(e => {
         console.error(e);
         if (window.Sentry) window.Sentry.captureException(e);
-        $('trendWrap').innerHTML  = emptyState('Gagal memuat data tren. Coba muat ulang halaman.');
-        $('choroWrap').innerHTML  = emptyState('Gagal memuat data peta. Coba muat ulang halaman.');
+        $('regionalWrap').innerHTML = emptyState('Gagal memuat data wilayah. Coba muat ulang halaman.');
+        $('trendWrap').innerHTML    = emptyState('Gagal memuat data tren. Coba muat ulang halaman.');
+        $('choroWrap').innerHTML    = emptyState('Gagal memuat data peta. Coba muat ulang halaman.');
       });
   </script>
 </body>
