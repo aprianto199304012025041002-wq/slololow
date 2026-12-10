@@ -40,7 +40,7 @@ Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost**
 | **Chat follow-up AI** | Setelah hasil tes, user bisa tanya lanjut ke Gemini tentang koneksinya — dijawab berdasarkan data tes aktual |
 | **Diagnosis kontekstual** | Gemini membandingkan hasil tes dengan rata-rata kota + ISP yang sama (24 jam, dari Supabase) |
 | **AI Admin Report** | Laporan eksekutif otomatis — Gemini generate narasi per ISP + region dari data agregat, tersedia di dashboard admin |
-| **Peta kualitas AI** | Klik provinsi di peta choropleth → Gemini generate ringkasan kualitas internet provinsi tersebut (cache 30 menit) |
+| **Peta kualitas AI** | Klik provinsi di peta choropleth → Gemini generate ringkasan kualitas internet provinsi tersebut (cache 30 menit, data dari RPC `get_map_summary_data`) |
 
 ---
 
@@ -61,7 +61,7 @@ Browser (PWA)
   ├── /api/alert-check      → deteksi degradasi ISP + notifikasi Telegram
   ├── /api/keepalive        → anti-pause Supabase (dipanggil cron tiap 3 hari)
   ├── /api/chat             → AI follow-up tanya jawab pasca-tes (stateless, POST)
-  ├── /api/map-summary      → AI ringkasan kualitas internet per provinsi (GET, cache 30 min)
+  ├── /api/map-summary      → AI ringkasan kualitas internet per provinsi (GET, cache 30 min, anon key via RPC)
   └── /api/admin/*          → endpoint internal (auth token wajib)
       ├── stats             → ISP nasional + meta provinsi; region DIY dikoreksi
       ├── samples           → recent tests raw; region DIY dikoreksi sebelum dikirim
@@ -175,6 +175,15 @@ GRANT EXECUTE ON FUNCTION public.get_test_result_public(UUID) TO anon;
 - Hanya 21 kolom aman yang diekspos — kolom sensitif tidak masuk definisi function
 - `result.js` memanggil RPC ini via `POST /rest/v1/rpc/get_test_result_public` dengan anon key
 - `SUPABASE_SERVICE_KEY` **tidak diperlukan** di `result.js`
+
+Pola yang sama diterapkan di dua endpoint AI lain:
+
+| RPC | Dipakai oleh | Fungsi |
+|---|---|---|
+| `get_regional_context(city, asn, since)` | `analyze.js` | Rata-rata DL + ping kota/ISP untuk diagnosis kontekstual Gemini |
+| `get_map_summary_data(region, since)` | `map-summary.js` | Rata-rata DL/UL/ping per provinsi untuk ringkasan peta AI |
+
+Semua tiga RPC menggunakan `SECURITY DEFINER` dan di-grant ke role `anon` — tidak ada endpoint publik yang membutuhkan `SUPABASE_SERVICE_KEY`.
 
 #### 6. Endpoint `/api/result` — Field Filtering
 
@@ -618,7 +627,12 @@ git push origin main
 
 1. Buat project baru di [supabase.com](https://supabase.com)
 2. Masuk ke **SQL Editor** → paste dan jalankan seluruh isi `supabase_schema.sql` (aman di-run ulang kapan saja, semua statement idempotent)
-3. Jalankan juga migration di `supabase/migrations/20241210_get_test_result_public.sql` — ini membuat RPC function untuk share link
+3. Jalankan migration berikut satu per satu di **SQL Editor**:
+   - `supabase/migrations/20241210_get_test_result_public.sql` — RPC share link
+   - `supabase/migrations/20241210_get_regional_context.sql` — RPC diagnosis kontekstual AI
+   - `supabase/migrations/20241210_get_map_summary_data.sql` — RPC peta AI per provinsi
+   - `supabase/migrations/20241210_backfill_region_jawa.sql` — koreksi region historis seluruh Jawa
+   - `supabase/migrations/20241210_backfill_inferred_network.sql` — koreksi inferred_network historis
 4. Aktifkan **pg_cron** di Dashboard → Extensions (untuk auto-rollup harian)
 5. Uncomment baris `cron.schedule(...)` di bagian bawah `supabase_schema.sql` lalu jalankan lagi
 6. Catat dari **Settings → API**:
