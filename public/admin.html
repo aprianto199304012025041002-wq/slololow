@@ -33,6 +33,7 @@
     html[data-theme="light"] .row-expand { background:#f0f4f8 !important; }
   </style>
   <script>
+    // ── Theme ──────────────────────────────────────────────────────────────────
     (function(){
       const th = localStorage.getItem('theme') || 'dark';
       document.documentElement.setAttribute('data-theme', th);
@@ -42,6 +43,201 @@
       document.documentElement.setAttribute('data-theme', th);
       localStorage.setItem('theme', th);
       document.getElementById('themeBtn').textContent = th === 'dark' ? '🌙' : '☀️';
+    }
+
+    // ── i18n ───────────────────────────────────────────────────────────────────
+    const LANG = {
+      id: {
+        // Auth
+        login_title: 'Admin Login',
+        login_sub: 'Akses terbatas untuk petugas internal',
+        login_placeholder: 'Token admin',
+        login_btn: 'Masuk',
+        login_checking: 'Memeriksa...',
+        login_err_token: 'Token tidak valid.',
+        login_err_conn: 'Koneksi gagal. Coba lagi.',
+        logout: 'Keluar',
+        // Header
+        period_1d: '24 Jam', period_7d: '7 Hari', period_30d: '30 Hari',
+        auto_badge: 'AUTO',
+        auto_title: 'Auto-refresh setiap 1 menit',
+        refresh_title: 'Refresh',
+        // Summary
+        card_total: 'Total Tes', card_isp_active: 'ISP Aktif',
+        card_prov: 'Provinsi Aktif', card_period: 'Periode',
+        card_avg_dl: 'Avg Download', card_avg_ping: 'Avg Ping',
+        // Trend
+        trend_title: 'Tren Kecepatan per Provinsi',
+        trend_sub: 'Rata-rata download 30 hari terakhir - top 5 provinsi aktif',
+        trend_note: 'Avg download Mbps per hari, top 5 provinsi berdasarkan jumlah sampel.',
+        trend_empty: 'Belum ada data tren.', trend_fail: 'Gagal memuat data tren.',
+        // Map
+        map_title: 'Peta Kecepatan per Provinsi',
+        map_sub: 'Hover untuk detail DL/UL/Ping per provinsi',
+        map_nodata: 'Belum ada data', map_legend_gray: 'abu = belum ada data',
+        map_empty: 'Belum ada data peta.', map_fail: 'Gagal memuat peta GeoJSON.',
+        // ISP
+        isp_title: 'Leaderboard ISP',
+        isp_sub: (n, pl) => `${n} ISP dalam ${pl} terakhir - klik header untuk sort`,
+        isp_search: 'Cari ISP / kota...',
+        isp_empty: 'Tidak ada data ISP.', isp_csv: '↓ CSV',
+        // ISP table cols
+        th_no:'#', th_isp:'ISP', th_prov:'Provinsi', th_city:'Kota',
+        th_dl:'↓ DL (Mbps)', th_ul:'↑ UL (Mbps)', th_ping:'Ping (ms)',
+        th_loss:'Loss', th_bb:'BB', th_samples:'Sampel',
+        // Degradation
+        degrad_title: 'Status Degradasi ISP',
+        degrad_unchecked: 'Belum dicek', degrad_checked: (t) => `Dicek: ${t}`,
+        degrad_btn: 'Cek Sekarang', degrad_checking: 'Memeriksa...',
+        degrad_ok_title: 'Semua ISP Normal',
+        degrad_ok_sub: 'Tidak ada degradasi terdeteksi pada 1 jam terakhir.',
+        degrad_alert: (n) => `🚨 ${n} ISP terdeteksi degradasi`,
+        degrad_th_isp:'ISP', degrad_th_dl_now:'DL Terkini',
+        degrad_th_dl_base:'DL Baseline', degrad_th_drop:'Drop',
+        degrad_th_ping_now:'Ping Terkini', degrad_th_ping_base:'Ping Baseline',
+        degrad_th_rise:'Naik', degrad_th_samp:'Sampel',
+        degrad_fail: 'Gagal memuat status degradasi.',
+        // Samples
+        samples_title: 'Tes Terbaru',
+        samples_sub: (n, filt) => `${n} tes ditampilkan${filt ? ' (difilter)' : ''} - klik baris untuk expand detail`,
+        samples_search: 'Cari ISP / wilayah...',
+        loc_all: 'Semua Lokasi', loc_gps: 'GPS saja', loc_cf: 'CF saja',
+        samples_empty: 'Belum ada data tes.', samples_empty_q: 'Tidak ada hasil pencarian.',
+        samples_fail: 'Gagal memuat data tes terbaru.',
+        // Samples table cols
+        th_time:'Waktu', th_kota:'Kota / Kabupaten', th_kec:'Kecamatan',
+        th_kel:'Kelurahan', th_jitter:'Jitter', th_bb_th:'BB',
+        th_score:'Score AI', th_loc:'Lokasi', th_net:'Network', th_edge:'Edge',
+        // Expand row
+        exp_net: 'Jaringan', exp_hw: 'Hardware', exp_isp_loc: 'ISP / Lokasi',
+        exp_ai: 'Diagnosis AI',
+        exp_dl_loaded: 'DL loaded ping', exp_ul_loaded: 'UL loaded ping',
+        exp_cpu: 'CPU cores', exp_ram: 'RAM',
+        exp_valid: 'Valid sample', exp_yes: 'Ya', exp_no: 'Tidak',
+        exp_asn: 'ASN', exp_country: 'Country', exp_no_ai: 'Tidak ada data AI',
+      },
+      en: {
+        // Auth
+        login_title: 'Admin Login',
+        login_sub: 'Restricted access for internal staff',
+        login_placeholder: 'Admin token',
+        login_btn: 'Sign In',
+        login_checking: 'Checking...',
+        login_err_token: 'Invalid token.',
+        login_err_conn: 'Connection failed. Try again.',
+        logout: 'Sign Out',
+        // Header
+        period_1d: '24 Hours', period_7d: '7 Days', period_30d: '30 Days',
+        auto_badge: 'AUTO',
+        auto_title: 'Auto-refresh every 1 minute',
+        refresh_title: 'Refresh',
+        // Summary
+        card_total: 'Total Tests', card_isp_active: 'Active ISPs',
+        card_prov: 'Active Provinces', card_period: 'Period',
+        card_avg_dl: 'Avg Download', card_avg_ping: 'Avg Ping',
+        // Trend
+        trend_title: 'Speed Trend by Province',
+        trend_sub: 'Average download over 30 days - top 5 active provinces',
+        trend_note: 'Avg download Mbps per day, top 5 provinces by sample count.',
+        trend_empty: 'No trend data yet.', trend_fail: 'Failed to load trend data.',
+        // Map
+        map_title: 'Speed Map by Province',
+        map_sub: 'Hover for DL/UL/Ping detail per province',
+        map_nodata: 'No data', map_legend_gray: 'gray = no data',
+        map_empty: 'No map data yet.', map_fail: 'Failed to load GeoJSON map.',
+        // ISP
+        isp_title: 'ISP Leaderboard',
+        isp_sub: (n, pl) => `${n} ISPs in the last ${pl} - click header to sort`,
+        isp_search: 'Search ISP / city...',
+        isp_empty: 'No ISP data.', isp_csv: '↓ CSV',
+        // ISP table cols
+        th_no:'#', th_isp:'ISP', th_prov:'Province', th_city:'City',
+        th_dl:'↓ DL (Mbps)', th_ul:'↑ UL (Mbps)', th_ping:'Ping (ms)',
+        th_loss:'Loss', th_bb:'BB', th_samples:'Samples',
+        // Degradation
+        degrad_title: 'ISP Degradation Status',
+        degrad_unchecked: 'Not checked yet', degrad_checked: (t) => `Checked: ${t}`,
+        degrad_btn: 'Check Now', degrad_checking: 'Checking...',
+        degrad_ok_title: 'All ISPs Normal',
+        degrad_ok_sub: 'No degradation detected in the last hour.',
+        degrad_alert: (n) => `🚨 ${n} ISP(s) detected with degradation`,
+        degrad_th_isp:'ISP', degrad_th_dl_now:'Current DL',
+        degrad_th_dl_base:'Baseline DL', degrad_th_drop:'Drop',
+        degrad_th_ping_now:'Current Ping', degrad_th_ping_base:'Baseline Ping',
+        degrad_th_rise:'Rise', degrad_th_samp:'Samples',
+        degrad_fail: 'Failed to load degradation status.',
+        // Samples
+        samples_title: 'Recent Tests',
+        samples_sub: (n, filt) => `${n} tests shown${filt ? ' (filtered)' : ''} - click row to expand detail`,
+        samples_search: 'Search ISP / region...',
+        loc_all: 'All Locations', loc_gps: 'GPS only', loc_cf: 'CF only',
+        samples_empty: 'No test data.', samples_empty_q: 'No search results.',
+        samples_fail: 'Failed to load recent tests.',
+        // Samples table cols
+        th_time:'Time', th_kota:'City / Regency', th_kec:'District',
+        th_kel:'Village', th_jitter:'Jitter', th_bb_th:'BB',
+        th_score:'AI Score', th_loc:'Location', th_net:'Network', th_edge:'Edge',
+        // Expand row
+        exp_net: 'Network', exp_hw: 'Hardware', exp_isp_loc: 'ISP / Location',
+        exp_ai: 'AI Diagnosis',
+        exp_dl_loaded: 'DL loaded ping', exp_ul_loaded: 'UL loaded ping',
+        exp_cpu: 'CPU cores', exp_ram: 'RAM',
+        exp_valid: 'Valid sample', exp_yes: 'Yes', exp_no: 'No',
+        exp_asn: 'ASN', exp_country: 'Country', exp_no_ai: 'No AI data',
+      }
+    };
+
+    let _adminLang = localStorage.getItem('lang') || 'id';
+    window.t = key => {
+      const v = LANG[_adminLang][key];
+      return typeof v === 'string' ? v : (LANG['id'][key] || key);
+    };
+    window.tf = (key, ...args) => {
+      const fn = LANG[_adminLang][key];
+      return typeof fn === 'function' ? fn(...args) : key;
+    };
+
+    function toggleLang() {
+      _adminLang = _adminLang === 'id' ? 'en' : 'id';
+      localStorage.setItem('lang', _adminLang);
+      document.documentElement.lang = _adminLang;
+      document.getElementById('langBtn').textContent = _adminLang === 'id' ? 'EN' : 'ID';
+      applyStaticI18n();
+      if (window._adminLoggedIn) reRenderAll();
+    }
+
+    function applyStaticI18n() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (el.tagName === 'INPUT') el.placeholder = t(key);
+        else if (el.tagName === 'OPTION') {} // handled separately
+        else el.textContent = t(key);
+      });
+      // Period selector options
+      const sel = document.getElementById('periodSel');
+      if (sel) {
+        sel.options[0].textContent = t('period_1d');
+        sel.options[1].textContent = t('period_7d');
+        sel.options[2].textContent = t('period_30d');
+      }
+      const lf = document.getElementById('locFilter');
+      if (lf) {
+        lf.options[0].textContent = t('loc_all');
+        lf.options[1].textContent = t('loc_gps');
+        lf.options[2].textContent = t('loc_cf');
+      }
+      // Section titles
+      const sectionTitles = {
+        'trendTitle': 'trend_title', 'trendSub': 'trend_sub',
+        'mapTitle': 'map_title', 'mapSub': 'map_sub',
+        'ispTitle': 'isp_title',
+        'degradTitle': 'degrad_title',
+        'samplesTitle': 'samples_title',
+      };
+      for (const [id, key] of Object.entries(sectionTitles)) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = t(key);
+      }
     }
   </script>
 </head>
@@ -64,9 +260,11 @@
         class="hidden text-xs px-2 py-1 rounded-lg border border-[#1f2937] bdr text-gray-400 hover:text-gray-200 transition-colors" title="Auto-refresh setiap 1 menit">⏱</button>
       <button onclick="manualRefresh()" id="refreshBtn"
         class="hidden text-xs px-2 py-1 rounded-lg border border-[#1f2937] bdr text-gray-400 hover:text-gray-200 transition-colors" title="Refresh">↺</button>
+      <button id="langBtn" onclick="toggleLang()"
+        class="text-xs font-medium px-2 py-1 rounded-lg border border-[#1f2937] bdr text-gray-400 hover:text-gray-200 transition-colors">EN</button>
       <button id="themeBtn" onclick="toggleTheme()"
         class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-200 transition-colors text-sm">🌙</button>
-      <button onclick="doLogout()" id="logoutBtn"
+      <button onclick="doLogout()" id="logoutBtn" data-i18n="logout"
         class="hidden text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded-lg border border-red-900/50 transition-colors">Keluar</button>
     </div>
   </header>
@@ -76,14 +274,14 @@
     <div class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl p-8 w-full max-w-sm space-y-6">
       <div class="text-center">
         <div class="text-2xl mb-1">🔐</div>
-        <h1 class="text-lg font-semibold">Admin Login</h1>
-        <p class="text-xs text-gray-500 mt-1">Akses terbatas untuk petugas internal</p>
+        <h1 class="text-lg font-semibold" data-i18n="login_title">Admin Login</h1>
+        <p class="text-xs text-gray-500 mt-1" data-i18n="login_sub">Akses terbatas untuk petugas internal</p>
       </div>
       <div class="space-y-3">
-        <input id="tokenInput" type="password" placeholder="Token admin"
+        <input id="tokenInput" type="password" data-i18n="login_placeholder" placeholder="Token admin"
           class="w-full bg-[#0a0f1e] border border-[#1f2937] bdr rounded-xl px-4 py-3 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500 transition-colors"
           onkeydown="if(event.key==='Enter')doLogin()">
-        <button onclick="doLogin()" id="loginBtn"
+        <button onclick="doLogin()" id="loginBtn" data-i18n="login_btn"
           class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-colors text-sm">Masuk</button>
         <div id="loginError" class="hidden text-xs text-red-400 text-center"></div>
       </div>
@@ -99,8 +297,8 @@
     <!-- Trend chart -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937]">
-        <h2 class="text-sm font-semibold">Tren Kecepatan per Provinsi</h2>
-        <p class="text-xs text-gray-500 mt-0.5">Rata-rata download 30 hari terakhir - top 5 provinsi aktif</p>
+        <h2 id="trendTitle" class="text-sm font-semibold">Tren Kecepatan per Provinsi</h2>
+        <p id="trendSub" class="text-xs text-gray-500 mt-0.5">Rata-rata download 30 hari terakhir - top 5 provinsi aktif</p>
       </div>
       <div id="trendWrap" class="p-4"><div class="h-40 skeleton rounded-xl"></div></div>
     </section>
@@ -108,8 +306,8 @@
     <!-- Choropleth map -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937]">
-        <h2 class="text-sm font-semibold">Peta Kecepatan per Provinsi</h2>
-        <p class="text-xs text-gray-500 mt-0.5">Hover untuk detail DL/UL/Ping per provinsi</p>
+        <h2 id="mapTitle" class="text-sm font-semibold">Peta Kecepatan per Provinsi</h2>
+        <p id="mapSub" class="text-xs text-gray-500 mt-0.5">Hover untuk detail DL/UL/Ping per provinsi</p>
       </div>
       <div id="choroWrap" class="p-4"><div class="h-48 skeleton rounded-xl"></div></div>
     </section>
@@ -118,14 +316,14 @@
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 class="text-sm font-semibold">Leaderboard ISP</h2>
+          <h2 id="ispTitle" class="text-sm font-semibold">Leaderboard ISP</h2>
           <p id="ispSubtitle" class="text-xs text-gray-500 mt-0.5">Memuat...</p>
         </div>
         <div class="flex items-center gap-2">
-          <input id="ispSearch" type="text" placeholder="Cari ISP / kota..."
+          <input id="ispSearch" type="text" data-i18n="isp_search" placeholder="Cari ISP / kota..."
             class="text-xs bg-[#0a0f1e] border border-[#1f2937] bdr rounded-lg px-3 py-1.5 text-gray-300 placeholder-gray-600 focus:outline-none focus:border-indigo-500 w-40"
             oninput="filterIsp(this.value)">
-          <button onclick="exportCsv('isp')" class="text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-2 py-1.5 rounded-lg transition-colors whitespace-nowrap">↓ CSV</button>
+          <button onclick="exportCsv('isp')" class="text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-2 py-1.5 rounded-lg transition-colors whitespace-nowrap" data-i18n="isp_csv">↓ CSV</button>
         </div>
       </div>
       <div id="ispWrap" class="overflow-x-auto"><div class="h-32 skeleton m-4 rounded-xl"></div></div>
@@ -135,10 +333,10 @@
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between">
         <div>
-          <h2 class="text-sm font-semibold">Status Degradasi ISP</h2>
-          <p id="degradCheckedAt" class="text-xs text-gray-500 mt-0.5">Belum dicek</p>
+          <h2 id="degradTitle" class="text-sm font-semibold">Status Degradasi ISP</h2>
+          <p id="degradCheckedAt" class="text-xs text-gray-500 mt-0.5"></p>
         </div>
-        <button id="degradBtn" onclick="checkDegradation()"
+        <button id="degradBtn" onclick="checkDegradation()" data-i18n="degrad_btn"
           class="text-xs text-orange-400 hover:text-orange-300 border border-orange-900/50 px-2 py-1 rounded-lg transition-colors">Cek Sekarang</button>
       </div>
       <div id="degradWrap" class="p-4"><div class="h-16 skeleton rounded-lg"></div></div>
@@ -148,11 +346,11 @@
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 class="text-sm font-semibold">Tes Terbaru</h2>
+          <h2 id="samplesTitle" class="text-sm font-semibold">Tes Terbaru</h2>
           <p id="samplesSubtitle" class="text-xs text-gray-500 mt-0.5">Memuat...</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <input id="samplesSearch" type="text" placeholder="Cari ISP / wilayah..."
+          <input id="samplesSearch" type="text" data-i18n="samples_search" placeholder="Cari ISP / wilayah..."
             class="text-xs bg-[#0a0f1e] border border-[#1f2937] bdr rounded-lg px-3 py-1.5 text-gray-300 placeholder-gray-600 focus:outline-none focus:border-indigo-500 w-44"
             oninput="onSamplesFilter()">
           <select id="locFilter" onchange="onSamplesFilter()"
@@ -163,11 +361,11 @@
           </select>
           <select id="limitSel" onchange="loadSamples()"
             class="text-xs bg-[#0a0f1e] border border-[#1f2937] bdr rounded-lg px-2 py-1.5 text-gray-300">
-            <option value="100">100 baris</option>
-            <option value="200" selected>200 baris</option>
-            <option value="500">500 baris</option>
+            <option value="100">100</option>
+            <option value="200" selected>200</option>
+            <option value="500">500</option>
           </select>
-          <button onclick="exportCsv('samples')" class="text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-2 py-1.5 rounded-lg transition-colors whitespace-nowrap">↓ CSV</button>
+          <button onclick="exportCsv('samples')" class="text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-2 py-1.5 rounded-lg transition-colors whitespace-nowrap" data-i18n="isp_csv">↓ CSV</button>
         </div>
       </div>
       <div id="samplesWrap" class="overflow-x-auto"><div class="h-32 skeleton m-4 rounded-xl"></div></div>
@@ -179,18 +377,19 @@
     const SESSION_KEY = 'admin_token_v1';
     const PALETTE = ['#818cf8','#34d399','#f472b6','#fb923c','#38bdf8','#a3e635'];
     let _token = null, _data = null, _samples = null, _samplesFiltered = null;
-    let _period = '7d', _autoInterval = null;
+    let _period = '7d', _autoInterval = null, _trendRows = null;
     let _ispSort = { col: 'avg_download_mbps', dir: -1 };
     let _expandedRows = new Set();
+    window._adminLoggedIn = false;
 
     const $ = id => document.getElementById(id);
     const emptyState = msg => `<div class="p-6 text-center text-xs text-gray-500">${msg}</div>`;
-    const periodLabel = p => p === '1d' ? '24 Jam' : p === '30d' ? '30 Hari' : '7 Hari';
+    const periodLabel = p => p === '1d' ? t('period_1d') : p === '30d' ? t('period_30d') : t('period_7d');
     const bloatColor = g => ({ A:'text-green-400', B:'text-blue-400', C:'text-yellow-400', D:'text-orange-400', F:'text-red-400' }[g] || 'text-gray-400');
     const fmtDl = v => v != null ? (+v).toFixed(1) : '-';
     const fmtPing = v => v != null ? Math.round(+v) : '-';
 
-    // ── Province map helpers (copied from stats.html) ─────────────────────────
+    // ── Province map helpers ──────────────────────────────────────────────────
     const PROV_MAP = {
       'Aceh':'aceh','North Sumatra':'sumatera utara','West Sumatra':'sumatera barat',
       'Riau':'riau','Riau Islands':'kepulauan riau','Jambi':'jambi',
@@ -222,11 +421,32 @@
     };
     const normProv = s => s.toLowerCase().replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();
 
+    // ── Re-render all when lang changes ──────────────────────────────────────
+    function reRenderAll() {
+      if (_data) { renderSummary(_data); renderIsp(_data.national, _data.meta); }
+      if (_trendRows) { renderTrend(_trendRows); renderChoropleth(_trendRows); }
+      if (_samples) renderSamples(_samples, $('samplesSearch')?.value || '');
+      // Re-render degradation if already loaded
+      const dw = $('degradWrap');
+      if (dw && !dw.querySelector('.skeleton')) checkDegradation();
+      // Update degradCheckedAt label
+      const da = $('degradCheckedAt');
+      if (da && !da.textContent.includes(':')) da.textContent = t('degrad_unchecked');
+    }
+
+    // ── Init lang on load ─────────────────────────────────────────────────────
+    (function() {
+      document.getElementById('langBtn').textContent = _adminLang === 'id' ? 'EN' : 'ID';
+      document.documentElement.lang = _adminLang;
+      applyStaticI18n();
+      $('degradCheckedAt').textContent = t('degrad_unchecked');
+    })();
+
     // ── Auth ──────────────────────────────────────────────────────────────────
     async function doLogin() {
       const token = $('tokenInput').value.trim();
       if (!token) return;
-      $('loginBtn').textContent = 'Memeriksa...'; $('loginBtn').disabled = true;
+      $('loginBtn').textContent = t('login_checking'); $('loginBtn').disabled = true;
       $('loginError').classList.add('hidden');
       try {
         const res = await fetch(`/api/admin/stats?token=${encodeURIComponent(token)}&period=7d`, { signal: AbortSignal.timeout(8000) });
@@ -235,20 +455,21 @@
           sessionStorage.setItem(SESSION_KEY, token);
           showDashboard(await res.json());
         } else {
-          $('loginError').textContent = 'Token tidak valid.';
+          $('loginError').textContent = t('login_err_token');
           $('loginError').classList.remove('hidden');
         }
       } catch {
-        $('loginError').textContent = 'Koneksi gagal. Coba lagi.';
+        $('loginError').textContent = t('login_err_conn');
         $('loginError').classList.remove('hidden');
       } finally {
-        $('loginBtn').textContent = 'Masuk'; $('loginBtn').disabled = false;
+        $('loginBtn').textContent = t('login_btn'); $('loginBtn').disabled = false;
       }
     }
 
     function doLogout() {
       sessionStorage.removeItem(SESSION_KEY);
-      _token = null; _data = null; _samples = null; _samplesFiltered = null;
+      _token = null; _data = null; _samples = null; _samplesFiltered = null; _trendRows = null;
+      window._adminLoggedIn = false;
       stopAutoRefresh();
       $('dashboard').classList.add('hidden');
       $('loginScreen').classList.remove('hidden');
@@ -259,9 +480,11 @@
     // ── Dashboard ─────────────────────────────────────────────────────────────
     function showDashboard(data) {
       _data = data;
+      window._adminLoggedIn = true;
       $('loginScreen').classList.add('hidden');
       $('dashboard').classList.remove('hidden');
       ['periodSel','autoBtn','refreshBtn','logoutBtn'].forEach(id => $(id).classList.remove('hidden'));
+      applyStaticI18n();
       renderSummary(data);
       renderIsp(data.national, data.meta);
       checkDegradation();
@@ -274,15 +497,15 @@
       const m = data.meta || {};
       const rows = data.national || [];
       const pl = periodLabel(m.period || _period);
-      const avgDl   = rows.length ? (rows.reduce((s,r)=>s+(r.avg_download_mbps||0),0)/rows.length).toFixed(1) : '-';
+      const avgDl = rows.length ? (rows.reduce((s,r)=>s+(r.avg_download_mbps||0),0)/rows.length).toFixed(1) : '-';
       const avgPing = rows.length ? Math.round(rows.reduce((s,r)=>s+(r.avg_idle_ping_ms||0),0)/rows.length) : '-';
       const cards = [
-        { label: `Total Tes (${pl})`, value: m.total_samples ?? '-', color: 'text-indigo-400' },
-        { label: 'ISP Aktif', value: m.active_isps ?? '-', color: 'text-green-400' },
-        { label: 'Provinsi Aktif', value: m.active_provinces ?? '-', color: 'text-teal-400' },
-        { label: 'Periode', value: pl, color: 'text-violet-400' },
-        { label: 'Avg Download', value: avgDl !== '-' ? avgDl+' Mbps' : '-', color: 'text-indigo-300' },
-        { label: 'Avg Ping', value: avgPing !== '-' ? avgPing+' ms' : '-', color: 'text-teal-300' },
+        { label: `${t('card_total')} (${pl})`, value: m.total_samples ?? '-', color: 'text-indigo-400' },
+        { label: t('card_isp_active'), value: m.active_isps ?? '-', color: 'text-green-400' },
+        { label: t('card_prov'), value: m.active_provinces ?? '-', color: 'text-teal-400' },
+        { label: t('card_period'), value: pl, color: 'text-violet-400' },
+        { label: t('card_avg_dl'), value: avgDl !== '-' ? avgDl+' Mbps' : '-', color: 'text-indigo-300' },
+        { label: t('card_avg_ping'), value: avgPing !== '-' ? avgPing+' ms' : '-', color: 'text-teal-300' },
       ];
       $('summaryCards').innerHTML = cards.map(c => `
         <div class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl px-4 py-4">
@@ -297,14 +520,15 @@
         const res = await fetch('/api/stats-trend?v=2', { signal: AbortSignal.timeout(10000) });
         const data = await res.json();
         if (data.ok && Array.isArray(data.rows)) {
-          renderTrend(data.rows);
-          renderChoropleth(data.rows);
+          _trendRows = data.rows;
+          renderTrend(_trendRows);
+          renderChoropleth(_trendRows);
         }
-      } catch { $('trendWrap').innerHTML = emptyState('Gagal memuat data tren.'); }
+      } catch { $('trendWrap').innerHTML = emptyState(t('trend_fail')); }
     }
 
     function renderTrend(rows) {
-      if (!Array.isArray(rows) || !rows.length) { $('trendWrap').innerHTML = emptyState('Belum ada data tren.'); return; }
+      if (!Array.isArray(rows) || !rows.length) { $('trendWrap').innerHTML = emptyState(t('trend_empty')); return; }
       const byRegion = {};
       for (const r of rows) {
         if (!byRegion[r.region]) byRegion[r.region] = [];
@@ -340,13 +564,13 @@
           `<span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
             <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${PALETTE[i%PALETTE.length]}"></span>
             ${r.region} <span class="text-gray-600">(${r.total})</span></span>`).join('')}</div>
-        <p class="text-xs text-gray-600 mt-2">Avg download Mbps per hari, top 5 provinsi berdasarkan jumlah sampel.</p>`;
+        <p class="text-xs text-gray-600 mt-2">${t('trend_note')}</p>`;
     }
 
     // ── Choropleth map ────────────────────────────────────────────────────────
     function renderChoropleth(rows) {
       const wrap = $('choroWrap');
-      if (!Array.isArray(rows)||!rows.length) { wrap.innerHTML = emptyState('Belum ada data peta.'); return; }
+      if (!Array.isArray(rows)||!rows.length) { wrap.innerHTML = emptyState(t('map_empty')); return; }
       const acc = {};
       for (const r of rows) {
         if (!r.region) continue;
@@ -368,8 +592,8 @@
       const maxDl=Math.max(50,...speeds);
       function dlColor(val) {
         if (val==null) return '#1f2937';
-        const t=Math.min(val/maxDl,1);
-        return `rgb(${Math.round(0x1e+t*(0x81-0x1e))},${Math.round(0x1b+t*(0x8c-0x1b))},${Math.round(0x4b+t*(0xf8-0x4b))})`;
+        const tv=Math.min(val/maxDl,1);
+        return `rgb(${Math.round(0x1e+tv*(0x81-0x1e))},${Math.round(0x1b+tv*(0x8c-0x1b))},${Math.round(0x4b+tv*(0xf8-0x4b))})`;
       }
       let tip=document.getElementById('choroTip');
       if (!tip) {
@@ -406,8 +630,8 @@
               tip.innerHTML=d
                 ?`<div style="font-weight:600;color:#fff;margin-bottom:2px">${rawName}</div>
                   <div>↓ <span style="color:#818cf8">${d.dl.toFixed(1)} Mbps</span> &nbsp; ↑ <span style="color:#a78bfa">${d.ul.toFixed(1)} Mbps</span></div>
-                  <div>Ping <span style="color:#2dd4bf">${d.ping.toFixed(0)} ms</span> &nbsp; <span style="color:#6b7280">${d.n} sampel</span></div>`
-                :`<div style="font-weight:600;color:#fff;margin-bottom:2px">${rawName}</div><div style="color:#6b7280">Belum ada data</div>`;
+                  <div>Ping <span style="color:#2dd4bf">${d.ping.toFixed(0)} ms</span> &nbsp; <span style="color:#6b7280">${d.n}</span></div>`
+                :`<div style="font-weight:600;color:#fff;margin-bottom:2px">${rawName}</div><div style="color:#6b7280">${t('map_nodata')}</div>`;
             });
             el.addEventListener('mouseleave',()=>{el.style.filter='';tip.style.opacity='0';});
             svg.appendChild(el);
@@ -418,10 +642,10 @@
           legend.innerHTML=`<span style="font-size:11px;color:#6b7280;white-space:nowrap">0 Mbps</span>
             <div style="flex:1;min-width:80px;height:8px;border-radius:4px;background:linear-gradient(to right,#1e1b4b,#3730a3,#4f46e5,#818cf8)"></div>
             <span style="font-size:11px;color:#6b7280;white-space:nowrap">${Math.round(maxDl)} Mbps</span>
-            <span style="font-size:11px;color:#374151;white-space:nowrap">▪ abu = belum ada data</span>`;
+            <span style="font-size:11px;color:#374151;white-space:nowrap">▪ ${t('map_legend_gray')}</span>`;
           wrap.appendChild(legend);
         })
-        .catch(()=>{ wrap.innerHTML=emptyState('Gagal memuat peta GeoJSON.'); });
+        .catch(()=>{ wrap.innerHTML=emptyState(t('map_fail')); });
     }
 
     // ── ISP Leaderboard ───────────────────────────────────────────────────────
@@ -430,7 +654,7 @@
     function renderIsp(rows, meta) {
       _ispRows = rows || [];
       const pl = periodLabel(meta?.period||_period);
-      $('ispSubtitle').textContent = `${_ispRows.length} ISP dalam ${pl} terakhir - klik header untuk sort`;
+      $('ispSubtitle').textContent = tf('isp_sub', _ispRows.length, pl);
       filterIsp($('ispSearch')?.value||'');
     }
 
@@ -443,24 +667,24 @@
     }
 
     function renderIspTable(rows) {
-      if (!rows.length) { $('ispWrap').innerHTML = emptyState('Tidak ada data ISP.'); return; }
+      if (!rows.length) { $('ispWrap').innerHTML = emptyState(t('isp_empty')); return; }
       const sortedRows = [...rows].sort((a,b)=>{
         const av=a[_ispSort.col]??-Infinity, bv=b[_ispSort.col]??-Infinity;
         return _ispSort.dir*(bv>av?1:bv<av?-1:0);
       });
       const cols = [
-        {key:'#',label:'#',sortable:false},
-        {key:'isp_name',label:'ISP',sortable:true},
-        {key:'region',label:'Provinsi',sortable:true},
-        {key:'city',label:'Kota',sortable:true},
-        {key:'avg_download_mbps',label:'↓ DL',sortable:true,right:true,color:'text-indigo-400'},
-        {key:'avg_upload_mbps',label:'↑ UL',sortable:true,right:true,color:'text-violet-400'},
-        {key:'avg_idle_ping_ms',label:'Ping',sortable:true,right:true,color:'text-teal-400'},
-        {key:'avg_packet_loss_pct',label:'Loss',sortable:true,right:true},
-        {key:'common_bloat_grade',label:'BB',sortable:true,right:true},
-        {key:'total_samples',label:'Sampel',sortable:true,right:true},
+        {key:'#',label:t('th_no'),sortable:false},
+        {key:'isp_name',label:t('th_isp'),sortable:true},
+        {key:'region',label:t('th_prov'),sortable:true},
+        {key:'city',label:t('th_city'),sortable:true},
+        {key:'avg_download_mbps',label:t('th_dl'),sortable:true,right:true},
+        {key:'avg_upload_mbps',label:t('th_ul'),sortable:true,right:true},
+        {key:'avg_idle_ping_ms',label:t('th_ping'),sortable:true,right:true},
+        {key:'avg_packet_loss_pct',label:t('th_loss'),sortable:true,right:true},
+        {key:'common_bloat_grade',label:t('th_bb'),sortable:true,right:true},
+        {key:'total_samples',label:t('th_samples'),sortable:true,right:true},
       ];
-      const thClass = (key,right) => {
+      const thCls = (key,right) => {
         let cls=`px-4 py-2 ${right?'text-right':'text-left'}`;
         if (key!=='#') cls+=' sortable';
         if (_ispSort.col===key) cls+=_ispSort.dir<0?' sort-desc':' sort-asc';
@@ -469,7 +693,7 @@
       $('ispWrap').innerHTML = `
         <table class="w-full text-xs" id="ispTable">
           <thead><tr class="border-b bdr border-[#1f2937] text-gray-500 text-left">
-            ${cols.map(c=>`<th class="${thClass(c.key,c.right)}" ${c.sortable?`onclick="sortIsp('${c.key}')"`:''}>${c.label}</th>`).join('')}
+            ${cols.map(c=>`<th class="${thCls(c.key,c.right)}" ${c.sortable?`onclick="sortIsp('${c.key}')"`:''}>${c.label}</th>`).join('')}
           </tr></thead>
           <tbody class="text-gray-300">
             ${sortedRows.map((r,i)=>`<tr class="border-b bdr border-[#1f2937]/50 hover:bg-white/5 transition-colors">
@@ -497,31 +721,35 @@
     // ── Degradasi ─────────────────────────────────────────────────────────────
     async function checkDegradation() {
       if (!_token) return;
-      $('degradBtn').textContent='Memeriksa...'; $('degradBtn').disabled=true;
+      $('degradBtn').textContent=t('degrad_checking'); $('degradBtn').disabled=true;
       $('degradWrap').innerHTML=`<div class="h-16 skeleton rounded-lg"></div>`;
       try {
         const res=await fetch(`/api/admin/degradation?token=${encodeURIComponent(_token)}`,{signal:AbortSignal.timeout(10000)});
         const data=await res.json();
-        const t=data.checked_at?new Date(data.checked_at).toLocaleString('id-ID'):'-';
-        $('degradCheckedAt').textContent=`Dicek: ${t}`;
+        const ts=data.checked_at?new Date(data.checked_at).toLocaleString(_adminLang==='id'?'id-ID':'en-GB'):'-';
+        $('degradCheckedAt').textContent=tf('degrad_checked', ts);
         if (!data.degraded?.length) {
           $('degradWrap').innerHTML=`
             <div class="flex items-center gap-3 p-4 bg-green-900/20 border border-green-800/50 rounded-xl">
               <span class="text-2xl">✅</span>
               <div>
-                <div class="text-sm font-medium text-green-400">Semua ISP Normal</div>
-                <div class="text-xs text-gray-500 mt-0.5">Tidak ada degradasi terdeteksi pada 1 jam terakhir.</div>
+                <div class="text-sm font-medium text-green-400">${t('degrad_ok_title')}</div>
+                <div class="text-xs text-gray-500 mt-0.5">${t('degrad_ok_sub')}</div>
               </div>
             </div>`;
         } else {
           $('degradWrap').innerHTML=`<div class="space-y-3">
-            <div class="flex items-center gap-2 text-sm text-red-400 font-medium"><span>🚨</span> ${data.degraded.length} ISP terdeteksi degradasi</div>
+            <div class="flex items-center gap-2 text-sm text-red-400 font-medium">${tf('degrad_alert', data.degraded.length)}</div>
             <div class="overflow-x-auto"><table class="w-full text-xs">
               <thead><tr class="border-b bdr border-[#1f2937] text-gray-500">
-                <th class="px-3 py-2 text-left">ISP</th>
-                <th class="px-3 py-2 text-right">DL Terkini</th><th class="px-3 py-2 text-right">DL Baseline</th><th class="px-3 py-2 text-right">Drop</th>
-                <th class="px-3 py-2 text-right">Ping Terkini</th><th class="px-3 py-2 text-right">Ping Baseline</th><th class="px-3 py-2 text-right">Naik</th>
-                <th class="px-3 py-2 text-right">Sampel</th>
+                <th class="px-3 py-2 text-left">${t('degrad_th_isp')}</th>
+                <th class="px-3 py-2 text-right">${t('degrad_th_dl_now')}</th>
+                <th class="px-3 py-2 text-right">${t('degrad_th_dl_base')}</th>
+                <th class="px-3 py-2 text-right">${t('degrad_th_drop')}</th>
+                <th class="px-3 py-2 text-right">${t('degrad_th_ping_now')}</th>
+                <th class="px-3 py-2 text-right">${t('degrad_th_ping_base')}</th>
+                <th class="px-3 py-2 text-right">${t('degrad_th_rise')}</th>
+                <th class="px-3 py-2 text-right">${t('degrad_th_samp')}</th>
               </tr></thead>
               <tbody class="text-gray-300">
                 ${data.degraded.map(r=>`<tr class="border-b bdr border-[#1f2937]/50">
@@ -537,8 +765,8 @@
               </tbody>
             </table></div></div>`;
         }
-      } catch { $('degradWrap').innerHTML=emptyState('Gagal memuat status degradasi.'); }
-      finally { $('degradBtn').textContent='Cek Sekarang'; $('degradBtn').disabled=false; }
+      } catch { $('degradWrap').innerHTML=emptyState(t('degrad_fail')); }
+      finally { $('degradBtn').textContent=t('degrad_btn'); $('degradBtn').disabled=false; }
     }
 
     // ── Samples ───────────────────────────────────────────────────────────────
@@ -555,7 +783,7 @@
         const data=await res.json();
         _samples=data.rows||[];
         renderSamples(_samples, $('samplesSearch')?.value||'');
-      } catch { $('samplesWrap').innerHTML=emptyState('Gagal memuat data tes terbaru.'); }
+      } catch { $('samplesWrap').innerHTML=emptyState(t('samples_fail')); }
     }
 
     function onSamplesFilter() {
@@ -564,7 +792,6 @@
     }
 
     function renderSamples(rows, search) {
-      _samplesFiltered = rows;
       let filtered = rows;
       if (search) {
         const q=search.toLowerCase();
@@ -576,29 +803,29 @@
           (r.kelurahan||'').toLowerCase().includes(q)||
           (r.region||'').toLowerCase().includes(q)
         );
-        _samplesFiltered = filtered;
       }
-      $('samplesSubtitle').textContent=`${filtered.length} tes ditampilkan${search?' (difilter)':''} - klik baris untuk expand detail`;
-      if (!filtered.length) { $('samplesWrap').innerHTML=emptyState(search?'Tidak ada hasil pencarian.':'Belum ada data tes.'); return; }
+      _samplesFiltered = filtered;
+      $('samplesSubtitle').textContent = tf('samples_sub', filtered.length, !!search);
+      if (!filtered.length) { $('samplesWrap').innerHTML=emptyState(search?t('samples_empty_q'):t('samples_empty')); return; }
       $('samplesWrap').innerHTML=`
         <table class="w-full text-xs" id="samplesTable">
           <thead><tr class="border-b bdr border-[#1f2937] text-gray-500 text-left">
-            <th class="px-3 py-2 whitespace-nowrap">Waktu</th>
-            <th class="px-3 py-2">ISP</th>
-            <th class="px-3 py-2">Provinsi</th>
-            <th class="px-3 py-2">Kota / Kabupaten</th>
-            <th class="px-3 py-2">Kecamatan</th>
-            <th class="px-3 py-2">Kelurahan</th>
+            <th class="px-3 py-2 whitespace-nowrap">${t('th_time')}</th>
+            <th class="px-3 py-2">${t('th_isp')}</th>
+            <th class="px-3 py-2">${t('th_prov')}</th>
+            <th class="px-3 py-2">${t('th_kota')}</th>
+            <th class="px-3 py-2">${t('th_kec')}</th>
+            <th class="px-3 py-2">${t('th_kel')}</th>
             <th class="px-3 py-2 text-right">↓ DL</th>
             <th class="px-3 py-2 text-right">↑ UL</th>
             <th class="px-3 py-2 text-right">Ping</th>
-            <th class="px-3 py-2 text-right">Jitter</th>
-            <th class="px-3 py-2 text-right">Loss</th>
-            <th class="px-3 py-2 text-right">BB</th>
-            <th class="px-3 py-2 text-right">Score AI</th>
-            <th class="px-3 py-2">Lokasi</th>
-            <th class="px-3 py-2">Network</th>
-            <th class="px-3 py-2">Edge</th>
+            <th class="px-3 py-2 text-right">${t('th_jitter')}</th>
+            <th class="px-3 py-2 text-right">${t('th_loss')}</th>
+            <th class="px-3 py-2 text-right">${t('th_bb_th')}</th>
+            <th class="px-3 py-2 text-right">${t('th_score')}</th>
+            <th class="px-3 py-2">${t('th_loc')}</th>
+            <th class="px-3 py-2">${t('th_net')}</th>
+            <th class="px-3 py-2">${t('th_edge')}</th>
           </tr></thead>
           <tbody class="text-gray-300" id="samplesTbody">
             ${filtered.map((r,i)=>rowHtml(r,i)).join('')}
@@ -607,7 +834,7 @@
     }
 
     function rowHtml(r, i) {
-      const ts=r.created_at?new Date(r.created_at).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'}):'-';
+      const ts=r.created_at?new Date(r.created_at).toLocaleString(_adminLang==='id'?'id-ID':'en-GB',{dateStyle:'short',timeStyle:'short'}):'-';
       const score=r.ai_diagnosis?.score??'-';
       const sc=score>=80?'text-green-400':score>=50?'text-yellow-400':score!=='-'?'text-red-400':'text-gray-500';
       const locBadge=r.location_source==='gps'
@@ -636,10 +863,7 @@
 
     function toggleExpand(i, tr) {
       const existing=tr.nextElementSibling;
-      if (existing&&existing.classList.contains('row-expand')) {
-        existing.remove(); _expandedRows.delete(i); return;
-      }
-      _expandedRows.add(i);
+      if (existing&&existing.classList.contains('row-expand')) { existing.remove(); return; }
       const rows=_samplesFiltered||_samples||[];
       const r=rows[i]; if(!r) return;
       const diag=r.ai_diagnosis;
@@ -648,31 +872,31 @@
       exp.innerHTML=`<td colspan="16">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
           <div>
-            <div class="text-gray-500 mb-1 font-medium">Jaringan</div>
+            <div class="text-gray-500 mb-1 font-medium">${t('exp_net')}</div>
             <div>HTTP: <span class="text-gray-300">${r.http_protocol||'-'}</span></div>
-            <div>DL loaded ping: <span class="text-gray-300">${fmtPing(r.download_loaded_ping_ms)} ms</span></div>
-            <div>UL loaded ping: <span class="text-gray-300">${fmtPing(r.upload_loaded_ping_ms)} ms</span></div>
+            <div>${t('exp_dl_loaded')}: <span class="text-gray-300">${fmtPing(r.download_loaded_ping_ms)} ms</span></div>
+            <div>${t('exp_ul_loaded')}: <span class="text-gray-300">${fmtPing(r.upload_loaded_ping_ms)} ms</span></div>
           </div>
           <div>
-            <div class="text-gray-500 mb-1 font-medium">Hardware</div>
-            <div>CPU cores: <span class="text-gray-300">${r.hardware_concurrency||'-'}</span></div>
-            <div>RAM: <span class="text-gray-300">${r.device_memory_gb!=null?r.device_memory_gb+' GB':'-'}</span></div>
-            <div>Valid sample: <span class="${r.is_valid_sample?'text-green-400':'text-red-400'}">${r.is_valid_sample?'Ya':'Tidak'}</span></div>
+            <div class="text-gray-500 mb-1 font-medium">${t('exp_hw')}</div>
+            <div>${t('exp_cpu')}: <span class="text-gray-300">${r.hardware_concurrency||'-'}</span></div>
+            <div>${t('exp_ram')}: <span class="text-gray-300">${r.device_memory_gb!=null?r.device_memory_gb+' GB':'-'}</span></div>
+            <div>${t('exp_valid')}: <span class="${r.is_valid_sample?'text-green-400':'text-red-400'}">${r.is_valid_sample?t('exp_yes'):t('exp_no')}</span></div>
           </div>
           <div>
-            <div class="text-gray-500 mb-1 font-medium">ISP / Lokasi</div>
-            <div>ASN: <span class="text-gray-300">${r.isp_asn||'-'}</span></div>
-            <div>Country: <span class="text-gray-300">${r.country||'-'}</span></div>
+            <div class="text-gray-500 mb-1 font-medium">${t('exp_isp_loc')}</div>
+            <div>${t('exp_asn')}: <span class="text-gray-300">${r.isp_asn||'-'}</span></div>
+            <div>${t('exp_country')}: <span class="text-gray-300">${r.country||'-'}</span></div>
             <div>ID: <span class="text-gray-400 font-mono text-[10px]">${r.id||'-'}</span></div>
           </div>
           <div>
-            <div class="text-gray-500 mb-1 font-medium">Diagnosis AI</div>
+            <div class="text-gray-500 mb-1 font-medium">${t('exp_ai')}</div>
             ${diag
               ?`<div>Score: <span class="font-bold ${diag.score>=80?'text-green-400':diag.score>=50?'text-yellow-400':'text-red-400'}">${diag.score}</span></div>
                 <div class="text-gray-400 mt-1">${diag.diagnosis||''}</div>
                 ${diag.tip?`<div class="text-indigo-300 mt-1 italic">${diag.tip}</div>`:''}
                 <div class="mt-1 flex gap-2 flex-wrap">${['streaming_4k','video_call','gaming'].filter(k=>diag[k]).map(k=>`<span class="px-1 rounded bg-indigo-900/40 text-indigo-300 text-[10px]">${k.replace('_',' ')}: ${diag[k]}</span>`).join('')}</div>`
-              :`<div class="text-gray-600">Tidak ada data AI</div>`}
+              :`<div class="text-gray-600">${t('exp_no_ai')}</div>`}
           </div>
         </div>
       </td>`;
@@ -713,12 +937,14 @@
       let headers, rows;
       if (type==='isp') {
         if (!_data?.national?.length) return;
-        headers=['#','ISP','Provinsi','Kota','DL_Mbps','UL_Mbps','Ping_ms','Loss_pct','Bufferbloat','Sampel'];
+        headers=[t('th_no'),t('th_isp'),t('th_prov'),t('th_city'),'DL_Mbps','UL_Mbps','Ping_ms','Loss_pct','Bufferbloat',t('th_samples')];
         rows=_data.national.map((r,i)=>[i+1,r.isp_name,r.region,r.city,r.avg_download_mbps,r.avg_upload_mbps,r.avg_idle_ping_ms,r.avg_packet_loss_pct,r.common_bloat_grade,r.total_samples]);
       } else {
         const src=_samplesFiltered||_samples||[];
         if (!src.length) return;
-        headers=['Waktu','ISP','ASN','Provinsi','Kota','Kecamatan','Kelurahan','DL_Mbps','UL_Mbps','Ping_ms','Jitter_ms','Loss_pct','BB','Loaded_DL_ms','Loaded_UL_ms','Score_AI','Diagnosis','Lokasi','GPS_akurasi_m','Network','Edge','HTTP','CPU','RAM','Valid'];
+        headers=[t('th_time'),t('th_isp'),'ASN',t('th_prov'),t('th_kota'),t('th_kec'),t('th_kel'),
+          'DL_Mbps','UL_Mbps','Ping_ms','Jitter_ms','Loss_pct','BB','Loaded_DL_ms','Loaded_UL_ms',
+          'Score_AI','Diagnosis','Location','GPS_accuracy_m','Network','Edge','HTTP','CPU','RAM','Valid'];
         rows=src.map(r=>[
           r.created_at,r.isp_name,r.isp_asn,r.region,r.kabupaten||r.city,r.kecamatan,r.kelurahan,
           r.download_mbps,r.upload_mbps,r.idle_ping_ms,r.jitter_ms,r.packet_loss_pct,r.bufferbloat_grade,

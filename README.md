@@ -22,7 +22,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Error state UI** | 16 jenis error dipetakan ke pesan Bahasa Indonesia yang jelas |
 | **Sentry monitoring** | Error tracking client-side otomatis |
 | **Statistik wilayah** | Statistik agregat per provinsi (tanpa ranking ISP) + grafik tren + peta choropleth |
-| **Dashboard admin** | Halaman `/admin` untuk petugas Komdigi — data ISP lengkap, alert degradasi, auth token |
+| **Dashboard admin** | Halaman `/admin` untuk petugas Komdigi — data ISP lengkap, alert degradasi, auth token, toggle bahasa ID/EN, dark/light theme, sortable table, expand row detail, export CSV, limit selector 100/200/500 |
 | **Indikator presisi lokasi** | Badge GPS/CF di hasil tes — bedakan lokasi akurat (GPS) vs perkiraan kota (CF) |
 | **Badge lokasi** | Tampilkan nama kelurahan/kecamatan (GPS) atau kota (CF) di badge hasil tes |
 | **Stage-based layout** | Pre-test: gauge fullscreen centered, footer selalu terlihat (flexbox). Saat tes: gauge mengecil. Selesai: panel hasil animate in satu per satu |
@@ -34,7 +34,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Meta description** | Semua halaman publik (index, stats, privacy, terms, api-docs) punya `<meta name="description">` untuk preview link di mesin pencari dan aplikasi chat |
 | **Konsistensi teks** | Semua em dash (`—`) di judul, meta description, disclaimer, teks UI, dan placeholder nilai kosong di tabel diganti dengan single dash (`-`) di seluruh 6 halaman |
 | **Dark/Light theme** | Toggle tema gelap/terang di semua halaman, tersimpan di localStorage |
-| **Bahasa ID/EN** | Toggle bahasa Indonesia/Inggris di semua halaman publik (index, stats, privacy, terms, api-docs); prompt AI ke Gemini juga menyesuaikan bahasa aktif |
+| **Bahasa ID/EN** | Toggle bahasa Indonesia/Inggris di semua halaman (index, stats, privacy, terms, api-docs, **admin**); prompt AI ke Gemini juga menyesuaikan bahasa aktif |
 | **PWA** | Bisa di-install di Android/iOS home screen |
 | **Auto-rollup DB** | pg_cron pruning otomatis agar Supabase free tier tidak penuh |
 

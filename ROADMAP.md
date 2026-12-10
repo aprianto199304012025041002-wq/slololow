@@ -418,6 +418,21 @@ Desain keputusan:
 
 ---
 
+### v2.22 — Bahasa ID/EN di admin.html + admin powerful v3
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/admin.html` ditulis ulang lengkap (v3) dengan fitur setara halaman publik lain:
+  - Toggle bahasa ID/EN (`langBtn`) di header - tersimpan di `localStorage`
+  - `LANG` object lengkap dengan semua key ID dan EN: auth, header, summary cards, trend, map, ISP table, degradasi, samples table, expand row
+  - `window.t(key)` untuk string statis, `window.tf(key, ...args)` untuk key berupa fungsi (mis. `isp_sub`, `degrad_checked`, `degrad_alert`, `samples_sub`)
+  - `applyStaticI18n()`: update `data-i18n` elements, opsi period selector, opsi locFilter, judul/subtitle section by ID
+  - `reRenderAll()`: re-render semua section dengan bahasa aktif saat user toggle
+  - Timestamp di samples table menyesuaikan locale: `'id-ID'` atau `'en-GB'`
+  - `window._adminLoggedIn` flag memastikan `reRenderAll()` tidak dipanggil sebelum dashboard terbuka
+- Fitur "powerful" yang sudah ada tetap dipertahankan penuh (choropleth map, trend chart, sortable ISP table, expand row detail, search/filter, limit selector 100/200/500, export CSV)
+- Dark/light theme tetap berfungsi (`localStorage`, `data-theme`)
+
 ### v2.21 — Ganti em dash dengan single dash di semua halaman
 **Commit:** `eae9bb9`
 **Tanggal:** 10 Des 2026
