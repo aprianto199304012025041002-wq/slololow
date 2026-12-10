@@ -63,10 +63,12 @@
     #stageHero.active  { min-height: 0; padding-top: 1.5rem; padding-bottom: 1rem; }
     #stageHero.done    { min-height: 0; padding-top: 1.25rem; padding-bottom: 0.75rem; }
 
-    /* gauge shrinks when active/done */
-    #gaugeWrap { transition: width .5s cubic-bezier(.4,0,.2,1), height .5s cubic-bezier(.4,0,.2,1); }
-    #stageHero.active #gaugeWrap,
-    #stageHero.done   #gaugeWrap { width: 11rem !important; height: 11rem !important; }
+    /* gauge shrinks when active, hidden when done */
+    #gaugeWrap { transition: width .5s cubic-bezier(.4,0,.2,1), height .5s cubic-bezier(.4,0,.2,1), opacity .4s ease; }
+    #stageHero.active #gaugeWrap { width: 10rem !important; height: 10rem !important; }
+    #stageHero.done   #gaugeWrap { width: 0 !important; height: 0 !important; opacity: 0; overflow: hidden; pointer-events: none; }
+    /* compact hero gap in active/done */
+    #stageHero.active, #stageHero.done { gap: 0.5rem; }
 
     /* results panels slide in */
     .results-panel {
@@ -183,6 +185,13 @@
           <span id="locBadgeIcon">📍</span>
           <span id="locBadgeText">—</span>
         </div>
+      </div>
+
+      <!-- Done summary bar (shown only in done state) -->
+      <div id="doneSummary" class="hidden w-full flex items-center justify-center gap-4 text-sm font-mono py-1">
+        <span class="text-indigo-400"><span id="dsDl">—</span> <span class="text-xs text-gray-500">↓</span></span>
+        <span class="text-purple-400"><span id="dsUl">—</span> <span class="text-xs text-gray-500">↑</span></span>
+        <span class="text-teal-400"><span id="dsPing">—</span> <span class="text-xs text-gray-500">ms</span></span>
       </div>
 
       <!-- AI thinking stream -->
