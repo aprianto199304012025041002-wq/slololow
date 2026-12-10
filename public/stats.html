@@ -487,7 +487,7 @@
 
           for (const feature of geo.features) {
             const rawName = feature.properties?.name || feature.properties?.Propinsi || feature.properties?.NAME || '';
-            const lookupKey = normProv(rawName);
+            const lookupKey = normProv(PROV_MAP[rawName] || rawName);
             const d = provData[lookupKey];
             const pathD = featurePath(feature);
             if (!pathD) continue;
