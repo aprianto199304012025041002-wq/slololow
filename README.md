@@ -15,7 +15,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Gemini 2.5 Flash AI** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia atau Inggris (mengikuti pilihan bahasa user) |
 | **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → hemat kuota Gemini |
 | **GPS + lokasi presisi** | Lokasi presisi dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
-| **Reverse geocoding** | Nominatim/OpenStreetMap — kelurahan/kecamatan/kabupaten dari koordinat |
+| **Reverse geocoding** | Nominatim/OpenStreetMap — dua call paralel: `zoom=16` (kelurahan/kecamatan) + `zoom=8` (kabupaten/kota). Zoom=8 = admin_level 6 Indonesia, akurat untuk seluruh 514 kabupaten/kota tanpa daftar hardcode |
 | **IP terenkripsi** | AES-256-GCM, tidak pernah disimpan plain text |
 | **CIA Triad Security** | Turnstile + HMAC nonce + hashed IP + CSP headers + rate limit. Role `anon` hanya SELECT pada view publik — tidak ada INSERT/UPDATE/DELETE ke tabel raw data |
 | **Cloudflare `request.cf`** | ISP/kota/ASN/region dari edge Cloudflare — tanpa GeoIP API pihak ketiga |
@@ -106,7 +106,7 @@ POST /api/analyze
   │   ├── Lokasi: request.cf.{city, region, country, latitude, longitude}
   │   │   dari Cloudflare edge — tanpa GeoIP API pihak ketiga
   │   ├── GPS override (jika user izinkan): koordinat browser → Nominatim reverse geocode
-  │   │   zoom=16, language=id → kelurahan/kecamatan/kabupaten
+  │   │   zoom=16 (kelurahan/kecamatan) + zoom=8 paralel (kabupaten/kota)
   │   └── ISP: request.cf.{asn, asOrganization} → normalisasi nama ISP
   │
   ├── 3. Enkripsi & Hashing IP

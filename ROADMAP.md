@@ -418,6 +418,38 @@ Desain keputusan:
 
 ---
 
+### v2.29 — Fix akurasi kabupaten/kota: dual Nominatim zoom
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **Dual Nominatim call paralel:** `zoom=16` untuk kelurahan+kecamatan, `zoom=8` untuk kabupaten/kota. Sebelumnya satu call `zoom=16` dengan `county`/`state_district` yang bisa cross-reference ke kota tetangga (mis. Danurejan/Umbulharjo → Surakarta). Zoom=8 di Nominatim = `admin_level 6` Indonesia = batas kabupaten/kota yang selalu tepat.
+- **Sumber kabupaten:** `d8.name` (nama boundary tepat di zoom=8) → `county` → `city` → `state_district`, plus strip prefix `"Kabupaten "/"Kota "`. Generik untuk seluruh 514 kabupaten/kota Indonesia tanpa daftar hardcode.
+- **Latensi tidak bertambah:** kedua request berjalan `Promise.all` paralel, timeout 4 detik masing-masing.
+- **Backfill data lama:** SQL UPDATE fix `kabupaten` + `city` untuk rows yang kelurahan/kecamatan-nya di Kota Yogyakarta (45 kelurahan, 14 kecamatan) tapi tersimpan salah ke Surakarta/Sragen.
+- **SQL backfill (jalankan sekali di SQL Editor):**
+  ```sql
+  UPDATE test_samples SET kabupaten='Yogyakarta', city='Yogyakarta'
+  WHERE (city<>'Yogyakarta' OR kabupaten IS DISTINCT FROM 'Yogyakarta')
+  AND (LOWER(kecamatan) IN ('danurejan','umbulharjo',...)
+       OR LOWER(kelurahan) IN ('bausasran','semaki',...));
+  ```
+
+### v2.28 — Fix syntax error pagination kota stats (semua kartu loading)
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **Root cause:** template literal nested di dalam `${}` menggunakan `\`` (escaped backtick) yang tidak valid di beberapa JS engine. Seluruh script block crash saat parse → kedua `fetch()` tidak pernah dieksekusi → semua kartu stats tetap di skeleton loading selamanya.
+- **Fix:** pisah pembuatan HTML pagination buttons ke variabel string biasa (concatenation `+`) sebelum template literal utama, hindari nested template literal di dalam `${}`.
+- **Tambah i18n key `'of'`** (`'dari'`/`'of'`) yang hilang di pagination label kota.
+
+### v2.27 — Dokumentasi teknis flow kerja & metode pengukuran di README
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **README — Arsitektur & Flow Kerja:** alur tes kecepatan client-side (idle ping → download multi-stream + loaded ping concurrent → upload → kalkulasi final), alur penyimpanan data server-side (Turnstile → HMAC → CF geo/GPS → enkripsi AES-256-GCM → kuantisasi AI cache → Gemini → Supabase insert non-blocking), tabel stack & komponen 12 baris.
+- **README — Metode Pengukuran:** download (BDP rationale, warm-up, median throughput), upload (sinkhole approach), ping & jitter (MAD vs stdev, loaded ping concurrent), bufferbloat (kalkulasi `loaded - idle`, grading A–F berbasis RFC 8290).
+- **README — Dasar Ilmiah:** 7 referensi ilmiah (RFC 793/2581/8290, Gettys & Nichols 2012, Sundaresan et al. 2011 SIGCOMM, ITU-T G.1010, Rousseeuw & Croux 1993, Nominatim, Cloudflare Workers docs).
+
 ### v2.26 — Sort + filter provinsi samples, pagination kota, PWA offline
 **Tanggal:** 10 Des 2026
 
