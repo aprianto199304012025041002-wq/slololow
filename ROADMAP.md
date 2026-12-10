@@ -271,7 +271,7 @@ Env var baru (opsional):
 
 ### Prioritas Rendah / Nice-to-have
 - [x] **Sentry server-side (Cloudflare Functions)** — `reportToSentry()` di `analyze.js`: parse `SENTRY_DSN` env var → kirim ke Sentry HTTP API langsung tanpa library. Opsional: jika `SENTRY_DSN` tidak diisi, tidak error. Aktif di titik: Gemini timeout/error.
-- [x] **API publik** — `GET /api/public/isp` di `functions/api/public/isp.js`, filter `city`/`isp`/`limit`, edge-cached 5 menit. Dokumentasi + interactive playground di `public/api-docs.html`.
+- [x] **API publik** — `GET /api/public/isp`: sebelumnya filter `city`/`isp`/`limit` dan return `isp_name`. Direfactor sesuai kebijakan netralitas data PBS Komdigi: filter `isp` dan field `isp_name` dihapus, response kini agregat per kota (weighted average lintas ISP). Dokumentasi + playground di `public/api-docs.html` diupdate.
 - [x] **Peta choropleth** — section baru di `stats.html`: peta SVG Indonesia 38 provinsi (equirectangular projection, vanilla JS, GeoJSON dari CDN jsdelivr). Provinsi diwarnai berdasarkan rata-rata kecepatan unduh 30 hari. Tooltip hover menampilkan DL/UL/ping/sampel. Ramp warna indigo: abu (no data) → biru tua → indigo cerah. CF region name di-map ke GeoJSON via `PROV_MAP` + normalisasi lowercase. Fetch `stats-trend` hanya sekali, hasilnya dibagi ke trend chart dan choropleth.
 - [x] **Alert otomatis** — `GET /api/alert-check`: deteksi degradasi ISP (DL turun >30% atau ping naik >50%), kirim notifikasi Telegram, cooldown 2 jam per ISP via CF Cache. SQL function `check_isp_degradation()` di Supabase. Setup via external cron gratis (cron-job.org).
 - [ ] **Migrasi D1** — jika traffic mencapai ribuan tes/hari, raw data pindah ke Cloudflare D1
