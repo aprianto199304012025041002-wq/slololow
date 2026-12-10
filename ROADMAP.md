@@ -418,6 +418,25 @@ Desain keputusan:
 
 ---
 
+### v2.25 — Performa, bug hunt, responsif mobile, pagination recent tests
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **Bug hunt di Cloudflare Functions:**
+  - `admin/stats.js`: hapus dead code `ispFields`; wrap Supabase calls dalam `try/catch` agar timeout return 502 bukan crash
+  - `admin/samples.js`: fix `parseInt` tanpa radix + NaN guard; wrap fetch dalam `try/catch`
+  - `stats-trend.js`: fix `parseInt` radix 10 + NaN guard untuk `?hours=abc`
+- **Responsif mobile — semua halaman:**
+  - Navbar `h-11` fixed → `py-2 flex-wrap` agar tombol tidak overflow di layar kecil
+  - `index.html`: extra metrics `grid-cols-4` → `grid-cols-2 sm:grid-cols-4`
+  - `admin.html`: badge INTERNAL hidden di mobile, label disingkat "Admin", login card `p-5 sm:p-8`, degradation header tambah `flex-wrap`
+  - `stats.html`: section header filter `gap-y-3`
+- **Pagination recent tests admin:**
+  - 20 baris per halaman (default), kontrol `‹ [1][2][3] ›` di bawah tabel
+  - Counter `"1–20 dari N"` di kiri bawah
+  - Reset ke halaman 1 saat search/filter berubah atau data di-reload
+  - `samplesGoPage()` scroll smooth ke tabel saat ganti halaman
+
 ### v2.24 — Fix peta kecepatan admin: warna provinsi muncul
 **Tanggal:** 10 Des 2026
 
