@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Dokumentasi API publik SlololoW — endpoint statistik kualitas internet per wilayah, contoh request dan response.">
+  <meta name="description" content="Dokumentasi API publik SlololoW - endpoint statistik kualitas internet per wilayah, contoh request dan response.">
   <meta name="theme-color" content="#0a0f1e">
-  <title>API Publik — SlololoW</title>
+  <title>API Publik - SlololoW</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -77,7 +77,7 @@
         document.querySelectorAll('[data-lang]').forEach(function(el) {
           el.classList.toggle('active', el.getAttribute('data-lang') === l);
         });
-        document.title = l === 'en' ? 'Public API — SlololoW' : 'API Publik — SlololoW';
+        document.title = l === 'en' ? 'Public API - SlololoW' : 'API Publik - SlololoW';
       }
 
       document.addEventListener('DOMContentLoaded', function() {
@@ -120,7 +120,7 @@
         </div>
         <p class="text-sm text-gray-300 leading-relaxed">
           Mengembalikan data agregat kualitas jaringan per kota/kecamatan dari 24 jam terakhir.
-          Data teragregasi per wilayah — nama ISP tidak ditampilkan sesuai kebijakan netralitas data PBS Komdigi.
+          Data teragregasi per wilayah - nama ISP tidak ditampilkan sesuai kebijakan netralitas data PBS Komdigi.
           Lihat <a href="/privacy.html" class="text-indigo-400 hover:underline">Kebijakan Privasi</a> untuk detail.
         </p>
       </section>
@@ -180,7 +180,7 @@
         <h2 class="text-base font-semibold text-white">Batas Penggunaan</h2>
         <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
           <li>Respons di-cache di edge Cloudflare selama 5 menit.</li>
-          <li>Tanpa autentikasi — gunakan secara wajar. Penyalahgunaan dapat mengakibatkan pembatasan.</li>
+          <li>Tanpa autentikasi - gunakan secara wajar. Penyalahgunaan dapat mengakibatkan pembatasan.</li>
           <li>CORS terbuka (<code class="text-xs">Access-Control-Allow-Origin: *</code>).</li>
         </ul>
       </section>
@@ -188,7 +188,7 @@
       <section class="space-y-3">
         <h2 class="text-base font-semibold text-white">Endpoint Lain</h2>
         <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-          <li><code class="text-xs text-teal-400">/api/stats-trend</code> — tren harian per provinsi, 30 hari</li>
+          <li><code class="text-xs text-teal-400">/api/stats-trend</code> - tren harian per provinsi, 30 hari</li>
         </ul>
         <p class="text-sm text-gray-400">Implementasi lengkap: <a href="https://github.com/aprianto199304012025041002-wq/slololow" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">GitHub</a>.</p>
       </section>
@@ -210,7 +210,7 @@
         </div>
         <p class="text-sm text-gray-300 leading-relaxed">
           Returns aggregate network quality data per city/district from the last 24 hours.
-          Data is aggregated by region — ISP names are not exposed per PBS Komdigi data neutrality policy.
+          Data is aggregated by region - ISP names are not exposed per PBS Komdigi data neutrality policy.
           See <a href="/privacy.html" class="text-indigo-400 hover:underline">Privacy Policy</a> for details.
         </p>
       </section>
@@ -270,7 +270,7 @@
         <h2 class="text-base font-semibold text-white">Rate Limits</h2>
         <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
           <li>Responses are cached at the Cloudflare edge for 5 minutes.</li>
-          <li>No authentication required — please use responsibly. Abuse may result in rate limiting.</li>
+          <li>No authentication required - please use responsibly. Abuse may result in rate limiting.</li>
           <li>Open CORS (<code class="text-xs">Access-Control-Allow-Origin: *</code>).</li>
         </ul>
       </section>
@@ -278,7 +278,7 @@
       <section class="space-y-3">
         <h2 class="text-base font-semibold text-white">Other Endpoints</h2>
         <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-          <li><code class="text-xs text-teal-400">/api/stats-trend</code> — daily trend by province, 30 days</li>
+          <li><code class="text-xs text-teal-400">/api/stats-trend</code> - daily trend by province, 30 days</li>
         </ul>
         <p class="text-sm text-gray-400">Full implementation: <a href="https://github.com/aprianto199304012025041002-wq/slololow" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">GitHub</a>.</p>
       </section>
