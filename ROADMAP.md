@@ -364,6 +364,22 @@ Desain keputusan:
 
 ---
 
+### v2.10 — Tree collapsible kabupaten/kota → kecamatan → kelurahan
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/stats.html`: tabel per kota diubah jadi tree collapsible 3 level — **Kabupaten/Kota → Kecamatan → Kelurahan**. Klik baris untuk expand/collapse. Angka DL/UL/ping di tiap level dihitung sebagai weighted average dari baris di bawahnya.
+- `functions/api/public/isp.js`: aggregation key diubah dari `city` menjadi `city+kecamatan+kelurahan` — sebelumnya semua kecamatan dalam satu kota di-merge jadi satu baris sehingga tree tidak bisa terbentuk.
+- `public/stats.html`: label kolom dan judul section diubah dari "Kota" → "Kabupaten/Kota" (ID) dan "City" → "Regency/City" (EN).
+- `supabase_schema.sql` + Supabase: view `public_isp_stats` ditambah kolom `kelurahan` di SELECT dan GROUP BY.
+
+Desain keputusan:
+- **Kenapa tree, bukan tabel flat dengan indent?** — Tree dengan toggle lebih ringkas di mobile: hanya kota yang terlihat by default, detail kecamatan/kelurahan on-demand. Tanpa tree, tabel bisa punya puluhan baris yang membingungkan.
+- **Kenapa aggregation key di API diubah?** — View Supabase sudah group by `city+kecamatan+kelurahan`, jadi API menerima baris granular. Aggregation lama yang hanya pakai `city` sebagai key membuang data kecamatan/kelurahan. Key baru `city::kecamatan::kelurahan` mempertahankan granularitas untuk tree builder di frontend.
+- **Kenapa weighted average di tiap node?** — Kecamatan dengan banyak sampel seharusnya lebih berpengaruh ke angka kabupaten daripada kecamatan dengan 1 sampel. Weighted average by `total_samples` mencerminkan realita ini.
+
+---
+
 ### v2.9 — Perbaikan tampilan tabel per kota stats
 **Tanggal:** 10 Des 2026
 
