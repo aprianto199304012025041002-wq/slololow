@@ -289,6 +289,33 @@ ORDER BY day ASC, region ASC;
 
 GRANT SELECT ON public_province_trend TO anon, authenticated;
 
+-- RPC: tren per jam per provinsi (dipakai stats-trend?hours<=48)
+-- Region dikoreksi: kabupaten DIY → 'Yogyakarta' (sama seperti public_province_trend)
+CREATE OR REPLACE FUNCTION get_province_trend_hourly(p_since timestamptz)
+RETURNS TABLE(hour timestamptz, region text, avg_download_mbps numeric,
+  avg_upload_mbps numeric, avg_idle_ping_ms numeric, total_samples bigint)
+LANGUAGE sql STABLE SECURITY DEFINER AS $$
+  SELECT
+    DATE_TRUNC('hour', created_at),
+    CASE
+      WHEN kabupaten IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta')
+        THEN 'Yogyakarta'
+      ELSE region
+    END AS region,
+    ROUND(AVG(download_mbps)::numeric, 2),
+    ROUND(AVG(upload_mbps)::numeric, 2),
+    ROUND(AVG(idle_ping_ms)::numeric, 2),
+    COUNT(*)
+  FROM test_samples
+  WHERE created_at >= p_since
+    AND region IS NOT NULL
+    AND is_valid_sample = true
+  GROUP BY 1, 2
+  ORDER BY 1 ASC;
+$$;
+GRANT EXECUTE ON FUNCTION get_province_trend_hourly(timestamptz) TO anon;
+
+
 -- ============================================================
 -- v2.0 — Alert: fungsi deteksi degradasi ISP
 -- ============================================================
