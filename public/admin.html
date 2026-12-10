@@ -68,12 +68,12 @@
         card_avg_dl: 'Avg Download', card_avg_ping: 'Avg Ping',
         // Trend
         trend_title: 'Tren Kecepatan per Provinsi',
-        trend_sub: 'Rata-rata download 30 hari terakhir - top 5 provinsi aktif',
+        trend_sub: pl => `Rata-rata download ${pl} terakhir - top 5 provinsi aktif`,
         trend_note: 'Avg download Mbps per hari, top 5 provinsi berdasarkan jumlah sampel.',
         trend_empty: 'Belum ada data tren.', trend_fail: 'Gagal memuat data tren.',
         // Map
         map_title: 'Peta Kecepatan per Provinsi',
-        map_sub: 'Hover untuk detail DL/UL/Ping per provinsi',
+        map_sub: pl => `Peta rata-rata ${pl} - hover untuk detail DL/UL/Ping`,
         map_nodata: 'Belum ada data', map_legend_gray: 'abu = belum ada data',
         map_empty: 'Belum ada data peta.', map_fail: 'Gagal memuat peta GeoJSON.',
         // ISP
@@ -137,12 +137,12 @@
         card_avg_dl: 'Avg Download', card_avg_ping: 'Avg Ping',
         // Trend
         trend_title: 'Speed Trend by Province',
-        trend_sub: 'Average download over 30 days - top 5 active provinces',
+        trend_sub: pl => `Average download over ${pl} - top 5 active provinces`,
         trend_note: 'Avg download Mbps per day, top 5 provinces by sample count.',
         trend_empty: 'No trend data yet.', trend_fail: 'Failed to load trend data.',
         // Map
         map_title: 'Speed Map by Province',
-        map_sub: 'Hover for DL/UL/Ping detail per province',
+        map_sub: pl => `Avg over ${pl} - hover for DL/UL/Ping detail`,
         map_nodata: 'No data', map_legend_gray: 'gray = no data',
         map_empty: 'No map data yet.', map_fail: 'Failed to load GeoJSON map.',
         // ISP
@@ -227,9 +227,10 @@
         lf.options[2].textContent = t('loc_cf');
       }
       // Section titles
+      const pl = periodLabel(_period);
       const sectionTitles = {
-        'trendTitle': 'trend_title', 'trendSub': 'trend_sub',
-        'mapTitle': 'map_title', 'mapSub': 'map_sub',
+        'trendTitle': 'trend_title',
+        'mapTitle': 'map_title',
         'ispTitle': 'isp_title',
         'degradTitle': 'degrad_title',
         'samplesTitle': 'samples_title',
@@ -238,6 +239,10 @@
         const el = document.getElementById(id);
         if (el) el.textContent = t(key);
       }
+      const trendSubEl = document.getElementById('trendSub');
+      if (trendSubEl) trendSubEl.textContent = tf('trend_sub', pl);
+      const mapSubEl = document.getElementById('mapSub');
+      if (mapSubEl) mapSubEl.textContent = tf('map_sub', pl);
     }
   </script>
 </head>
@@ -298,7 +303,7 @@
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937]">
         <h2 id="trendTitle" class="text-sm font-semibold">Tren Kecepatan per Provinsi</h2>
-        <p id="trendSub" class="text-xs text-gray-500 mt-0.5">Rata-rata download 30 hari terakhir - top 5 provinsi aktif</p>
+        <p id="trendSub" class="text-xs text-gray-500 mt-0.5">Rata-rata download 24 Jam terakhir - top 5 provinsi aktif</p>
       </div>
       <div id="trendWrap" class="p-4"><div class="h-40 skeleton rounded-xl"></div></div>
     </section>
@@ -307,7 +312,7 @@
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937]">
         <h2 id="mapTitle" class="text-sm font-semibold">Peta Kecepatan per Provinsi</h2>
-        <p id="mapSub" class="text-xs text-gray-500 mt-0.5">Hover untuk detail DL/UL/Ping per provinsi</p>
+        <p id="mapSub" class="text-xs text-gray-500 mt-0.5">Peta rata-rata 24 Jam - hover untuk detail DL/UL/Ping</p>
       </div>
       <div id="choroWrap" class="p-4"><div class="h-48 skeleton rounded-xl"></div></div>
     </section>
@@ -517,7 +522,8 @@
     // ── Trend chart ───────────────────────────────────────────────────────────
     async function loadTrend() {
       try {
-        const res = await fetch('/api/stats-trend?v=2', { signal: AbortSignal.timeout(10000) });
+        const hours = _period === '30d' ? 720 : _period === '7d' ? 168 : 24;
+        const res = await fetch(`/api/stats-trend?hours=${hours}`, { signal: AbortSignal.timeout(10000) });
         const raw = await res.json();
         const rows = Array.isArray(raw) ? raw : (raw.rows || []);
         if (rows.length) {
@@ -908,7 +914,7 @@
     }
 
     // ── Period & Refresh ──────────────────────────────────────────────────────
-    function onPeriodChange() { _period=$('periodSel').value; loadStats(); loadSamples(); }
+    function onPeriodChange() { _period=$('periodSel').value; loadStats(); loadSamples(); loadTrend(); applyStaticI18n(); }
 
     async function loadStats() {
       if (!_token) return;
@@ -920,7 +926,7 @@
       } catch {}
     }
 
-    function manualRefresh() { loadStats(); loadSamples(); checkDegradation(); loadTrend(); }
+    function manualRefresh() { loadStats(); loadSamples(); checkDegradation(); loadTrend(); applyStaticI18n(); }
 
     function toggleAutoRefresh() {
       if (_autoInterval) { stopAutoRefresh(); }
