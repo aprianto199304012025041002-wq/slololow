@@ -99,7 +99,7 @@
         degrad_fail: 'Gagal memuat status degradasi.',
         // Samples
         samples_title: 'Tes Terbaru',
-        samples_sub: (n, filt) => `${n} tes ditampilkan${filt ? ' (difilter)' : ''} - klik baris untuk expand detail`,
+        samples_sub: (n, filt, pl) => `${n} tes (${pl})${filt ? ' - difilter' : ''} - klik baris untuk expand detail`,
         samples_search: 'Cari ISP / wilayah...',
         loc_all: 'Semua Lokasi', loc_gps: 'GPS saja', loc_cf: 'CF saja',
         samples_empty: 'Belum ada data tes.', samples_empty_q: 'Tidak ada hasil pencarian.',
@@ -168,7 +168,7 @@
         degrad_fail: 'Failed to load degradation status.',
         // Samples
         samples_title: 'Recent Tests',
-        samples_sub: (n, filt) => `${n} tests shown${filt ? ' (filtered)' : ''} - click row to expand detail`,
+        samples_sub: (n, filt, pl) => `${n} tests (${pl})${filt ? ' - filtered' : ''} - click row to expand detail`,
         samples_search: 'Search ISP / region...',
         loc_all: 'All Locations', loc_gps: 'GPS only', loc_cf: 'CF only',
         samples_empty: 'No test data.', samples_empty_q: 'No search results.',
@@ -809,7 +809,7 @@
         );
       }
       _samplesFiltered = filtered;
-      $('samplesSubtitle').textContent = tf('samples_sub', filtered.length, !!search);
+      $('samplesSubtitle').textContent = tf('samples_sub', filtered.length, !!search, periodLabel(_period));
       if (!filtered.length) { $('samplesWrap').innerHTML=emptyState(search?t('samples_empty_q'):t('samples_empty')); return; }
       $('samplesWrap').innerHTML=`
         <table class="w-full text-xs" id="samplesTable">
