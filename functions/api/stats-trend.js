@@ -39,10 +39,10 @@ export async function onRequest(context) {
     });
   }
 
+  let useHourlyGran = useHourly;
   try {
     const since = new Date(Date.now() - hours * 3600_000).toISOString();
     let data;
-    let useHourlyGran = useHourly;
 
     if (useHourly) {
       // Try hourly RPC first; fall back to daily view if RPC not yet created
