@@ -34,10 +34,14 @@ export async function onRequestGet({ request, env }) {
         signal: AbortSignal.timeout(5000),
       }
     );
-    if (!res.ok) return json(502, { ok: false, error: 'supabase_error' }, SEC);
-    const row = await res.json();
+    const rawText = await res.text();
+    if (!res.ok) return json(502, { ok: false, error: 'supabase_error', detail: res.status }, SEC);
+    // Supabase return null (teks "null") kalau record tidak ada
+    if (!rawText || rawText === 'null') return json(404, { ok: false, error: 'not_found' }, SEC);
+    let row;
+    try { row = JSON.parse(rawText); } catch { return json(502, { ok: false, error: 'parse_error' }, SEC); }
     if (!row) return json(404, { ok: false, error: 'not_found' }, SEC);
-    return json(200, { ok: true, result: row }, SEC);
+    return json(200, { ok: true, result: row, _v: 2 }, SEC);
   } catch {
     return json(502, { ok: false, error: 'timeout' }, SEC);
   }
