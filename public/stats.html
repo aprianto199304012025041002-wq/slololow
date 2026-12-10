@@ -468,6 +468,15 @@
       for (const [k, v] of Object.entries(acc)) {
         provData[k] = { dl: v.sumDl / v.n, ul: v.sumUl / v.n, ping: v.sumPing / v.n, n: v.n };
       }
+      // Alias: tambahkan juga CF English region name sebagai key (normalisasi langsung)
+      // Misal 'central java' → alias ke provData['jawa tengah']
+      // Ini memastikan GeoJSON yang pakai nama Inggris persis CF juga bisa match
+      for (const r of rows) {
+        if (!r.region) continue;
+        const engKey = normProv(r.region);
+        const idKey  = normProv(PROV_MAP[r.region] || r.region);
+        if (engKey !== idKey && provData[idKey]) provData[engKey] = provData[idKey];
+      }
 
       const speeds = Object.values(provData).map(d => d.dl);
       const maxDl = Math.max(50, ...speeds);
