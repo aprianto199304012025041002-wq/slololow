@@ -447,9 +447,9 @@ Alasan:
 - Data lain dari `navigator.connection` (effectiveType, downlink, rtt) tidak disimpan ke DB karena sudah ter-cover oleh `inferred_network` dan pengukuran aktual
 
 ### Supabase free tier — risiko pause
-Supabase free tier akan **pause otomatis jika tidak ada aktivitas selama 1 minggu**. Mitigasi:
-- Jika traffic organik sudah ada, tidak akan pause
-- Jika masih sepi: buat cron job eksternal (misalnya Cloudflare Worker scheduled) yang ping Supabase setiap 3 hari
+Supabase free tier akan **pause otomatis jika tidak ada aktivitas selama 1 minggu**. Mitigasi yang sudah diimplementasi:
+- **`/api/keepalive`** — endpoint ringan yang query `test_samples` (1 row terbaru) langsung ke Supabase, bypass CF cache. Dilindungi `ALERT_SECRET`. Respons: `{ok, latency_ms, message, ts}`.
+- **cron-job.org setiap 3 hari** — job kedua di cron-job.org (selain alert-check), URL: `GET /api/keepalive?secret=<ALERT_SECRET>`. Interval 3 hari jauh di bawah batas 7 hari pause.
 - Alternatif jangka panjang: upgrade ke Supabase Pro ($25/bulan) atau migrasi ke D1
 
 ### Filosofi pengembangan

@@ -165,6 +165,7 @@ slololow/
 │       ├── stats-national.js # Leaderboard ISP nasional (edge-cached 10 min, 7 hari)
 │       ├── stats-trend.js    # Tren harian per provinsi (edge-cached 10 min, 30 hari)
 │       ├── alert-check.js    # Deteksi degradasi ISP + notifikasi Telegram (dipanggil via cron-job.org)
+│       ├── keepalive.js      # Anti-pause ping ke Supabase (dipanggil cron setiap 3 hari)
 │       └── admin/
 │           ├── stats.js      # Endpoint admin: ISP nasional 7h + harian 24h + meta provinsi (auth token)
 │           └── degradation.js # Endpoint admin: status degradasi ISP real-time (auth token)
@@ -217,6 +218,28 @@ Fitur ini opsional. Ketika aktif, sistem akan mendeteksi penurunan performa ISP 
    curl "https://slololow.pages.dev/api/alert-check?secret=<ALERT_SECRET>"
    ```
    Response berhasil: `{"ok":true,"alerts_sent":0,"message":"No degradation detected"}`
+
+---
+
+## Mitigasi Supabase Free Tier Pause
+
+Supabase free tier **pause otomatis** jika tidak ada aktivitas selama 7 hari. Endpoint `/api/keepalive` mencegah ini dengan melakukan query ringan ke Supabase secara terjadwal.
+
+### Setup cron keepalive (cron-job.org)
+
+1. Login ke [cron-job.org](https://cron-job.org) → **CREATE CRONJOB**
+2. URL: `https://slololow.pages.dev/api/keepalive?secret=<ALERT_SECRET>`
+3. Schedule: **setiap 3 hari** (atau pilih "Every N days" → 3)
+4. Method: GET
+5. Aktifkan → Save
+
+> Reuses env var `ALERT_SECRET` yang sudah ada — tidak perlu env var baru.
+
+### Test manual
+```bash
+curl "https://slololow.pages.dev/api/keepalive?secret=<ALERT_SECRET>"
+# Response: {"ok":true,"latency_ms":120,"message":"Supabase alive","ts":"..."}
+```
 
 ---
 
