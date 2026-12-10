@@ -49,8 +49,9 @@
         <code class="text-sm text-teal-400">GET https://slololow.pages.dev/api/public/isp</code>
       </div>
       <p class="text-sm text-gray-300 leading-relaxed">
-        Mengembalikan data agregat per ISP/kota/kecamatan dari jendela waktu 24 jam terakhir.
-        Data sudah teragregasi (rata-rata) dan tidak dapat ditelusuri ke individu — lihat
+        Mengembalikan data agregat kualitas jaringan per kota/kecamatan dari jendela waktu 24 jam terakhir.
+        Data teragregasi berdasarkan wilayah — nama ISP tidak ditampilkan sesuai kebijakan netralitas data PBS Komdigi.
+        Tidak dapat ditelusuri ke individu — lihat
         <a href="/privacy.html" class="text-indigo-400 hover:underline">Kebijakan Privasi</a> untuk detail.
       </p>
     </section>
@@ -73,11 +74,6 @@
               <td class="px-4 py-2.5">Filter berdasarkan nama kota (partial match, tidak case-sensitive). Contoh: <code class="text-xs">Yogyakarta</code></td>
             </tr>
             <tr>
-              <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">isp</td>
-              <td class="px-4 py-2.5 text-xs text-gray-500">string, opsional</td>
-              <td class="px-4 py-2.5">Filter berdasarkan nama ISP (partial match, tidak case-sensitive). Contoh: <code class="text-xs">Telkomsel</code></td>
-            </tr>
-            <tr>
               <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">limit</td>
               <td class="px-4 py-2.5 text-xs text-gray-500">integer, opsional</td>
               <td class="px-4 py-2.5">Jumlah hasil maksimum. Default 20, maksimum 100.</td>
@@ -98,19 +94,16 @@
   "ok": true,
   "window": "24h",
   "count": 2,
+  "note": "Aggregated by city. ISP names are not exposed per platform data neutrality policy.",
   "results": [
     {
-      "isp_name": "LIFEMEDIA",
       "city": "Yogyakarta",
+      "region": "DI Yogyakarta",
       "kecamatan": "Gondomanan",
-      "total_samples": 3,
       "avg_download_mbps": 24.4,
       "avg_upload_mbps": 12.9,
       "avg_idle_ping_ms": 46.3,
-      "avg_loaded_ping_ms": 141.0,
-      "avg_packet_loss_pct": 0.0,
-      "common_bloat_grade": "D",
-      "common_network_type": "Cable/HFC"
+      "total_samples": 7
     }
   ]
 }</pre>
@@ -128,15 +121,10 @@
     <section class="space-y-3">
       <h2 class="text-lg font-semibold text-white">Coba Langsung</h2>
       <div class="bg-card border border-border rounded-xl p-4 space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div class="flex flex-col gap-1">
             <label class="text-xs text-gray-500">city (opsional)</label>
             <input id="pCity" type="text" placeholder="mis. Yogyakarta"
-              class="bg-surface border border-border rounded-lg px-3 py-2 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500">
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-xs text-gray-500">isp (opsional)</label>
-            <input id="pIsp" type="text" placeholder="mis. Telkomsel"
               class="bg-surface border border-border rounded-lg px-3 py-2 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500">
           </div>
           <div class="flex flex-col gap-1">
@@ -157,9 +145,7 @@
     <section class="space-y-3">
       <h2 class="text-lg font-semibold text-white">Endpoint Lain</h2>
       <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-        <li><code class="text-xs text-teal-400">/api/stats</code> — leaderboard ISP per kota, 24 jam (dipakai halaman utama)</li>
-        <li><code class="text-xs text-teal-400">/api/stats-national</code> — leaderboard ISP nasional, 7 hari</li>
-        <li><code class="text-xs text-teal-400">/api/stats-trend</code> — tren harian per provinsi, 30 hari</li>
+        <li><code class="text-xs text-teal-400">/api/stats-trend</code> — tren harian per provinsi, 30 hari (dipakai stats.html)</li>
       </ul>
       <p class="text-sm text-gray-400">
         Lihat implementasi lengkap di repo <a href="https://github.com/aprianto199304012025041002-wq/slololow" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">GitHub</a>.
@@ -171,7 +157,7 @@
   <footer class="max-w-3xl mx-auto px-4 py-8 text-center text-xs text-gray-600 space-x-4">
     <a href="/" class="hover:text-gray-400 transition-colors">Beranda</a>
     <span>·</span>
-    <a href="/stats.html" class="hover:text-gray-400 transition-colors">Statistik Nasional</a>
+    <a href="/stats.html" class="hover:text-gray-400 transition-colors">Statistik Wilayah</a>
     <span>·</span>
     <a href="/privacy.html" class="hover:text-gray-400 transition-colors">Kebijakan Privasi</a>
     <span>·</span>
@@ -180,7 +166,6 @@
   <script>
     async function runPlayground() {
       const city  = document.getElementById('pCity').value.trim();
-      const isp   = document.getElementById('pIsp').value.trim();
       const limit = document.getElementById('pLimit').value.trim() || '10';
       const btn   = document.getElementById('pBtn');
       const urlBar = document.getElementById('pUrlBar');
@@ -188,7 +173,6 @@
 
       const params = new URLSearchParams();
       if (city)  params.set('city',  city);
-      if (isp)   params.set('isp',   isp);
       params.set('limit', limit);
 
       const url = `/api/public/isp?${params}`;
