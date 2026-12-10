@@ -46,11 +46,11 @@
           title: 'Statistik Internet per Wilayah',
           desc: 'Data agregat anonim dari pengguna SlololoW, disajikan per wilayah.',
           sec_prov: 'Per Provinsi', sec_prov_period: '30 hari',
-          sec_city: 'Per Kota', sec_city_period: '24 jam',
+          sec_city: 'Per Kabupaten/Kota', sec_city_period: '24 jam',
           sec_trend: 'Tren Unduh per Provinsi', sec_trend_period: '30 hari',
           sec_map: 'Peta Kecepatan', sec_map_period: 'rata-rata 30 hari',
           search_ph: 'Cari kota…',
-          col_prov: 'Provinsi', col_city: 'Kota', col_kec: 'Kecamatan',
+          col_prov: 'Provinsi', col_city: 'Kabupaten/Kota', col_kec: 'Kecamatan',
           col_dl: '↓ (Mbps)', col_ul: '↑ (Mbps)', col_ping: 'Ping (ms)', col_n: 'Tes',
           footer_home: 'Beranda', footer_api: 'API', footer_priv: 'Privasi', footer_terms: 'Ketentuan',
           note_prov: 'Diurutkan berdasarkan jumlah tes terbanyak.',
@@ -73,11 +73,11 @@
           title: 'Internet Quality by Region',
           desc: 'Anonymous aggregate data from SlololoW users, presented by region.',
           sec_prov: 'By Province', sec_prov_period: '30 days',
-          sec_city: 'By City', sec_city_period: '24 hours',
+          sec_city: 'By Regency/City', sec_city_period: '24 hours',
           sec_trend: 'Download Trend by Province', sec_trend_period: '30 days',
           sec_map: 'Speed Map', sec_map_period: 'avg 30 days',
           search_ph: 'Search city…',
-          col_prov: 'Province', col_city: 'City', col_kec: 'District',
+          col_prov: 'Province', col_city: 'Regency/City', col_kec: 'District',
           col_dl: '↓ (Mbps)', col_ul: '↑ (Mbps)', col_ping: 'Ping (ms)', col_n: 'Tests',
           footer_home: 'Home', footer_api: 'API', footer_priv: 'Privacy', footer_terms: 'Terms',
           note_prov: 'Sorted by most tests.',
@@ -205,7 +205,7 @@
     <section class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-border flex items-center gap-2 flex-wrap gap-y-2">
         <span class="w-2 h-2 rounded-full bg-teal-400 inline-block"></span>
-        <span class="text-sm font-semibold" data-i18n="sec_city">Per Kota</span>
+        <span class="text-sm font-semibold" data-i18n="sec_city">Per Kabupaten/Kota</span>
         <span class="text-xs text-gray-500" data-i18n="sec_city_period">24 jam</span>
         <div class="ml-auto flex items-center gap-2">
           <input id="citySearch" type="text" placeholder="Cari kota…"
