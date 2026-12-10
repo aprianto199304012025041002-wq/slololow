@@ -346,6 +346,24 @@ Desain keputusan:
 
 ---
 
+### v2.8 — Perbaikan akurasi wilayah di halaman stats
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `supabase_schema.sql` + Supabase: view `public_isp_stats` diupdate — tambah kolom `region`, pakai `COALESCE(kabupaten, city)` sebagai `city` (bukan raw CF city), tambah `location_source` via `MODE()`. Drop & recreate karena Postgres tidak bisa ganti urutan kolom lewat `CREATE OR REPLACE`.
+- `functions/api/analyze.js`: `city` di row insert sekarang `revGeo.kabupaten ?? geo.city` — Nominatim `state_district || county` (level kabupaten/kota) lebih akurat dari `a.city` yang sering return nama desa. Hapus `revGeo.city` dari chain.
+- `functions/api/public/isp.js`: tambah `location_source` ke SELECT query Supabase dan ke output `results` — agar badge GPS/CF di stats bisa baca sumber data.
+- `public/stats.html`: badge GPS (hijau) atau CF (abu-abu) di kolom Kota tabel per kota — user bisa bedakan data dari GPS presisi vs perkiraan CF.
+- `scripts/backfill-geocode.mjs`: script Node.js sekali-pakai untuk reverse geocode baris lama yang sudah punya lat/lon.
+- `supabase/functions/backfill-geocode/index.ts`: Supabase Edge Function alternatif untuk backfill dari hape (tanpa Node.js lokal).
+
+Desain keputusan:
+- **Kenapa `kabupaten` bukan `a.city` dari Nominatim?** — Untuk koordinat rural/suburban Indonesia, `a.city` Nominatim sering return nama desa/kelurahan (misal "Jaten") bukan nama kota/kabupaten ("Klaten"). `state_district` / `county` selalu return level kabupaten yang tepat dan konsisten.
+- **Kenapa `COALESCE(kabupaten, city)` di view?** — Data lama yang tersimpan sebelum fix ini masih punya `kabupaten` yang benar dari Nominatim (kolom sudah ada sejak v1.1). `COALESCE` membuat data lama langsung benar tanpa perlu backfill `city`.
+- **Kenapa `MODE()` untuk `location_source`?** — View agregat per kota menggabungkan banyak baris. `MODE()` mengembalikan nilai terbanyak — jika mayoritas baris sumber dari GPS, badge tampil GPS.
+
+---
+
 ### v2.7 — Polish layout: spacing, centering, flexbox
 **Tanggal:** 10 Des 2026
 
