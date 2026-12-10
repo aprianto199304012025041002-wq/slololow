@@ -646,7 +646,7 @@
           svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('class','w-full h-auto');
           for (const feature of geo.features) {
             const props=feature.properties||{};
-            const rawName=props.name||props.Propinsi||props.propinsi||props.NAME||props.NAME_1||props.shapeName||'';
+            const rawName=props.name||props.Propinsi||props.propinsi||props.NAME||props.PROPINSI||props.state||props.province||props.Province||props.NAME_1||props.shapeName||'';
             const lk=normProv(PROV_MAP[rawName]||rawName);
             let d=provData[lk];
             if (!d&&rawName) for (const k of Object.keys(provData)) if (lk.includes(k)||k.includes(lk)){d=provData[k];break;}
