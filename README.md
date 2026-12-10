@@ -59,6 +59,154 @@ Halaman statis: index.html, stats.html, admin.html, api-docs.html, privacy.html,
 
 ---
 
+## Arsitektur & Flow Kerja
+
+### Alur Tes Kecepatan (Client-Side)
+
+```
+1. Idle Ping (10x)
+   └── GET /api/ping (10 kali berurutan)
+       └── Catat RTT tiap request → median = idle_ping_ms
+           Ambil nonce HMAC dari response header
+
+2. Download Test
+   ├── Fase warm-up: 1 stream × 1 detik (buang data)
+   └── Fase ukur: multi-stream paralel (2–8 stream adaptif)
+       ├── GET /api/download → streaming blob ~25 MB / maks 4 detik
+       ├── Catat throughput tiap 200 ms → array sampel
+       ├── CONCURRENT: Loaded Ping (10x GET /api/ping saat download berlangsung)
+       └── Kalkulasi: median throughput dari array sampel = download_mbps
+
+3. Upload Test
+   ├── Fase warm-up: 1 stream × 1 detik
+   └── Fase ukur: multi-stream paralel (1–4 stream adaptif)
+       ├── POST /api/upload → sinkhole (buang bytes, hanya ukur throughput)
+       ├── CONCURRENT: Loaded Ping (10x saat upload berlangsung)
+       └── Kalkulasi: median throughput = upload_mbps
+
+4. Kalkulasi Final (client-side, sebelum kirim ke /api/analyze)
+   ├── idle_ping_ms   = median 10 baseline ping
+   ├── loaded_ping_ms = median ping saat download berlangsung
+   ├── jitter_ms      = MAD (Median Absolute Deviation) dari idle ping samples
+   ├── bufferbloat_ms = loaded_ping_ms − idle_ping_ms
+   └── bufferbloat_grade: A (< 5 ms) · B (< 30 ms) · C (< 60 ms) · D (< 200 ms) · F (≥ 200 ms)
+```
+
+### Alur Penyimpanan Data (Server-Side)
+
+```
+POST /api/analyze
+  │
+  ├── 1. Validasi
+  │   ├── Turnstile token verify (Cloudflare Turnstile API)
+  │   ├── HMAC nonce verify (SHA-256, window 3–60 detik, anti-replay)
+  │   └── Physics sanity check (download/upload dalam batas fisik wajar)
+  │
+  ├── 2. Lokasi & ISP
+  │   ├── Lokasi: request.cf.{city, region, country, latitude, longitude}
+  │   │   dari Cloudflare edge — tanpa GeoIP API pihak ketiga
+  │   ├── GPS override (jika user izinkan): koordinat browser → Nominatim reverse geocode
+  │   │   zoom=16, language=id → kelurahan/kecamatan/kabupaten
+  │   └── ISP: request.cf.{asn, asOrganization} → normalisasi nama ISP
+  │
+  ├── 3. Enkripsi & Hashing IP
+  │   ├── Enkripsi: AES-256-GCM(ip, AES_KEY) → ip_encrypted (tidak dapat dibaca tanpa key)
+  │   └── Hash: HMAC-SHA256(ip, salt_harian) → ip_hash (untuk rate limiting, bukan identifikasi)
+  │
+  ├── 4. Kuantisasi & AI Cache
+  │   ├── Kuantisasi: download/upload dibulatkan ke 5 Mbps bucket, ping ke 10 ms bucket
+  │   ├── Cache key: SHA256(isp + region + kuantized_metrics + lang)
+  │   └── Jika cache hit → kembalikan hasil AI tanpa panggil Gemini
+  │
+  ├── 5. AI Diagnosis (Gemini 2.5 Flash)
+  │   ├── Prompt: ringkasan metrik + ISP + lokasi + bahasa aktif (ID/EN)
+  │   ├── Output: rootCause (akar masalah) + recommendation (saran perbaikan)
+  │   └── Timeout 4.5 detik → fallback deterministik jika Gemini tidak merespons
+  │
+  └── 6. Insert ke Supabase (non-blocking, via waitUntil)
+      └── 35 kolom: metrik, lokasi, ISP, ip_encrypted, ip_hash, ai_result, dll.
+```
+
+### Stack & Komponen
+
+| Lapisan | Teknologi | Keterangan |
+|---|---|---|
+| **Frontend** | HTML + Tailwind CDN + Vanilla JS | Gauge SVG animasi, PWA manifest, Service Worker |
+| **Edge Functions** | Cloudflare Pages Functions | Serverless per-request, zero cold start, gratis |
+| **AI** | Google Gemini 2.5 Flash | Diagnosis bahasa Indonesia/Inggris, timeout 4.5s |
+| **Database** | Supabase PostgreSQL | RLS, view publik, SECURITY DEFINER RPC, pg_cron |
+| **Enkripsi** | AES-256-GCM (Web Crypto API) | IP tidak pernah disimpan plain text |
+| **Bot protection** | Cloudflare Turnstile (Invisible) | Zero-friction CAPTCHA untuk end user |
+| **Anti-replay** | HMAC-SHA256 nonce | Nonce 3–60 detik window, single-use |
+| **Peta choropleth** | GeoJSON + SVG equirectangular | indonesia-en.geojson via jsDelivr CDN |
+| **Tren provinsi** | Supabase RPC + edge cache 10 menit | Hourly (48 jam) atau daily (> 48 jam) |
+| **Error tracking** | Sentry (opsional) | Client-side error monitoring |
+| **Notifikasi** | Telegram Bot API (opsional) | Alert degradasi ISP otomatis |
+| **Anti-pause DB** | pg_cron + /api/keepalive | Cegah Supabase free tier pause 7 hari |
+
+---
+
+## Metode Pengukuran
+
+### Download
+
+Throughput diukur menggunakan **multi-stream TCP paralel** dengan ukuran payload yang adaptif. Ini mengikuti prinsip bahwa kecepatan TCP tunggal dibatasi oleh *bandwidth-delay product* (BDP = RTT × bandwidth), sehingga satu koneksi sering kali tidak mencapai kapasitas penuh jalur. Dengan membuka beberapa stream secara paralel, efek limiting ini diminimalkan.
+
+**Fase pengukuran:**
+1. Warm-up 1 detik (data dibuang) untuk membiarkan TCP slow-start selesai
+2. Pengukuran aktif: throughput dicatat tiap 200 ms selama maks 4 detik
+3. Hasil akhir: **median** dari seluruh sampel throughput (bukan rata-rata — lebih tahan outlier saat koneksi tidak stabil)
+
+### Upload
+
+Metode serupa dengan download: multi-stream POST ke `/api/upload` yang berfungsi sebagai *sinkhole* — server membaca dan membuang bytes masuk tanpa menyimpannya, hanya mengukur laju penerimaan. Ini mencegah disk I/O server menjadi bottleneck palsu.
+
+### Ping & Jitter
+
+**Idle ping** diukur sebelum tes throughput dimulai:
+- 10 request berurutan ke `/api/ping`
+- RTT tiap request = `Date.now()` setelah response diterima − `Date.now()` sebelum request dikirim
+- **Idle ping** = median 10 sampel RTT
+- **Jitter** = MAD (Median Absolute Deviation) dari 10 sampel RTT
+
+MAD dipilih dibanding standar deviasi karena lebih robust terhadap outlier (mis. satu request yang kebetulan mengalami delay besar tidak mendistorsi angka jitter secara signifikan).
+
+**Loaded ping** diukur secara konkuren saat download berlangsung:
+- 10 request ping paralel berjalan selama fase download aktif
+- Loaded ping = median 10 sampel RTT selama beban tinggi
+
+### Bufferbloat
+
+Bufferbloat adalah kondisi di mana router/modem memiliki buffer yang terlalu besar, menyebabkan antrian paket membengkak saat jalur jenuh. Dampaknya: latensi melonjak drastis saat download/upload berlangsung, membuat aktivitas real-time (video call, gaming, VoIP) terasa berat bahkan saat kecepatan download tinggi.
+
+**Kalkulasi:**
+```
+bufferbloat_ms = loaded_ping_ms − idle_ping_ms
+```
+
+**Grading (berbasis IETF RFC 8290 & rekomendasi Bufferbloat.net):**
+
+| Grade | Delta (loaded - idle) | Interpretasi |
+|---|---|---|
+| **A** | < 5 ms | Excellent - bufferbloat hampir tidak ada |
+| **B** | 5-29 ms | Good - sedikit antrian, masih nyaman |
+| **C** | 30-59 ms | Fair - terasa saat video call |
+| **D** | 60-199 ms | Poor - gaming/VoIP terganggu |
+| **F** | >= 200 ms | Fail - bufferbloat parah |
+
+### Dasar Ilmiah / Referensi
+
+| Konsep | Referensi |
+|---|---|
+| Multi-stream TCP untuk mengisi kapasitas jalur | RFC 793 - TCP Slow Start & Congestion Avoidance; Hemminger, 2012 - Bufferbloat in Home Routers (bufferbloat.net) |
+| Bandwidth-delay product & buffer sizing | Allman & Paxson, 1999 - RFC 2581; Gettys & Nichols, 2012 - Bufferbloat: Dark Buffers in the Internet (ACM Queue) |
+| Penggunaan median untuk throughput | Sundaresan et al., 2011 - Broadband Internet Performance: A Study of Measurement Methodology (SIGCOMM) |
+| Loaded latency / latency under load | IETF RFC 8290 - FQ-CoDel; Bufferbloat.net - Testing for Bufferbloat |
+| Jitter & MAD | ITU-T G.1010 - End-user multimedia QoS categories; Rousseeuw & Croux, 1993 - Alternatives to the Median Absolute Deviation (JASA) |
+| Reverse geocoding untuk lokasi presisi | Nominatim / OpenStreetMap Reverse Geocoding API (nominatim.org) |
+| Cloudflare edge geolocation | Cloudflare Workers Request Object - request.cf properties (developers.cloudflare.com) |
+
+
 ## Setup
 
 ### 1. Fork & push ke GitHub
