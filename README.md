@@ -12,7 +12,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 |---|---|
 | **Idle + Loaded Latency** | 10 baseline ping → concurrent ping saat download/upload → deteksi bufferbloat |
 | **Bufferbloat Grade A–F** | Grading ilmiah berdasarkan delta idle vs loaded ping |
-| **Gemini 2.5 Flash AI** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia |
+| **Gemini 2.5 Flash AI** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia atau Inggris (mengikuti pilihan bahasa user) |
 | **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → hemat kuota Gemini |
 | **GPS + CF fallback** | Lokasi presisi dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
 | **Reverse geocoding** | Nominatim/OpenStreetMap — kelurahan/kecamatan/kabupaten dari koordinat |
@@ -25,7 +25,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Dashboard admin** | Halaman `/admin` untuk petugas Komdigi — data ISP lengkap, alert degradasi, auth token |
 | **Indikator presisi lokasi** | Badge GPS/CF di hasil tes — bedakan lokasi akurat (GPS) vs perkiraan kota (CF) |
 | **Dark/Light theme** | Toggle tema gelap/terang di semua halaman, tersimpan di localStorage |
-| **Bahasa ID/EN** | Toggle bahasa Indonesia/Inggris di semua halaman publik (index, stats, privacy, terms, api-docs) |
+| **Bahasa ID/EN** | Toggle bahasa Indonesia/Inggris di semua halaman publik (index, stats, privacy, terms, api-docs); prompt AI ke Gemini juga menyesuaikan bahasa aktif |
 | **PWA** | Bisa di-install di Android/iOS home screen |
 | **Auto-rollup DB** | pg_cron pruning otomatis agar Supabase free tier tidak penuh |
 

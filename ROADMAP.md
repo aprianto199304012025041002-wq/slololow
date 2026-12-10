@@ -7,14 +7,14 @@
 
 ## Visi
 
-SlololoW adalah web app **pengukuran kecepatan internet berbasis AI** yang berjalan 100% di infrastruktur gratis (Cloudflare Pages + Supabase free tier). Bukan sekadar speed test biasa — AI (Gemini 2.5 Flash) memberikan diagnosis jaringan dalam Bahasa Indonesia berdasarkan data pengukuran yang kaya, termasuk bufferbloat, packet loss, dan konteks geografis.
+SlololoW adalah web app **pengukuran kecepatan internet berbasis AI** yang berjalan 100% di infrastruktur gratis (Cloudflare Pages + Supabase free tier). Bukan sekadar speed test biasa — AI (Gemini 2.5 Flash) memberikan diagnosis jaringan dalam Bahasa Indonesia atau Inggris (mengikuti pilihan bahasa user) berdasarkan data pengukuran yang kaya, termasuk bufferbloat, packet loss, dan konteks geografis.
 
 **Prinsip utama yang tidak boleh dilanggar:**
 - Zero-cost infrastructure — tidak ada layanan berbayar wajib
 - Privacy by design — IP tidak pernah disimpan plain text, GPS hanya dengan izin user
 - CIA Triad dijaga di setiap lapisan (Confidentiality, Integrity, Availability)
 - Single-page app — tidak ada routing, semua mengalir vertikal di satu layar
-- Bahasa Indonesia untuk output AI
+- Output AI mengikuti bahasa aktif user (ID/EN) — dikirim sebagai parameter `lang` ke `/api/analyze`
 
 ---
 
@@ -262,6 +262,23 @@ Desain keputusan:
 - **Kenapa `window.t()` di `index.html`, bukan file terpisah?** — Tanpa bundler, ES modules tidak praktis. `window.t()` didefinisikan di `<script>` block sebelum `<script src="/app.js">` agar tersedia global saat `app.js` dieksekusi.
 - **Kenapa `data-lang` swap untuk privacy/terms, bukan `data-i18n`?** — Halaman prose panjang dengan ratusan kata per seksi. Menduplikasi blok HTML per bahasa lebih mudah dirawat dan tidak rawan typo dibanding memetakan setiap kalimat ke key i18n.
 - **Admin tidak perlu i18n** — halaman internal untuk petugas Komdigi, selalu Bahasa Indonesia.
+
+---
+
+
+### v2.3 — Bugfix konsistensi bahasa & visibilitas edge Cloudflare
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/index.html`: expose `window._lang` pada init dan setiap toggle — sebelumnya `_lang` hanya ada di dalam closure sehingga `app.js` selalu kirim `lang: undefined` → fallback ke `'id'` walau UI sudah EN.
+- `public/app.js`: tambah `lang: window._lang || 'id'` di payload POST `/api/analyze`.
+- `functions/api/analyze.js`: baca `body.lang`, build prompt Gemini dalam EN atau ID sesuai request. `fallbackDiagnosis()` juga support teks EN/ID. Cache key tambah suffix `:${lang}` untuk menghindari cross-language cache hit.
+- `functions/api/ping.js` + `analyze.js`: fallback edge colo dari header `CF-Ray` (`xxx-SIN` → `SIN`) karena `cf.colo` bisa `null` di Cloudflare Pages Functions.
+- `public/index.html`: hapus class `hidden sm:inline` dari badge edge — badge sebelumnya disembunyikan di mobile, padahal mayoritas user akses dari HP.
+
+Desain keputusan:
+- **Kenapa `window._lang` bukan `localStorage.getItem('lang')` di app.js?** — `localStorage.getItem` bekerja, tapi `window._lang` adalah single source of truth yang sinkron dengan state aktif tanpa overhead read storage. Keduanya sama-sama valid; pilih yang lebih dekat ke sumber.
+- **Kenapa CF-Ray sebagai fallback colo?** — Header `CF-Ray` selalu ada di setiap request melalui Cloudflare (format: `{ray_id}-{COLO}`), sementara `request.cf.colo` bisa null di Pages Functions tergantung kondisi edge. CF-Ray lebih reliable sebagai fallback.
 
 ---
 
