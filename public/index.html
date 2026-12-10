@@ -40,13 +40,47 @@
     .gauge-glow { filter: drop-shadow(0 0 10px rgba(99,102,241,.5)); }
     .prog-fill  { width: 0; transition: width .3s ease; }
     .score-fill { width: 0%; transition: width 1.2s cubic-bezier(.4,0,.2,1); }
-    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
     .fade-up { animation: fadeUp .4s ease forwards; }
     @keyframes spin { to{transform:rotate(360deg)} }
     .spin { animation: spin 1s linear infinite; }
     @media (prefers-reduced-motion: reduce) {
       .gauge-fill, .prog-fill, .score-fill { transition: none; }
+      .stage-gauge, .results-panel { transition: none !important; }
     }
+
+    /* ── Stage transitions ───────────────────────────────────────────────── */
+    .stage-gauge {
+      transition: transform .5s cubic-bezier(.4,0,.2,1), padding .5s cubic-bezier(.4,0,.2,1);
+    }
+    /* pre-test: gauge big + centered in full-height hero */
+    #stageHero {
+      min-height: calc(100vh - 56px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: min-height .5s cubic-bezier(.4,0,.2,1), padding .5s cubic-bezier(.4,0,.2,1);
+      padding-top: 2rem; padding-bottom: 2rem;
+    }
+    #stageHero.active  { min-height: 0; padding-top: 1.5rem; padding-bottom: 1rem; }
+    #stageHero.done    { min-height: 0; padding-top: 1.25rem; padding-bottom: 0.75rem; }
+
+    /* gauge shrinks when active/done */
+    #gaugeWrap { transition: width .5s cubic-bezier(.4,0,.2,1), height .5s cubic-bezier(.4,0,.2,1); }
+    #stageHero.active #gaugeWrap,
+    #stageHero.done   #gaugeWrap { width: 11rem !important; height: 11rem !important; }
+
+    /* results panels slide in */
+    .results-panel {
+      display: none;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity .4s ease, transform .4s ease;
+    }
+    .results-panel.show {
+      display: block;
+      opacity: 1;
+      transform: none;
+    }
+    .results-panel.anim { animation: fadeUp .45s ease forwards; }
 
     /* ── Light theme ─────────────────────────────────────────────────────── */
     html[data-theme="light"] body             { background: #f1f5f9 !important; color: #1e293b !important; }
@@ -99,12 +133,13 @@
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-4 py-6 space-y-4">
+  <main class="max-w-3xl mx-auto px-4">
 
-    <!-- Gauge card -->
-    <div class="bg-card rounded-2xl border border-border p-5 flex flex-col items-center gap-3">
+    <!-- ── STAGE HERO: gauge + controls (pre-test / active / done) ───────── -->
+    <div id="stageHero" class="w-full flex flex-col items-center gap-3">
 
-      <div class="relative w-56 h-56 sm:w-64 sm:h-64">
+      <!-- Gauge -->
+      <div id="gaugeWrap" class="relative w-56 h-56 sm:w-64 sm:h-64">
         <svg viewBox="0 0 290 290" class="w-full h-full overflow-visible">
           <defs>
             <linearGradient id="gDl" x1="0" y1="0" x2="1" y2="0">
@@ -186,9 +221,13 @@
           data-i18n="start">Mulai</button>
         <div id="cf-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGnNXxTZJIn2IacI" data-callback="onTurnstile" data-size="invisible"></div>
       </div>
-    </div>
+    </div><!-- /stageHero -->
+
+    <!-- ── RESULTS ───────────────────────────────────────────────────────── -->
+    <div id="resultsArea" class="space-y-4 pb-6">
 
     <!-- Metric cards -->
+    <div class="results-panel" id="panelMetrics">
     <div class="grid grid-cols-3 gap-2.5">
       <div id="cardDl" class="bg-card border border-border rounded-xl p-3 text-center opacity-25 transition-opacity duration-500">
         <div class="text-2xl font-mono font-semibold text-indigo-400" id="vDl">—</div>
@@ -230,8 +269,11 @@
       </div>
     </div>
 
+    </div><!-- /panelMetrics -->
+
     <!-- AI diagnosis card -->
-    <div id="diagCard" class="hidden fade-up bg-card border border-border rounded-2xl overflow-hidden">
+    <div id="panelDiag" class="results-panel">
+    <div id="diagCard" class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-border flex items-center gap-2.5">
         <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-xs font-bold text-white shrink-0">G</div>
         <div class="min-w-0">
@@ -262,8 +304,12 @@
       </div>
     </div>
 
+    </div><!-- /diagCard inner -->
+    </div><!-- /panelDiag -->
+
     <!-- Activity 24h -->
-    <div id="leaderboard" class="hidden bg-card border border-border rounded-2xl overflow-hidden">
+    <div id="panelActivity" class="results-panel">
+    <div id="leaderboard" class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-border flex items-center gap-2">
         <span class="w-1.5 h-1.5 rounded-full bg-green-400 inline-block animate-pulse"></span>
         <span class="text-sm font-semibold" data-i18n="label_today">Hari ini</span>
@@ -275,6 +321,9 @@
       </div>
     </div>
 
+    </div><!-- /leaderboard -->
+    </div><!-- /panelActivity -->
+    </div><!-- /resultsArea -->
   </main>
 
   <footer class="max-w-3xl mx-auto px-4 py-6 text-center text-xs text-gray-600 space-x-3">
