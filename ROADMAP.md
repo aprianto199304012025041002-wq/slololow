@@ -389,6 +389,17 @@ Desain keputusan:
 
 ---
 
+### v2.15 — i18n footer note disclaimer di halaman stats
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/stats.html`: paragraf disclaimer bawah halaman ("Data per provinsi & peta: 30 hari…") sebelumnya hardcode Bahasa Indonesia dan tidak berubah saat user toggle ke EN. Sekarang pakai `data-i18n="footer_note"` dengan teks ID dan EN di object `LANG`.
+
+Desain keputusan:
+- **Kenapa `data-i18n` bukan blok duplikat per bahasa?** — Paragraf pendek satu kalimat lebih efisien dengan key i18n. Pola `data-lang` duplikat dipakai untuk halaman prose panjang (privacy/terms), bukan untuk elemen tunggal seperti ini.
+
+---
+
 ### v2.13 — Perbaikan teks disclaimer & note di halaman stats
 **Tanggal:** 10 Des 2026
 
