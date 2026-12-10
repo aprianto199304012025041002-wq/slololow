@@ -157,6 +157,17 @@ function inferNetworkByASN(asn, dl) {
   if (dl >= 5)   return 'DSL';
   return 'Unknown';
 }
+const DIY_KAB  = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta']);
+const DIY_CITY = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta',
+  'kota yogyakarta','kabupaten bantul','kabupaten sleman',
+  'kabupaten kulon progo','kabupaten gunungkidul']);
+
+function fixRegion(region, kabupaten, city) {
+  if (DIY_KAB.has((kabupaten || '').toLowerCase())) return 'Yogyakarta';
+  if (DIY_CITY.has((city     || '').toLowerCase())) return 'Yogyakarta';
+  return region;
+}
+
 
 function sanitize(d) {
   const dl   = parseFloat(d.download_mbps);
@@ -431,7 +442,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     isp_asn:                 geo.isp_asn,
     isp_name:                geo.isp_name,
     city:                    revGeo.kabupaten ?? geo.city,
-    region:                  geo.region,
+    region:                  fixRegion(geo.region, revGeo.kabupaten, geo.city),
     region_code:             geo.region_code,
     country:                 geo.country,
     postal_code:             geo.postal_code,
