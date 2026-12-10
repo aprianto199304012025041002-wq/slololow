@@ -408,6 +408,10 @@ Bugfix menyusul (1): kolom `COUNT(*)` di `public_province_trend` sempat dinamai 
 
 Bugfix menyusul (2): kolom `avg_upload_mbps` dan `avg_idle_ping_ms` hilang dari `public_province_trend` saat rewrite — menyebabkan card Per Provinsi NaN. Kedua kolom dikembalikan.
 
+Bugfix menyusul (3): browser cache response `/api/stats-trend` selama 10 menit (`max-age=600`) sehingga perubahan view tidak langsung terlihat. Fix: ubah fetch URL ke `/api/stats-trend?v=2` untuk bypass browser cache dan CF edge cache.
+
+Bugfix menyusul (4): DROP CASCADE pada `public_province_trend` membuat Supabase re-apply default grants — `anon` dapat INSERT/UPDATE/DELETE/TRUNCATE lagi. Di-REVOKE kembali via SQL dashboard.
+
 Desain keputusan:
 - **Kenapa di view, bukan UPDATE raw data?** — CF bisa saja salah lagi untuk row baru. Fix di view berlaku otomatis untuk semua data sekarang dan masa depan tanpa perlu backfill ulang.
 - **Kenapa hanya 5 kabupaten DIY?** — Hanya kabupaten di Daerah Istimewa Yogyakarta yang terdampak (secara geografis dekat batas Jawa Tengah). Kabupaten lain tidak ada indikasi salah klasifikasi dari data yang ada.
