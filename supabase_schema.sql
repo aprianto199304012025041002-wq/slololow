@@ -275,8 +275,10 @@ SELECT
       THEN 'Yogyakarta'
     ELSE region
   END AS region,
-  ROUND(AVG(download_mbps)::numeric, 2) AS avg_download_mbps,
-  COUNT(*)                              AS total_samples
+  COUNT(*)                                      AS total_samples,
+  ROUND(AVG(download_mbps)::numeric, 2)         AS avg_download_mbps,
+  ROUND(AVG(upload_mbps)::numeric, 2)           AS avg_upload_mbps,
+  ROUND(AVG(idle_ping_ms)::numeric, 1)          AS avg_idle_ping_ms
 FROM test_samples
 WHERE created_at >= now() - INTERVAL '30 days'
   AND download_mbps IS NOT NULL
