@@ -209,39 +209,33 @@ function sanitize(d) {
   return { dl, ul, ping };
 }
 
-/** Reverse geocode using Nominatim (OpenStreetMap) — free, no API key.
- *  Two parallel calls:
- *  - zoom=16 → kelurahan + kecamatan detail
- *  - zoom=8  → kabupaten/kota (admin_level 6 Indonesia)
- *  Field mapping diperluas untuk cover variasi Nominatim Indonesia.
+/** Reverse geocode via Nominatim — tiga zoom sekaligus untuk coverage max.
+ *  zoom=16: detail kelurahan/kecamatan
+ *  zoom=8 : kabupaten/kota (admin_level 6 Indonesia)
+ *  zoom=12: fallback kecamatan jika zoom=16 kurang detail
+ *  Jika kecamatan masih null setelah tiga zoom, coba sekali lagi
+ *  dengan zoom=14 (1 detik setelah panggilan pertama gagal) supaya
+ *  data GPS tidak pernah disimpan dengan geo kosong.
  */
 async function reverseGeocode(lat, lon) {
   if (lat == null || lon == null) return {};
-  try {
-    const headers = { 'User-Agent': 'SlololoW/3.1 (PBS-Komdigi speed test; github.com/slololow)' };
-    const base = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=id&addressdetails=1`;
+  const headers = { 'User-Agent': 'SlololoW/3.1 (PBS-Komdigi speed test; github.com/slololow)' };
+  const base = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=id&addressdetails=1`;
 
-    const [r16, r8] = await Promise.all([
-      fetch(`${base}&zoom=16`, { headers, signal: AbortSignal.timeout(5000) }),
-      fetch(`${base}&zoom=8`,  { headers, signal: AbortSignal.timeout(5000) }),
-    ]);
-
-    const d16 = r16.ok ? await r16.json() : {};
-    const d8  = r8.ok  ? await r8.json()  : {};
+  const parseGeo = (d16, d8, d12 = {}) => {
     const a16 = d16.address || {};
     const a8  = d8.address  || {};
+    const a12 = d12.address || {};
 
-    // Kelurahan: village > suburb > quarter > neighbourhood > hamlet
     const kelurahan = a16.village || a16.suburb || a16.quarter
-      || a16.neighbourhood || a16.hamlet || null;
+      || a16.neighbourhood || a16.hamlet
+      || a12.village || a12.suburb || null;
 
-    // Kecamatan: city_district > municipality > town > district > subdistrict
-    const kecamatan = a16.city_district || a16.municipality
-      || a16.town || a16.district || a16.subdistrict || null;
+    const kecamatan = a16.city_district || a16.municipality || a16.town
+      || a16.district || a16.subdistrict
+      || a12.city_district || a12.municipality || a12.town || a12.district || null;
 
-    // Kabupaten: zoom=8 'name' paling akurat untuk Indonesia admin_level 6
-    const rawKab = d8.name || a8.county || a8.regency
-      || a8.city || a8.state_district || null;
+    const rawKab = d8.name || a8.county || a8.regency || a8.city || a8.state_district || null;
     const kabupaten = rawKab
       ? rawKab.replace(/^(Kabupaten |Kota )\s*/i, '').trim() || rawKab
       : (a16.county || a16.city || null);
@@ -252,6 +246,35 @@ async function reverseGeocode(lat, lon) {
       kabupaten,
       display_addr: d16.display_name || d8.display_name || null,
     };
+  };
+
+  try {
+    const [r16, r8, r12] = await Promise.all([
+      fetch(`${base}&zoom=16`, { headers, signal: AbortSignal.timeout(5000) }),
+      fetch(`${base}&zoom=8`,  { headers, signal: AbortSignal.timeout(5000) }),
+      fetch(`${base}&zoom=12`, { headers, signal: AbortSignal.timeout(5000) }),
+    ]);
+    const d16 = r16.ok ? await r16.json() : {};
+    const d8  = r8.ok  ? await r8.json()  : {};
+    const d12 = r12.ok ? await r12.json() : {};
+
+    const result = parseGeo(d16, d8, d12);
+
+    // Jika kecamatan masih null, coba sekali lagi dengan zoom=14
+    if (!result.kecamatan) {
+      await new Promise(r => setTimeout(r, 1000));
+      const r14 = await fetch(`${base}&zoom=14`, { headers, signal: AbortSignal.timeout(5000) }).catch(() => null);
+      if (r14?.ok) {
+        const d14 = await r14.json();
+        const a14 = d14.address || {};
+        result.kecamatan = a14.city_district || a14.municipality || a14.town
+          || a14.district || a14.subdistrict || result.kecamatan;
+        if (!result.kelurahan) result.kelurahan = a14.village || a14.suburb || a14.quarter || a14.neighbourhood || a14.hamlet || null;
+        if (!result.display_addr) result.display_addr = d14.display_name || null;
+      }
+    }
+
+    return result;
   } catch {
     return {};
   }
@@ -412,7 +435,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     geo.longitude = gpsLon;
   }
 
-  // Reverse geocode (Nominatim) — 3s timeout, fails gracefully
+  // Reverse geocode (Nominatim) — zoom 8/12/16 parallel, retry zoom=14 jika kecamatan null
   const revGeo = await reverseGeocode(finalLat, finalLon);
 
   // 8. Quantized AI cache
