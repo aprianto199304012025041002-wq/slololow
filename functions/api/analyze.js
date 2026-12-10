@@ -124,7 +124,7 @@ function sanitize(d) {
 async function reverseGeocode(lat, lon) {
   if (lat == null || lon == null) return {};
   try {
-    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=id&zoom=15`;
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=id&zoom=16&addressdetails=1`;
     const r = await fetch(url, {
       headers: { 'User-Agent': 'SlololoW/2.0 (open-source speed test; github.com/slololow)' },
       signal: AbortSignal.timeout(3000),
@@ -132,10 +132,14 @@ async function reverseGeocode(lat, lon) {
     if (!r.ok) return {};
     const d = await r.json();
     const a = d.address || {};
+    // Nominatim Indonesia field mapping:
+    // kelurahan  → village (rural) / suburb (urban) / quarter / neighbourhood
+    // kecamatan  → city_district / quarter (some areas) / municipality
+    // kabupaten  → state_district (most reliable for ID) / county
     return {
-      kelurahan:   a.suburb || a.village || a.quarter || null,
-      kecamatan:   a.city_district || a.town || a.municipality || null,
-      kabupaten:   a.county || a.regency || null,
+      kelurahan:    a.village || a.suburb || a.quarter || a.neighbourhood || null,
+      kecamatan:    a.city_district || a.municipality || null,
+      kabupaten:    a.state_district || a.county || null,
       display_addr: d.display_name || null,
     };
   } catch {
