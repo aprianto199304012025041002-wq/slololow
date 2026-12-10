@@ -272,7 +272,19 @@ Schema Supabase mendefinisikan constraint tambahan di level database:
 
 Ini memastikan integritas data bahkan jika validasi server-side berhasil di-bypass.
 
-#### 7. Netralitas Data — Kebijakan Internal
+#### 7. Region Correction — 5 Lapis Koreksi DIY
+
+`fixRegion()` diterapkan di setiap titik agar Bantul/Sleman/Gunungkidul/Kulon Progo selalu masuk DIY, bukan Jawa Tengah:
+
+```
+Lapis 1: SQL view/RPC          → stats publik (/stats)
+Lapis 2: admin/stats.js        → leaderboard admin
+Lapis 3: admin/samples.js      → recent tests admin
+Lapis 4: analyze.js (insert)   → data baru langsung benar di database
+Lapis 5: SQL UPDATE backfill   → data historis sudah dikoreksi
+```
+
+#### 8. Netralitas Data — Kebijakan Internal
 
 Data statistik yang ditampilkan di halaman publik (`/stats`) **tidak menyebut nama ISP** dan tidak menampilkan ranking ISP secara langsung. Kebijakan ini diterapkan untuk menjaga netralitas dan menghindari opini yang menggiring masyarakat memilih satu ISP atas ISP lain.
 
@@ -511,7 +523,9 @@ POST /api/analyze
   │   │   dari Cloudflare edge — tanpa GeoIP API pihak ketiga
   │   ├── GPS override (jika user izinkan): koordinat browser → Nominatim reverse geocode
   │   │   zoom=16 (kelurahan/kecamatan) + zoom=8 paralel (kabupaten/kota)
-  │   └── ISP: request.cf.{asn, asOrganization}
+  │   ├── Region correction: fixRegion(region, kabupaten, city) — DIY selalu Yogyakarta
+  │   ├── ISP: request.cf.{asn, asOrganization}
+  │   └── Tipe jaringan: inferNetworkByASN(asn, dl) — ASN map eksplisit, bukan heuristik
   │
   ├── 3. Enkripsi & Hashing IP
   │   ├── Enkripsi: AES-256-GCM(ip, AES_KEY) → ip_encrypted (tidak dapat dibaca tanpa key)
@@ -647,7 +661,7 @@ slololow/
 │       ├── ping.js           # RTT endpoint + full CF geo metadata + HMAC nonce issuer
 │       ├── download.js       # Streaming payload (max 25 MB / 4s)
 │       ├── upload.js         # Upload sinkhole (max 2 MB, buang bytes)
-│       ├── analyze.js        # Pipeline utama: Turnstile → HMAC → rate limit → geocode → cache → Gemini → Supabase
+│       ├── analyze.js        # Pipeline utama: Turnstile → HMAC → rate limit → geocode → fixRegion → inferNetworkByASN → cache → Gemini → Supabase
 │       ├── result.js         # GET /api/result?id=UUID — public share endpoint (field aman saja)
 │       ├── stats.js          # Leaderboard ISP per kota (edge-cached 5 min, 24 jam)
 │       ├── stats-national.js # Leaderboard ISP nasional (edge-cached 10 min, 7 hari)
