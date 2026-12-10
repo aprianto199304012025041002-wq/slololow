@@ -528,9 +528,17 @@
           svg.setAttribute('class', 'w-full h-auto');
 
           for (const feature of geo.features) {
-            const rawName = feature.properties?.name || feature.properties?.Propinsi || feature.properties?.NAME || '';
+            const props = feature.properties || {};
+            const rawName = props.name || props.Propinsi || props.propinsi
+              || props.NAME || props.PROPINSI || props.state || props.province
+              || props.Province || props.NAME_1 || props.shapeName || '';
             const lookupKey = normProv(PROV_MAP[rawName] || rawName);
-            const d = provData[lookupKey];
+            let d = provData[lookupKey];
+            if (!d && rawName) {
+              for (const k of Object.keys(provData)) {
+                if (lookupKey.includes(k) || k.includes(lookupKey)) { d = provData[k]; break; }
+              }
+            }
             const pathD = featurePath(feature);
             if (!pathD) continue;
 
