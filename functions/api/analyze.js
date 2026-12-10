@@ -124,6 +124,37 @@ function isValidSample(dl, ul, ping, loss) {
   if (ping != null && ping > 5000) return false; // ping timeout
   return true;
 }
+const MOBILE_ASN = new Set(['17974','132897','10021','135671','141833',// Telkomsel
+  '24203','55836','138474',                                             // Indosat Ooredoo
+  '24278','138527',                                                     // XL Axiata / XLSMART
+  '10005','135773',                                                     // Tri Hutchison
+  '38783','138731',                                                     // Smartfren
+]);
+const FIXED_ASN = new Set(['7713','17451',                             // Telkom / IndiHome
+  '55699','134823',                                                    // Biznet
+  '45727',                                                             // MyRepublic
+  '9341',                                                              // First Media
+  '45292',                                                             // MNC Play
+  '139029','138589',                                                   // Iconnet (PLN)
+  '38193',                                                             // Moratel
+  '17553',                                                             // Linknet
+]);
+
+function inferNetworkByASN(asn, dl) {
+  const a = String(asn || '');
+  if (MOBILE_ASN.has(a)) return '4G/LTE';
+  if (FIXED_ASN.has(a)) {
+    if (dl >= 500) return 'Fiber 10G';
+    if (dl >= 50)  return 'Fiber';
+    return 'Cable/HFC';
+  }
+  // Fallback ke heuristik kecepatan untuk ASN tidak dikenal
+  if (dl >= 500) return 'Fiber 10G';
+  if (dl >= 100) return 'Fiber';
+  if (dl >= 20)  return 'Cable/HFC';
+  if (dl >= 5)   return 'DSL';
+  return 'Unknown';
+}
 
 function sanitize(d) {
   const dl   = parseFloat(d.download_mbps);
@@ -293,6 +324,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const lang = body.lang === 'en' ? 'en' : 'id';
 
+  const lang = body.lang === 'en' ? 'en' : 'id';
+
   // 5. CF geo (all available fields)
   const geo = {
     isp_name:     cf.asOrganization ?? body.isp_name ?? null,
@@ -355,7 +388,7 @@ Connection data:
 - Packet loss: ${parseFloat(body.packet_loss_pct||0).toFixed(1)}%
 - Bufferbloat: Grade ${body.bufferbloat_grade || 'N/A'}
 - Protocol: ${geo.http_protocol || 'N/A'}
-- Network type: ${body.inferred_network || 'N/A'}
+- Network type: ${inferNetworkByASN(geo.isp_asn, metrics.dl)}
 
 Provide a concise diagnosis (max 3 sentences), one practical tip, quality ratings for 4K streaming / video call / gaming, and a quality score 0–100.`
       : `Kamu adalah analis jaringan internet. Diagnosis koneksi berikut dalam Bahasa Indonesia dan berikan saran singkat.
@@ -370,7 +403,7 @@ Data koneksi:
 - Packet loss: ${parseFloat(body.packet_loss_pct||0).toFixed(1)}%
 - Bufferbloat: Grade ${body.bufferbloat_grade || 'N/A'}
 - Protokol: ${geo.http_protocol || 'N/A'}
-- Jenis jaringan: ${body.inferred_network || 'N/A'}
+- Jenis jaringan: ${inferNetworkByASN(geo.isp_asn, metrics.dl)}
 
 Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas untuk 4K streaming / video call / gaming, dan skor kualitas 0–100.`;
 
@@ -419,7 +452,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     upload_mbps:             metrics.ul,
     bufferbloat_grade:       body.bufferbloat_grade || null,
     packet_loss_pct:         parseFloat(body.packet_loss_pct) || null,
-    inferred_network:        body.inferred_network || null,
+    inferred_network:        inferNetworkByASN(geo.isp_asn, metrics.dl),
     hardware_concurrency:    parseInt(body.hardware_concurrency) || null,
     device_memory_gb:        parseFloat(body.device_memory_gb)   || null,
     is_valid_sample:         isValidSample(metrics.dl, metrics.ul, metrics.ping, parseFloat(body.packet_loss_pct)),
@@ -434,6 +467,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     ok: true,
     diagnosis: diag,
     geo: { ...geo, ...revGeo },
+    inferred_network: inferNetworkByASN(geo.isp_asn, metrics.dl),
     from_cache: fromCache,
     sample_id: sampleId,
   }), {

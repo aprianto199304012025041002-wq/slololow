@@ -611,6 +611,8 @@ async function startTest() {
       $('ispProto').textContent  = geoInfo.http_protocol || '';
       if (geoInfo.edge_colo) $('edgeColo').textContent = `Edge: ${geoInfo.edge_colo}`;
       $('ispPill').style.opacity = '1';
+      // Update network type dengan nilai server-side (ASN-based, lebih akurat)
+      if (result.inferred_network) $('eNetwork').textContent = result.inferred_network;
     }
 
     // Location precision badge — show place name from reverse geocode
