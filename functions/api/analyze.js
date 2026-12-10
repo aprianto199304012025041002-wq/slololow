@@ -137,6 +137,7 @@ async function reverseGeocode(lat, lon) {
     // kecamatan  → city_district / quarter (some areas) / municipality
     // kabupaten  → state_district (most reliable for ID) / county
     return {
+      city:         a.city || a.town || null,
       kelurahan:    a.village || a.suburb || a.quarter || a.neighbourhood || null,
       kecamatan:    a.city_district || a.municipality || null,
       kabupaten:    a.state_district || a.county || null,
@@ -354,7 +355,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     ip_encrypted:            ip_encrypted,
     isp_asn:                 geo.isp_asn,
     isp_name:                geo.isp_name,
-    city:                    geo.city,
+    city:                    revGeo.city ?? geo.city,
     region:                  geo.region,
     region_code:             geo.region_code,
     country:                 geo.country,
