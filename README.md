@@ -309,17 +309,30 @@ Schema Supabase mendefinisikan constraint tambahan di level database:
 
 Ini memastikan integritas data bahkan jika validasi server-side berhasil di-bypass.
 
-#### 7. Region Correction — 5 Lapis Koreksi DIY
+#### 7. Region Correction — 5 Lapis Koreksi + Backfill Jawa
 
-`fixRegion()` diterapkan di setiap titik agar Bantul/Sleman/Gunungkidul/Kulon Progo selalu masuk DIY, bukan Jawa Tengah:
+`fixRegion()` diterapkan di setiap titik agar region selalu benar berdasarkan kabupaten/kota:
 
 ```
 Lapis 1: SQL view/RPC          → stats publik (/stats)
 Lapis 2: admin/stats.js        → leaderboard admin
 Lapis 3: admin/samples.js      → recent tests admin
 Lapis 4: analyze.js (insert)   → data baru langsung benar di database
-Lapis 5: SQL UPDATE backfill   → data historis sudah dikoreksi
+Lapis 5: SQL UPDATE backfill   → data historis dikoreksi via migration
 ```
+
+SQL migration mencakup koreksi region untuk **seluruh Jawa**:
+
+| Provinsi | Contoh Kabupaten/Kota |
+|---|---|
+| `Jakarta` | Jakarta Pusat, Jakarta Utara, Jakarta Selatan, Jakarta Barat, Jakarta Timur |
+| `Banten` | Tangerang, Serang, Cilegon, Lebak, Pandeglang |
+| `West Java` | Bandung, Bekasi, Bogor, Depok, Cirebon, Garut, Tasikmalaya, dll |
+| `Central Java` | Semarang, Solo, Klaten, Kudus, Magelang, Purwokerto, dll |
+| `Yogyakarta` | Sleman, Bantul, Kulon Progo, Gunungkidul, Kota Yogyakarta |
+| `East Java` | Surabaya, Malang, Sidoarjo, Gresik, Kediri, Jember, dll |
+
+Migration: `supabase/migrations/20241210_backfill_region_jawa.sql`
 
 #### 8. Netralitas Data — Kebijakan Internal
 
@@ -719,7 +732,9 @@ slololow/
 ├── supabase_schema.sql       # Tabel 35 kolom, RLS, view publik, pg_cron rollup (idempotent)
 ├── supabase/
 │   └── migrations/
-│       └── 20241210_get_test_result_public.sql  # RPC SECURITY DEFINER untuk share link
+│       ├── 20241210_get_test_result_public.sql   # RPC SECURITY DEFINER untuk share link
+│       ├── 20241210_backfill_all.sql             # Backfill region DIY + inferred_network
+│       └── 20241210_backfill_region_jawa.sql     # Backfill region seluruh Jawa (6 provinsi)
 ├── ROADMAP.md                # Source of truth: sejarah dev, keputusan teknis, rencana ke depan
 ├── .gitignore
 └── README.md
