@@ -1,6 +1,7 @@
 /**
  * GET /api/result?id=UUID
  * Public endpoint — kembalikan hasil tes tunggal untuk share link.
+ * Menggunakan RPC get_test_result_public (SECURITY DEFINER) via anon key.
  * Field sensitif (IP, koordinat GPS, hardware) tidak dikembalikan.
  */
 export async function onRequestGet({ request, env }) {
@@ -14,33 +15,29 @@ export async function onRequestGet({ request, env }) {
   if (!id || !/^[0-9a-f-]{36}$/i.test(id))
     return json(400, { ok: false, error: 'invalid_id' }, SEC);
 
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY)
     return json(503, { ok: false, error: 'not_configured' }, SEC);
 
-  const fields = [
-    'id','created_at',
-    'isp_name','city','kabupaten','kecamatan','kelurahan','region','country','location_source',
-    'download_mbps','upload_mbps','idle_ping_ms','jitter_ms',
-    'download_loaded_ping_ms','upload_loaded_ping_ms',
-    'packet_loss_pct','bufferbloat_grade','inferred_network',
-    'is_valid_sample','ai_diagnosis',
-  ].join(',');
-
+  // Panggil RPC get_test_result_public — SECURITY DEFINER, bypass RLS,
+  // hanya expose kolom non-sensitif. Tidak butuh service key.
   try {
     const res = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/test_samples?id=eq.${encodeURIComponent(id)}&select=${fields}&limit=1`,
+      `${env.SUPABASE_URL}/rest/v1/rpc/get_test_result_public`,
       {
+        method: 'POST',
         headers: {
-          'apikey': env.SUPABASE_SERVICE_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
+          'apikey': env.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
         },
+        body: JSON.stringify({ p_id: id }),
         signal: AbortSignal.timeout(5000),
       }
     );
     if (!res.ok) return json(502, { ok: false, error: 'supabase_error' }, SEC);
-    const rows = await res.json();
-    if (!rows.length) return json(404, { ok: false, error: 'not_found' }, SEC);
-    return json(200, { ok: true, result: rows[0] }, SEC);
+    const row = await res.json();
+    if (!row) return json(404, { ok: false, error: 'not_found' }, SEC);
+    return json(200, { ok: true, result: row }, SEC);
   } catch {
     return json(502, { ok: false, error: 'timeout' }, SEC);
   }
