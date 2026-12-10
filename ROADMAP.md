@@ -233,6 +233,15 @@ Perubahan:
 Env var baru (opsional):
 - `SENTRY_DSN` — DSN dari Sentry dashboard. Format: `https://PUBLIC_KEY@o{ORG}.ingest.sentry.io/{PROJECT_ID}`. Jika tidak diisi, tidak ada efek sampingnya.
 
+### v2.1 — Breakdown kualitas internet per kota + refactor API publik
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/stats.html`: section baru "Kualitas Internet per Kota (24 jam)" — tabel kota/kecamatan/provinsi + DL/UL/ping/sampel. Kolom pencarian real-time (filter tanpa reload). Data dari `/api/public/isp`.
+- `functions/api/public/isp.js`: refactor sesuai kebijakan netralitas data — hapus filter `?isp=` dan field `isp_name` dari response publik. Response kini agregat per kota (weighted average lintas semua ISP yang aktif di kota tersebut). Tambah field `note` yang menjelaskan kebijakan.
+- `public/api-docs.html`: update playground (hapus input ISP), tabel parameter, contoh response.
+- `public/index.html` + `public/app.js`: tambah badge presisi lokasi — `📍 GPS · akurat ±Xm` (hijau) atau `🌐 Perkiraan kota` (kuning) di baris ISP pill setelah tes selesai.
+
 ---
 
 ## Rencana ke Depan
