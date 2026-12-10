@@ -94,6 +94,7 @@ CREATE OR REPLACE VIEW public_isp_stats AS
 SELECT
   isp_name,
   city,
+  region,
   kecamatan,
   COUNT(*)                                                        AS total_samples,
   ROUND(AVG(download_mbps)::numeric,          1)                 AS avg_download_mbps,
@@ -107,7 +108,7 @@ FROM  test_samples
 WHERE created_at   >= now() - INTERVAL '24 hours'
   AND isp_name     IS NOT NULL
   AND is_valid_sample = true
-GROUP BY isp_name, city, kecamatan
+GROUP BY isp_name, city, region, kecamatan
 ORDER BY total_samples DESC;
 
 GRANT SELECT ON public_isp_stats TO anon, authenticated;
