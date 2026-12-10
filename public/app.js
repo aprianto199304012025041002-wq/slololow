@@ -380,6 +380,26 @@ function renderDiag(result) {
     if (urlEl) urlEl.textContent = shareUrl;
     if (openEl) openEl.href = shareUrl;
     if (rowEl) rowEl.classList.remove('hidden');
+
+    // Simpan ke history IndexedDB
+    const geo = result.geo || {};
+    saveHistory({
+      sample_id:    result.sample_id,
+      created_at:   new Date().toISOString(),
+      download_mbps: result._dl ?? null,
+      upload_mbps:   result._ul ?? null,
+      ping:          result._ping ?? null,
+      bloat:         result._bloat ?? null,
+      score:         (result.diagnosis || {}).score ?? null,
+      city:          geo.kabupaten || geo.city || null,
+      region:        geo.region || null,
+      isp:           geo.isp_name || null,
+    }).then(() => loadAllHistory().then(entries => {
+      const count = $('historyCount');
+      if (count) count.textContent = entries.length ? `(${entries.length})` : '';
+      // Re-render jika panel sedang terbuka
+      if (!$('historyList')?.classList.contains('hidden')) renderHistory(entries);
+    }));
   }
 }
 
@@ -621,7 +641,11 @@ async function startTest() {
       }
     }
 
-    // Render diagnosis card
+    // Render diagnosis card — sisipkan metrik lokal agar tersedia di renderDiag (history)
+    result._dl    = dl.speed;
+    result._ul    = ul.speed;
+    result._ping  = idle_ping_ms;
+    result._bloat = finalBloatGrade;
     window._lastResult = result;
     renderDiag(result);
     // Show diag panel with stagger
@@ -675,3 +699,118 @@ async function startTest() {
 
 // Pre-fetch leaderboard data on page load, but don't show panel yet
 loadLeaderboard(false);
+
+// ── History (IndexedDB) ───────────────────────────────────────────────────────
+const HIST_DB   = 'slololow_history';
+const HIST_STORE = 'tests';
+const HIST_MAX  = 20;
+
+function openHistDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(HIST_DB, 1);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(HIST_STORE)) {
+        const store = db.createObjectStore(HIST_STORE, { keyPath: 'sample_id' });
+        store.createIndex('created_at', 'created_at', { unique: false });
+      }
+    };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror   = () => reject(req.error);
+  });
+}
+
+async function saveHistory(entry) {
+  try {
+    const db = await openHistDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(HIST_STORE, 'readwrite');
+      tx.objectStore(HIST_STORE).put(entry);
+      tx.oncomplete = resolve;
+      tx.onerror    = () => reject(tx.error);
+    });
+    // Prune: hapus entry lebih dari HIST_MAX
+    const all = await loadAllHistory();
+    if (all.length > HIST_MAX) {
+      const toDelete = all.slice(HIST_MAX);
+      const tx2 = db.transaction(HIST_STORE, 'readwrite');
+      toDelete.forEach(e => tx2.objectStore(HIST_STORE).delete(e.sample_id));
+    }
+  } catch (e) { console.warn('history save failed', e); }
+}
+
+async function loadAllHistory() {
+  try {
+    const db = await openHistDB();
+    return await new Promise((resolve, reject) => {
+      const tx    = db.transaction(HIST_STORE, 'readonly');
+      const req   = tx.objectStore(HIST_STORE).index('created_at').getAll();
+      req.onsuccess = () => resolve((req.result || []).reverse()); // newest first
+      req.onerror   = () => reject(req.error);
+    });
+  } catch { return []; }
+}
+
+async function clearHistory() {
+  try {
+    const db = await openHistDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(HIST_STORE, 'readwrite');
+      tx.objectStore(HIST_STORE).clear();
+      tx.oncomplete = resolve;
+      tx.onerror    = () => reject(tx.error);
+    });
+    renderHistory([]);
+  } catch (e) { console.warn('history clear failed', e); }
+}
+
+function toggleHistory() {
+  const list    = $('historyList');
+  const chevron = $('historyChevron');
+  const isOpen  = !list.classList.contains('hidden');
+  list.classList.toggle('hidden', isOpen);
+  if (chevron) chevron.textContent = isOpen ? '▸' : '▾';
+  if (!isOpen) loadAllHistory().then(renderHistory);
+}
+
+function renderHistory(entries) {
+  const list    = $('historyList');
+  const count   = $('historyCount');
+  const clearBtn = $('historyClearBtn');
+  if (!list) return;
+  if (count) count.textContent = entries.length ? `(${entries.length})` : '';
+  if (clearBtn) clearBtn.classList.toggle('hidden', !entries.length);
+  if (!entries.length) {
+    list.innerHTML = `<p class="px-4 py-4 text-xs text-gray-600">${t('hist_empty')}</p>`;
+    return;
+  }
+  const fmtDate = iso => {
+    try { return new Date(iso).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }); }
+    catch { return iso; }
+  };
+  const gradeColor = g => ({ A:'text-green-400', B:'text-indigo-400', C:'text-amber-400', D:'text-red-400', F:'text-red-500' })[g?.[0]] || 'text-gray-400';
+  list.innerHTML = entries.map(e => `
+    <a href="/result?id=${e.sample_id}" target="_blank" rel="noopener"
+      class="flex items-center gap-3 px-4 py-3 border-b border-border/40 hover:bg-white/5 transition-colors group">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-mono text-indigo-400">${e.download_mbps != null ? (+e.download_mbps).toFixed(1) : '—'} ↓</span>
+          <span class="text-xs font-mono text-violet-400">${e.upload_mbps != null ? (+e.upload_mbps).toFixed(1) : '—'} ↑</span>
+          <span class="text-xs font-mono text-teal-400">${e.ping != null ? Math.round(e.ping) : '—'} ms</span>
+          ${e.bloat ? `<span class="text-xs font-bold ${gradeColor(e.bloat)}">${e.bloat}</span>` : ''}
+          ${e.score != null ? `<span class="text-xs text-gray-500">${e.score}/100</span>` : ''}
+        </div>
+        <div class="text-[11px] text-gray-600 mt-0.5 truncate">${[e.city, e.region].filter(Boolean).join(', ') || '—'} · ${e.isp || '—'}</div>
+      </div>
+      <div class="text-[10px] text-gray-700 shrink-0">${fmtDate(e.created_at)}</div>
+    </a>`).join('');
+}
+
+// Panggil saat halaman load — tampilkan count tanpa expand
+(async () => {
+  const entries = await loadAllHistory();
+  const count   = $('historyCount');
+  const panel   = $('panelHistory');
+  if (count) count.textContent = entries.length ? `(${entries.length})` : '';
+  if (panel) panel.classList.add('show');
+})();

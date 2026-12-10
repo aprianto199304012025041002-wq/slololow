@@ -418,6 +418,19 @@ Desain keputusan:
 
 ---
 
+### v2.39 — History tes di browser (IndexedDB)
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **IndexedDB** `slololow_history` store `tests` dengan index `created_at` — auto-prune ke 20 entry terbaru
+- **`app.js`**: fungsi `saveHistory()`, `loadAllHistory()`, `clearHistory()`, `toggleHistory()`, `renderHistory()`
+- **Disimpan per entry**: sample_id, waktu, DL/UL/ping/bufferbloat, score AI, kota/provinsi, ISP
+- **Panel Riwayat Tes** di bawah Activity — collapsed by default, expand klik header; tiap entry link ke `/result?id=UUID`
+- Tombol Hapus Semua muncul jika ada entry
+- Count entry tampil di header setelah load / setelah tes baru
+
+---
+
 ### v2.38 — Rate limit: Retry-After header + pesan error dinamis
 **Tanggal:** 10 Des 2026
 

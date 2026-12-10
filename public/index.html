@@ -350,6 +350,23 @@
 
     </div><!-- /leaderboard -->
     </div><!-- /panelActivity -->
+
+    <!-- History Panel -->
+    <div id="panelHistory" class="results-panel mt-2">
+      <div class="bg-card border border-border rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-border flex items-center justify-between">
+          <button onclick="toggleHistory()" class="flex items-center gap-2 text-sm font-semibold hover:text-gray-300 transition-colors">
+            <span id="historyChevron" class="text-gray-500 text-xs">▸</span>
+            <span data-i18n="hist_title">Riwayat Tes</span>
+            <span id="historyCount" class="text-xs text-gray-600 font-normal"></span>
+          </button>
+          <button onclick="clearHistory()" id="historyClearBtn"
+            class="hidden text-xs text-red-500/70 hover:text-red-400 transition-colors" data-i18n="hist_clear">Hapus Semua</button>
+        </div>
+        <div id="historyList" class="hidden"></div>
+      </div>
+    </div>
+
     </div><!-- /resultsArea -->
   </main>
 
@@ -386,6 +403,7 @@
         loc_city_title: 'Lokasi dari data jaringan CF - estimasi kota',
         qoe_4k: '4K', qoe_call: 'Video call', qoe_game: 'Gaming',
         cache_hit: 'cache', diag_title: 'Analisis jaringan', share_copy: 'Salin Link', share_open: 'Buka',
+        hist_title: 'Riwayat Tes', hist_clear: 'Hapus Semua', hist_empty: 'Belum ada riwayat tes.', hist_open: 'Buka',
         stats_link: 'Statistik wilayah →',
         footer_stats: 'Statistik', footer_privacy: 'Privasi', footer_terms: 'Ketentuan',
       },
@@ -409,6 +427,7 @@
         loc_city_title: 'Location from CF network data - city estimate',
         qoe_4k: '4K', qoe_call: 'Video call', qoe_game: 'Gaming',
         cache_hit: 'cached', diag_title: 'Network analysis', share_copy: 'Copy Link', share_open: 'Open',
+        hist_title: 'Test History', hist_clear: 'Clear All', hist_empty: 'No test history yet.', hist_open: 'Open',
         stats_link: 'Regional stats →',
         footer_stats: 'Stats', footer_privacy: 'Privacy', footer_terms: 'Terms',
       }
