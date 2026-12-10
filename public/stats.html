@@ -306,6 +306,16 @@
       'North Maluku': 'maluku utara',
       'West Papua': 'papua barat',
       'Papua': 'papua',
+      // Varian nama dari GeoJSON superpikar (ejaan campuran Inggris/Indonesia)
+      'Central Jawa': 'jawa tengah',
+      'West Jawa': 'jawa barat',
+      'East Jawa': 'jawa timur',
+      'West Sumatera': 'sumatera barat',
+      'North Sumatera': 'sumatera utara',
+      'South Sumatera': 'sumatera selatan',
+      'Special Region of Aceh': 'aceh',
+      'Special Region of West Papua': 'papua barat',
+      'Jakarta Special Capital Region': 'dki jakarta',
       // Indonesian name variants (for GeoJSON files that use Indonesian names)
       'Aceh': 'aceh',
       'Sumatera Utara': 'sumatera utara',
@@ -597,10 +607,7 @@ for (const feature of geo.features) {
           // DEBUG sementara: nama 3 provinsi pertama dari GeoJSON
           const _dbgEl = document.createElement('p');
           _dbgEl.style.cssText = 'font-size:9px;color:#ef4444;word-break:break-all;margin-top:4px';
-          const _dbgAll = geo.features
-            .map(f => f.properties?.state || '?')
-            .join(' | ');
-          _dbgEl.textContent = 'ALL states: ' + _dbgAll;
+          _dbgEl.style.display = 'none'; // debug removed
           wrap.appendChild(_dbgEl);
         })
         .catch(e => {
