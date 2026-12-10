@@ -150,15 +150,42 @@ Row Level Security (RLS) di Supabase dikonfigurasi agar:
 - INSERT/UPDATE/DELETE ke tabel `test_samples` hanya via `service_role` key yang ada di server-side
 - View publik tidak mengekspos: `ip_encrypted`, `ip_daily_hash`, `latitude`, `longitude`, `hardware_concurrency`, `device_memory_gb`
 
-#### 5. Endpoint `/api/result` — Field Filtering
+#### 5. RPC SECURITY DEFINER — Share Link Tanpa Service Key
 
-Share link per tes hanya mengembalikan field yang aman:
+Endpoint `/api/result` menggunakan PostgreSQL RPC dengan `SECURITY DEFINER` untuk membaca data hasil tes. Ini memungkinkan anon key mengakses data tanpa membuka RLS policy SELECT pada tabel `test_samples`:
+
+```sql
+-- supabase/migrations/20241210_get_test_result_public.sql
+CREATE OR REPLACE FUNCTION public.get_test_result_public(p_id UUID)
+RETURNS JSON LANGUAGE SQL SECURITY DEFINER STABLE
+SET search_path = public AS $$
+  SELECT row_to_json(r) FROM (
+    SELECT id, created_at, isp_name, city, kabupaten, kecamatan, kelurahan,
+           region, country, location_source, download_mbps, upload_mbps,
+           idle_ping_ms, jitter_ms, download_loaded_ping_ms, upload_loaded_ping_ms,
+           packet_loss_pct, bufferbloat_grade, inferred_network,
+           is_valid_sample, ai_diagnosis
+    FROM test_samples WHERE id = p_id LIMIT 1
+  ) r;
+$$;
+GRANT EXECUTE ON FUNCTION public.get_test_result_public(UUID) TO anon;
+```
+
+- `SECURITY DEFINER` = function berjalan dengan hak akses pemilik (service_role), bukan pemanggil (anon)
+- Hanya 21 kolom aman yang diekspos — kolom sensitif tidak masuk definisi function
+- `result.js` memanggil RPC ini via `POST /rest/v1/rpc/get_test_result_public` dengan anon key
+- `SUPABASE_SERVICE_KEY` **tidak diperlukan** di `result.js`
+
+#### 6. Endpoint `/api/result` — Field Filtering
+
+Share link per tes hanya mengembalikan field yang aman (didefinisikan di level database, bukan hanya di aplikasi):
 
 ```
 ✅ Dikembalikan: id, created_at, isp_name, city, kabupaten, kecamatan, kelurahan,
                   region, country, location_source, download_mbps, upload_mbps,
-                  idle_ping_ms, jitter_ms, packet_loss_pct, bufferbloat_grade,
-                  inferred_network, is_valid_sample, ai_diagnosis
+                  idle_ping_ms, jitter_ms, download_loaded_ping_ms, upload_loaded_ping_ms,
+                  packet_loss_pct, bufferbloat_grade, inferred_network,
+                  is_valid_sample, ai_diagnosis
 
 ❌ Tidak dikembalikan: ip_encrypted, ip_daily_hash, latitude, longitude,
                         gps_accuracy_m, hardware_concurrency, device_memory_gb
@@ -578,12 +605,13 @@ git push origin main
 
 1. Buat project baru di [supabase.com](https://supabase.com)
 2. Masuk ke **SQL Editor** → paste dan jalankan seluruh isi `supabase_schema.sql` (aman di-run ulang kapan saja, semua statement idempotent)
-3. Aktifkan **pg_cron** di Dashboard → Extensions (untuk auto-rollup harian)
-4. Uncomment baris `cron.schedule(...)` di bagian bawah `supabase_schema.sql` lalu jalankan lagi
-5. Catat dari **Settings → API**:
+3. Jalankan juga migration di `supabase/migrations/20241210_get_test_result_public.sql` — ini membuat RPC function untuk share link
+4. Aktifkan **pg_cron** di Dashboard → Extensions (untuk auto-rollup harian)
+5. Uncomment baris `cron.schedule(...)` di bagian bawah `supabase_schema.sql` lalu jalankan lagi
+6. Catat dari **Settings → API**:
    - Project URL: `https://xxxx.supabase.co`
-   - **service_role key** (untuk write dari server)
-   - **anon key** (untuk read stats publik dari edge)
+   - **service_role key** (untuk write dari server — analyze.js)
+   - **anon key** (untuk read stats publik + share link)
 
 ### 3. Siapkan Gemini API
 
@@ -689,6 +717,9 @@ slololow/
 │           ├── degradation.js # Status degradasi ISP real-time
 │           └── report.js     # AI laporan eksekutif per ISP + region (GET, auth Bearer)
 ├── supabase_schema.sql       # Tabel 35 kolom, RLS, view publik, pg_cron rollup (idempotent)
+├── supabase/
+│   └── migrations/
+│       └── 20241210_get_test_result_public.sql  # RPC SECURITY DEFINER untuk share link
 ├── ROADMAP.md                # Source of truth: sejarah dev, keputusan teknis, rencana ke depan
 ├── .gitignore
 └── README.md
