@@ -30,7 +30,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Tree collapsible stats** | Tabel per wilayah di halaman stats berbentuk tree 3 level: **Kabupaten/Kota → Kecamatan → Kelurahan**. Klik baris untuk expand/collapse. DL/UL/ping tiap level dihitung sebagai weighted average |
 | **Teks & disclaimer stats** | Perbaikan semua note/disclaimer di halaman stats: label kabupaten/kota benar, hint klik expand, footer window waktu per seksi (30 hari provinsi / 24 jam kota), note peta bilingual (ID/EN) menjelaskan arti warna & abu-abu. Footer note kini i18n (berubah saat toggle ID/EN) |
 | **Akurasi kabupaten stats** | Perbaikan row lama dengan `kabupaten NULL` via SQL hardcode: kecamatan Yogyakarta kota (Danurejan, Gondokusuman, dll.), Gilingan→Surakarta, Muja-muju→Yogyakarta. Semua row GPS kini `kabupaten IS NOT NULL` | Lanjutan v2.12: backfill Gilingan (Surakarta) dan Muja-muju (Yogyakarta) via SQL hardcode. Semua row GPS kini punya kabupaten yang benar (0 NULL). |
-| **Favicon** | Ikon tab browser (`rel="icon"`) + apple-touch-icon terpasang di semua 6 halaman: index, stats, admin, privacy, terms, api-docs |
+| **Favicon & title tab** | Ikon tab browser (`rel="icon"`) + apple-touch-icon terpasang di semua 6 halaman. Title tab ikut toggle ID/EN: stats, privacy, terms, api-docs masing-masing punya judul Bahasa Indonesia dan Inggris |
 | **Dark/Light theme** | Toggle tema gelap/terang di semua halaman, tersimpan di localStorage |
 | **Bahasa ID/EN** | Toggle bahasa Indonesia/Inggris di semua halaman publik (index, stats, privacy, terms, api-docs); prompt AI ke Gemini juga menyesuaikan bahasa aktif |
 | **PWA** | Bisa di-install di Android/iOS home screen |

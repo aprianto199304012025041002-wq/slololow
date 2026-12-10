@@ -389,6 +389,18 @@ Desain keputusan:
 
 ---
 
+### v2.17 — Title tab ikut toggle bahasa ID/EN
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/stats.html`: tambah key `page_title` di object `LANG` (ID: "Statistik Wilayah — SlololoW", EN: "Regional Statistics — SlololoW"). `applyI18n()` sekarang update `document.title` setiap kali bahasa berubah.
+- `public/privacy.html`: tambah `document.title` di `applyLang()` — ID: "Kebijakan Privasi", EN: "Privacy Policy".
+- `public/terms.html`: tambah `document.title` di `applyLang()` — ID: "Syarat Penggunaan", EN: "Terms of Service".
+- `public/api-docs.html`: tambah `document.title` di `applyLang()` — ID: "API Publik", EN: "Public API".
+- `index.html` dan `admin.html` tidak diubah — index sudah netral, admin internal tidak perlu EN.
+
+---
+
 ### v2.16 — Favicon di semua halaman
 **Tanggal:** 10 Des 2026
 
