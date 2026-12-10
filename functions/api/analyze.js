@@ -355,7 +355,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     ip_encrypted:            ip_encrypted,
     isp_asn:                 geo.isp_asn,
     isp_name:                geo.isp_name,
-    city:                    revGeo.city ?? geo.city,
+    city:                    revGeo.kabupaten ?? revGeo.city ?? geo.city,
     region:                  geo.region,
     region_code:             geo.region_code,
     country:                 geo.country,
