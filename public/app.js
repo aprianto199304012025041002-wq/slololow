@@ -372,24 +372,27 @@ function renderDiag(result) {
   setTimeout(() => { $('scoreFill').style.width = score + '%'; }, 100);
 }
 
-// ── Load ISP leaderboard ──────────────────────────────────────────────────────
+// ── Load activity summary (agregat tanpa nama ISP) ───────────────────────────
 async function loadLeaderboard() {
   try {
     const res  = await fetch('/api/stats');
     const data = await res.json();
     if (!data?.length) return;
 
+    const totalTes  = data.reduce((s, r) => s + (r.total_samples || 0), 0);
+    const totalKota = new Set(data.map(r => r.city).filter(Boolean)).size;
+    const avgDl     = (data.reduce((s, r) => s + (r.avg_download_mbps || 0) * (r.total_samples || 0), 0) / (totalTes || 1)).toFixed(1);
+
     $('leaderboard').classList.remove('hidden');
-    $('ispTable').innerHTML = data.map((r, i) => `
-      <tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
-        <td class="px-4 py-2.5 font-medium text-gray-200">
-          <span class="text-gray-600 mr-2">${i + 1}</span>${r.isp_name || '—'}
-        </td>
-        <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps}</td>
-        <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps}</td>
-        <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms}</td>
-        <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
-      </tr>`).join('');
+    $('activitySummary').innerHTML = [
+      { value: totalTes,        label: 'tes dilakukan',    color: 'text-indigo-400' },
+      { value: totalKota || '—', label: 'kota terpantau',  color: 'text-teal-400'   },
+      { value: avgDl + ' Mbps', label: 'rata-rata unduh',  color: 'text-violet-400' },
+    ].map(c => `
+      <div>
+        <div class="text-xl font-semibold font-mono ${c.color}">${c.value}</div>
+        <div class="text-xs text-gray-500 mt-0.5">${c.label}</div>
+      </div>`).join('');
   } catch {}
 }
 
