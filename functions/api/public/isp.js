@@ -76,10 +76,10 @@ export async function onRequest(context) {
     if (!res.ok) throw new Error(`supabase_${res.status}`);
     const rows = await res.json();
 
-    // Aggregate by city — merge multiple ISPs into one city row
+    // Aggregate by city+kecamatan+kelurahan — merge multiple ISPs per lokasi
     const acc = {};
     for (const r of rows) {
-      const key = r.city || r.kecamatan || 'unknown';
+      const key = `${r.city || ''}::${r.kecamatan || ''}::${r.kelurahan || ''}`;
       if (!acc[key]) acc[key] = { city: r.city, region: r.region, kecamatan: r.kecamatan, kelurahan: r.kelurahan, location_source: r.location_source, sumDl: 0, sumUl: 0, sumPing: 0, n: 0 };
       acc[key].sumDl   += (r.avg_download_mbps || 0) * r.total_samples;
       acc[key].sumUl   += (r.avg_upload_mbps   || 0) * r.total_samples;
