@@ -419,9 +419,6 @@ async function startTest() {
     const el = $(id);
     if (el) { el.classList.remove('show','anim'); }
   });
-  // Hide done summary bar
-  const dsReset = $('doneSummary');
-  if (dsReset) { dsReset.classList.add('hidden'); dsReset.classList.remove('flex'); }
   // Transition hero to active (gauge shrinks, moves up)
   const hero = $('stageHero');
   if (hero) { hero.classList.remove('done'); hero.classList.add('active'); }
@@ -609,15 +606,8 @@ async function startTest() {
     // Show diag panel with stagger
     const pd = $('panelDiag');
     if (pd) setTimeout(() => { pd.classList.add('show'); requestAnimationFrame(() => pd.classList.add('anim')); }, 150);
-    // Hero → done: hide gauge, show compact summary bar
+    // Hero → done: hide gauge
     if (hero) { hero.classList.remove('active'); hero.classList.add('done'); }
-    const ds = $('doneSummary');
-    if (ds) {
-      $('dsDl').textContent   = dl.speed.toFixed(1) + ' Mbps';
-      $('dsUl').textContent   = ul.speed.toFixed(1) + ' Mbps';
-      $('dsPing').textContent = idle_ping_ms;
-      ds.classList.remove('hidden'); ds.classList.add('flex');
-    }
 
     // Reset gauge to show download
     ui.color('gDl');
