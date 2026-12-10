@@ -1,129 +1,296 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0a0f1e">
-  <meta name="description" content="Dokumentasi API publik SlololoW — query data agregat kualitas jaringan ISP per kota, gratis dan terbuka.">
+  <meta name="description" content="SlololoW public API docs — query aggregate network quality data by city, free and open.">
   <title>API Publik — SlololoW</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <script
-    src="https://js-de.sentry-cdn.com/dcd3f36d87df61966d778aadef5b6f93.min.js"
-    crossorigin="anonymous"
-  ></script>
+  <script src="https://js-de.sentry-cdn.com/dcd3f36d87df61966d778aadef5b6f93.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
-      theme: {
-        extend: {
-          colors: { surface: '#0a0f1e', card: '#111827', border: '#1f2937', muted: '#374151' },
-          fontFamily: { mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'] }
-        }
-      }
+      theme: { extend: { colors: { surface: '#0a0f1e', card: '#111827', border: '#1f2937', muted: '#374151' },
+        fontFamily: { mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'] } } }
     }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style id="themeOverrides"></style>
   <style>
     * { box-sizing: border-box; }
     body { background: #0a0f1e; font-family: 'Inter', sans-serif; }
-    code { font-family: 'JetBrains Mono', monospace; }
-    pre { font-family: 'JetBrains Mono', monospace; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+    [data-lang] { display: none; }
+    [data-lang].active { display: block; }
   </style>
+  <script>
+    (function() {
+      var _theme = localStorage.getItem('theme') || 'dark';
+      var _lang  = localStorage.getItem('lang')  || 'id';
+      document.documentElement.setAttribute('data-theme', _theme);
+      document.documentElement.lang = _lang;
+
+      function applyTheme(th) {
+        var el = document.getElementById('themeOverrides');
+        if (!el) return;
+        el.textContent = th === 'light' ? `
+          html[data-theme="light"] body { background:#f3f4f6!important;color:#111827!important; }
+          html[data-theme="light"] .bg-card { background:#fff!important; }
+          html[data-theme="light"] .border-border { border-color:#d1d5db!important; }
+          html[data-theme="light"] .text-gray-100 { color:#111827!important; }
+          html[data-theme="light"] .text-gray-200 { color:#1f2937!important; }
+          html[data-theme="light"] .text-gray-300 { color:#374151!important; }
+          html[data-theme="light"] .text-gray-400 { color:#4b5563!important; }
+          html[data-theme="light"] .text-gray-500 { color:#6b7280!important; }
+          html[data-theme="light"] .text-white    { color:#111827!important; }
+          html[data-theme="light"] .bg-surface    { background:#f9fafb!important; }
+          html[data-theme="light"] input { background:#f9fafb!important;border-color:#d1d5db!important;color:#374151!important; }
+        ` : '';
+      }
+
+      window.toggleTheme = function() {
+        _theme = _theme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('theme', _theme);
+        document.documentElement.setAttribute('data-theme', _theme);
+        applyTheme(_theme);
+        var b = document.getElementById('themeBtn');
+        if (b) b.textContent = _theme === 'dark' ? '☀️' : '🌙';
+      };
+
+      window.toggleLang = function() {
+        _lang = _lang === 'id' ? 'en' : 'id';
+        localStorage.setItem('lang', _lang);
+        document.documentElement.lang = _lang;
+        applyLang(_lang);
+        var b = document.getElementById('langBtn');
+        if (b) b.textContent = _lang === 'id' ? 'EN' : 'ID';
+        // update playground button text
+        var pb = document.getElementById('pBtn');
+        if (pb && !pb.disabled) pb.textContent = _lang === 'id' ? 'Kirim Request' : 'Send Request';
+      };
+
+      function applyLang(l) {
+        document.querySelectorAll('[data-lang]').forEach(function(el) {
+          el.classList.toggle('active', el.getAttribute('data-lang') === l);
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        applyTheme(_theme);
+        applyLang(_lang);
+        var tb = document.getElementById('themeBtn');
+        if (tb) tb.textContent = _theme === 'dark' ? '☀️' : '🌙';
+        var lb = document.getElementById('langBtn');
+        if (lb) lb.textContent = _lang === 'id' ? 'EN' : 'ID';
+        var pb = document.getElementById('pBtn');
+        if (pb) pb.textContent = _lang === 'id' ? 'Kirim Request' : 'Send Request';
+      });
+
+      window._getLang = function() { return _lang; };
+    })();
+  </script>
 </head>
 <body class="min-h-screen text-gray-100">
-  <main class="max-w-3xl mx-auto px-4 py-10 space-y-8">
 
-    <div>
-      <a href="/" class="text-sm text-indigo-400 hover:text-indigo-300">← Kembali ke SlololoW</a>
-      <h1 class="text-2xl font-semibold text-white mt-4">API Publik</h1>
-      <p class="text-sm text-gray-500 mt-1">
-        Query data agregat kualitas jaringan ISP yang dikumpulkan SlololoW. Gratis, tanpa API key, tanpa registrasi.
-      </p>
+  <header class="border-b border-border/40 sticky top-0 z-30 backdrop-blur-sm" style="background:rgba(10,15,30,0.85)">
+    <div class="max-w-3xl mx-auto px-4 h-11 flex items-center gap-3">
+      <a href="/" class="text-xs text-indigo-400 hover:text-indigo-300 mr-auto">← SlololoW</a>
+      <button id="langBtn" onclick="toggleLang()" class="text-xs text-gray-400 hover:text-gray-200 border border-border/60 rounded px-2 py-0.5 transition-colors">EN</button>
+      <button id="themeBtn" onclick="toggleTheme()" class="text-base leading-none w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors">☀️</button>
     </div>
+  </header>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">Endpoint</h2>
-      <div class="bg-card border border-border rounded-xl px-4 py-3">
-        <code class="text-sm text-teal-400">GET https://slololow.pages.dev/api/public/isp</code>
+  <!-- BAHASA INDONESIA -->
+  <div data-lang="id">
+    <main class="max-w-3xl mx-auto px-4 py-8 space-y-7">
+      <div>
+        <h1 class="text-xl font-semibold text-white">API Publik</h1>
+        <p class="text-sm text-gray-500 mt-1">Query data agregat kualitas jaringan yang dikumpulkan SlololoW. Gratis, tanpa API key, tanpa registrasi.</p>
       </div>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        Mengembalikan data agregat kualitas jaringan per kota/kecamatan dari jendela waktu 24 jam terakhir.
-        Data teragregasi berdasarkan wilayah — nama ISP tidak ditampilkan sesuai kebijakan netralitas data PBS Komdigi.
-        Tidak dapat ditelusuri ke individu — lihat
-        <a href="/privacy.html" class="text-indigo-400 hover:underline">Kebijakan Privasi</a> untuk detail.
-      </p>
-    </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">Parameter Query</h2>
-      <div class="bg-card border border-border rounded-xl overflow-hidden">
-        <table class="w-full text-sm">
-          <thead class="bg-surface/50 text-gray-400">
-            <tr>
-              <th class="text-left px-4 py-2.5 font-medium">Parameter</th>
-              <th class="text-left px-4 py-2.5 font-medium">Tipe</th>
-              <th class="text-left px-4 py-2.5 font-medium">Keterangan</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border text-gray-300">
-            <tr>
-              <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">city</td>
-              <td class="px-4 py-2.5 text-xs text-gray-500">string, opsional</td>
-              <td class="px-4 py-2.5">Filter berdasarkan nama kota (partial match, tidak case-sensitive). Contoh: <code class="text-xs">Yogyakarta</code></td>
-            </tr>
-            <tr>
-              <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">limit</td>
-              <td class="px-4 py-2.5 text-xs text-gray-500">integer, opsional</td>
-              <td class="px-4 py-2.5">Jumlah hasil maksimum. Default 20, maksimum 100.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Endpoint</h2>
+        <div class="bg-card border border-border rounded-xl px-4 py-3">
+          <code class="text-sm text-teal-400">GET https://slololow.pages.dev/api/public/isp</code>
+        </div>
+        <p class="text-sm text-gray-300 leading-relaxed">
+          Mengembalikan data agregat kualitas jaringan per kota/kecamatan dari 24 jam terakhir.
+          Data teragregasi per wilayah — nama ISP tidak ditampilkan sesuai kebijakan netralitas data PBS Komdigi.
+          Lihat <a href="/privacy.html" class="text-indigo-400 hover:underline">Kebijakan Privasi</a> untuk detail.
+        </p>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">Contoh Permintaan</h2>
-      <pre class="bg-card border border-border rounded-xl px-4 py-3 text-xs text-teal-400 overflow-x-auto">curl "https://slololow.pages.dev/api/public/isp?city=Yogyakarta&limit=10"</pre>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Parameter Query</h2>
+        <div class="bg-card border border-border rounded-xl overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-surface/50 text-gray-400">
+              <tr>
+                <th class="text-left px-4 py-2.5 font-medium">Parameter</th>
+                <th class="text-left px-4 py-2.5 font-medium">Tipe</th>
+                <th class="text-left px-4 py-2.5 font-medium">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border text-gray-300">
+              <tr>
+                <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">city</td>
+                <td class="px-4 py-2.5 text-xs text-gray-500">string, opsional</td>
+                <td class="px-4 py-2.5">Filter nama kota (partial match, tidak case-sensitive). Contoh: <code class="text-xs">Yogyakarta</code></td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">limit</td>
+                <td class="px-4 py-2.5 text-xs text-gray-500">integer, opsional</td>
+                <td class="px-4 py-2.5">Jumlah hasil maksimum. Default 20, maks 100.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">Contoh Respons</h2>
-      <pre class="bg-card border border-border rounded-xl px-4 py-3 text-xs text-gray-300 overflow-x-auto">{
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Contoh Permintaan</h2>
+        <pre class="bg-card border border-border rounded-xl px-4 py-3 text-xs text-teal-400 overflow-x-auto">curl "https://slololow.pages.dev/api/public/isp?city=Yogyakarta&limit=10"</pre>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Contoh Respons</h2>
+        <pre class="bg-card border border-border rounded-xl px-4 py-3 text-xs text-gray-300 overflow-x-auto">{
   "ok": true,
   "window": "24h",
-  "count": 2,
-  "note": "Aggregated by city. ISP names are not exposed per platform data neutrality policy.",
-  "results": [
-    {
-      "city": "Yogyakarta",
-      "region": "DI Yogyakarta",
-      "kecamatan": "Gondomanan",
-      "avg_download_mbps": 24.4,
-      "avg_upload_mbps": 12.9,
-      "avg_idle_ping_ms": 46.3,
-      "total_samples": 7
-    }
-  ]
+  "count": 1,
+  "note": "Aggregated by city. ISP names not exposed per data neutrality policy.",
+  "results": [{
+    "city": "Yogyakarta",
+    "region": "DI Yogyakarta",
+    "kecamatan": "Gondomanan",
+    "avg_download_mbps": 24.4,
+    "avg_upload_mbps": 12.9,
+    "avg_idle_ping_ms": 46.3,
+    "total_samples": 7
+  }]
 }</pre>
-    </section>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">Batas Penggunaan</h2>
-      <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-        <li>Respons di-cache di edge Cloudflare selama 5 menit, jadi data tidak selalu real-time per detik.</li>
-        <li>Tidak ada autentikasi/API key diperlukan — namun mohon gunakan secara wajar. Penyalahgunaan dapat mengakibatkan pembatasan.</li>
-        <li>CORS terbuka (<code class="text-xs">Access-Control-Allow-Origin: *</code>) — bisa dipanggil langsung dari browser/frontend.</li>
-      </ul>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Batas Penggunaan</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>Respons di-cache di edge Cloudflare selama 5 menit.</li>
+          <li>Tanpa autentikasi — gunakan secara wajar. Penyalahgunaan dapat mengakibatkan pembatasan.</li>
+          <li>CORS terbuka (<code class="text-xs">Access-Control-Allow-Origin: *</code>).</li>
+        </ul>
+      </section>
 
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Endpoint Lain</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li><code class="text-xs text-teal-400">/api/stats-trend</code> — tren harian per provinsi, 30 hari</li>
+        </ul>
+        <p class="text-sm text-gray-400">Implementasi lengkap: <a href="https://github.com/aprianto199304012025041002-wq/slololow" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">GitHub</a>.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- ENGLISH -->
+  <div data-lang="en">
+    <main class="max-w-3xl mx-auto px-4 py-8 space-y-7">
+      <div>
+        <h1 class="text-xl font-semibold text-white">Public API</h1>
+        <p class="text-sm text-gray-500 mt-1">Query aggregate network quality data collected by SlololoW. Free, no API key, no registration.</p>
+      </div>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Endpoint</h2>
+        <div class="bg-card border border-border rounded-xl px-4 py-3">
+          <code class="text-sm text-teal-400">GET https://slololow.pages.dev/api/public/isp</code>
+        </div>
+        <p class="text-sm text-gray-300 leading-relaxed">
+          Returns aggregate network quality data per city/district from the last 24 hours.
+          Data is aggregated by region — ISP names are not exposed per PBS Komdigi data neutrality policy.
+          See <a href="/privacy.html" class="text-indigo-400 hover:underline">Privacy Policy</a> for details.
+        </p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Query Parameters</h2>
+        <div class="bg-card border border-border rounded-xl overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-surface/50 text-gray-400">
+              <tr>
+                <th class="text-left px-4 py-2.5 font-medium">Parameter</th>
+                <th class="text-left px-4 py-2.5 font-medium">Type</th>
+                <th class="text-left px-4 py-2.5 font-medium">Description</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border text-gray-300">
+              <tr>
+                <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">city</td>
+                <td class="px-4 py-2.5 text-xs text-gray-500">string, optional</td>
+                <td class="px-4 py-2.5">Filter by city name (partial match, case-insensitive). Example: <code class="text-xs">Yogyakarta</code></td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">limit</td>
+                <td class="px-4 py-2.5 text-xs text-gray-500">integer, optional</td>
+                <td class="px-4 py-2.5">Maximum results. Default 20, max 100.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Example Request</h2>
+        <pre class="bg-card border border-border rounded-xl px-4 py-3 text-xs text-teal-400 overflow-x-auto">curl "https://slololow.pages.dev/api/public/isp?city=Yogyakarta&limit=10"</pre>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Example Response</h2>
+        <pre class="bg-card border border-border rounded-xl px-4 py-3 text-xs text-gray-300 overflow-x-auto">{
+  "ok": true,
+  "window": "24h",
+  "count": 1,
+  "note": "Aggregated by city. ISP names not exposed per data neutrality policy.",
+  "results": [{
+    "city": "Yogyakarta",
+    "region": "DI Yogyakarta",
+    "kecamatan": "Gondomanan",
+    "avg_download_mbps": 24.4,
+    "avg_upload_mbps": 12.9,
+    "avg_idle_ping_ms": 46.3,
+    "total_samples": 7
+  }]
+}</pre>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Rate Limits</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>Responses are cached at the Cloudflare edge for 5 minutes.</li>
+          <li>No authentication required — please use responsibly. Abuse may result in rate limiting.</li>
+          <li>Open CORS (<code class="text-xs">Access-Control-Allow-Origin: *</code>).</li>
+        </ul>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">Other Endpoints</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li><code class="text-xs text-teal-400">/api/stats-trend</code> — daily trend by province, 30 days</li>
+        </ul>
+        <p class="text-sm text-gray-400">Full implementation: <a href="https://github.com/aprianto199304012025041002-wq/slololow" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">GitHub</a>.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Playground (language-agnostic, always visible) -->
+  <div class="max-w-3xl mx-auto px-4 pb-4">
     <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">Coba Langsung</h2>
+      <h2 class="text-base font-semibold text-white" id="playgroundTitle">Coba Langsung</h2>
       <div class="bg-card border border-border rounded-xl p-4 space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div class="flex flex-col gap-1">
-            <label class="text-xs text-gray-500">city (opsional)</label>
+            <label class="text-xs text-gray-500">city</label>
             <input id="pCity" type="text" placeholder="mis. Yogyakarta"
               class="bg-surface border border-border rounded-lg px-3 py-2 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500">
           </div>
@@ -141,57 +308,71 @@
         <pre id="pResult" class="hidden bg-surface border border-border rounded-xl px-4 py-3 text-xs text-gray-300 overflow-x-auto max-h-80 overflow-y-auto"></pre>
       </div>
     </section>
+  </div>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">Endpoint Lain</h2>
-      <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-        <li><code class="text-xs text-teal-400">/api/stats-trend</code> — tren harian per provinsi, 30 hari (dipakai stats.html)</li>
-      </ul>
-      <p class="text-sm text-gray-400">
-        Lihat implementasi lengkap di repo <a href="https://github.com/aprianto199304012025041002-wq/slololow" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">GitHub</a>.
-      </p>
-    </section>
-
-  </main>
-
-  <footer class="max-w-3xl mx-auto px-4 py-8 text-center text-xs text-gray-600 space-x-4">
-    <a href="/" class="hover:text-gray-400 transition-colors">Beranda</a>
+  <footer class="max-w-3xl mx-auto px-4 py-6 text-center text-xs text-gray-600 space-x-3">
+    <a href="/" class="hover:text-gray-400 transition-colors" id="footerHome">Beranda</a>
     <span>·</span>
-    <a href="/stats.html" class="hover:text-gray-400 transition-colors">Statistik Wilayah</a>
+    <a href="/stats.html" class="hover:text-gray-400 transition-colors" id="footerStats">Statistik Wilayah</a>
     <span>·</span>
-    <a href="/privacy.html" class="hover:text-gray-400 transition-colors">Kebijakan Privasi</a>
+    <a href="/privacy.html" class="hover:text-gray-400 transition-colors" id="footerPriv">Kebijakan Privasi</a>
     <span>·</span>
-    <a href="/terms.html" class="hover:text-gray-400 transition-colors">Syarat Penggunaan</a>
+    <a href="/terms.html" class="hover:text-gray-400 transition-colors" id="footerTerms">Syarat Penggunaan</a>
   </footer>
+
   <script>
+    // Update playground title + footer based on lang
+    document.addEventListener('DOMContentLoaded', function() {
+      var l = window._getLang ? window._getLang() : 'id';
+      updateStaticEN(l);
+    });
+
+    var _origToggleLang = window.toggleLang;
+    window.toggleLang = function() {
+      _origToggleLang();
+      updateStaticEN(window._getLang ? window._getLang() : 'id');
+    };
+
+    function updateStaticEN(l) {
+      var en = l === 'en';
+      var pt = document.getElementById('playgroundTitle');
+      if (pt) pt.textContent = en ? 'Try It' : 'Coba Langsung';
+      var fh = document.getElementById('footerHome');
+      if (fh) fh.textContent = en ? 'Home' : 'Beranda';
+      var fs = document.getElementById('footerStats');
+      if (fs) fs.textContent = en ? 'Regional Stats' : 'Statistik Wilayah';
+      var fp = document.getElementById('footerPriv');
+      if (fp) fp.textContent = en ? 'Privacy Policy' : 'Kebijakan Privasi';
+      var ft = document.getElementById('footerTerms');
+      if (ft) ft.textContent = en ? 'Terms of Use' : 'Syarat Penggunaan';
+    }
+
     async function runPlayground() {
-      const city  = document.getElementById('pCity').value.trim();
-      const limit = document.getElementById('pLimit').value.trim() || '10';
-      const btn   = document.getElementById('pBtn');
-      const urlBar = document.getElementById('pUrlBar');
-      const result = document.getElementById('pResult');
-
-      const params = new URLSearchParams();
-      if (city)  params.set('city',  city);
+      var l = window._getLang ? window._getLang() : 'id';
+      var city  = document.getElementById('pCity').value.trim();
+      var limit = document.getElementById('pLimit').value.trim() || '10';
+      var btn   = document.getElementById('pBtn');
+      var urlBar = document.getElementById('pUrlBar');
+      var result = document.getElementById('pResult');
+      var params = new URLSearchParams();
+      if (city) params.set('city', city);
       params.set('limit', limit);
-
-      const url = `/api/public/isp?${params}`;
-      urlBar.textContent = `GET https://slololow.pages.dev${url}`;
+      var url = '/api/public/isp?' + params;
+      urlBar.textContent = 'GET https://slololow.pages.dev' + url;
       urlBar.classList.remove('hidden');
-      result.textContent = 'Memuat…';
+      result.textContent = l === 'en' ? 'Loading…' : 'Memuat…';
       result.classList.remove('hidden');
       btn.disabled = true;
-      btn.textContent = 'Memuat…';
-
+      btn.textContent = l === 'en' ? 'Loading…' : 'Memuat…';
       try {
-        const res  = await fetch(url, { signal: AbortSignal.timeout(8000) });
-        const data = await res.json();
+        var res  = await fetch(url, { signal: AbortSignal.timeout(8000) });
+        var data = await res.json();
         result.textContent = JSON.stringify(data, null, 2);
       } catch (e) {
-        result.textContent = `Error: ${e.message}`;
+        result.textContent = 'Error: ' + e.message;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Kirim Request';
+        btn.textContent = l === 'en' ? 'Send Request' : 'Kirim Request';
       }
     }
   </script>

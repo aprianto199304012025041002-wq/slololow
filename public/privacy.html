@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,159 +10,262 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            surface: '#0a0f1e',
-            card:    '#111827',
-            border:  '#1f2937',
-            muted:   '#374151',
-          },
-        }
-      }
+      theme: { extend: { colors: { surface: '#0a0f1e', card: '#111827', border: '#1f2937', muted: '#374151' } } }
     }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style id="themeOverrides"></style>
   <style>
     * { box-sizing: border-box; }
     body { background: #0a0f1e; font-family: 'Inter', sans-serif; }
+    [data-lang] { display: none; }
+    [data-lang].active { display: block; }
   </style>
+  <script>
+    (function() {
+      var _theme = localStorage.getItem('theme') || 'dark';
+      var _lang  = localStorage.getItem('lang')  || 'id';
+      document.documentElement.setAttribute('data-theme', _theme);
+      document.documentElement.lang = _lang;
+
+      function applyTheme(th) {
+        var el = document.getElementById('themeOverrides');
+        if (!el) return;
+        el.textContent = th === 'light' ? `
+          html[data-theme="light"] body { background:#f3f4f6!important;color:#111827!important; }
+          html[data-theme="light"] .bg-card { background:#fff!important; }
+          html[data-theme="light"] .border-border { border-color:#d1d5db!important; }
+          html[data-theme="light"] .text-gray-100 { color:#111827!important; }
+          html[data-theme="light"] .text-gray-200 { color:#1f2937!important; }
+          html[data-theme="light"] .text-gray-300 { color:#374151!important; }
+          html[data-theme="light"] .text-gray-400 { color:#4b5563!important; }
+          html[data-theme="light"] .text-gray-500 { color:#6b7280!important; }
+          html[data-theme="light"] .text-white    { color:#111827!important; }
+          html[data-theme="light"] .bg-surface    { background:#f9fafb!important; }
+        ` : '';
+      }
+
+      window.toggleTheme = function() {
+        _theme = _theme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('theme', _theme);
+        document.documentElement.setAttribute('data-theme', _theme);
+        applyTheme(_theme);
+        var b = document.getElementById('themeBtn');
+        if (b) b.textContent = _theme === 'dark' ? '☀️' : '🌙';
+      };
+
+      window.toggleLang = function() {
+        _lang = _lang === 'id' ? 'en' : 'id';
+        localStorage.setItem('lang', _lang);
+        document.documentElement.lang = _lang;
+        applyLang(_lang);
+        var b = document.getElementById('langBtn');
+        if (b) b.textContent = _lang === 'id' ? 'EN' : 'ID';
+      };
+
+      function applyLang(l) {
+        document.querySelectorAll('[data-lang]').forEach(function(el) {
+          el.classList.toggle('active', el.getAttribute('data-lang') === l);
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        applyTheme(_theme);
+        applyLang(_lang);
+        var tb = document.getElementById('themeBtn');
+        if (tb) tb.textContent = _theme === 'dark' ? '☀️' : '🌙';
+        var lb = document.getElementById('langBtn');
+        if (lb) lb.textContent = _lang === 'id' ? 'EN' : 'ID';
+      });
+    })();
+  </script>
 </head>
 <body class="min-h-screen text-gray-100">
-  <main class="max-w-3xl mx-auto px-4 py-10 space-y-8">
 
-    <div>
-      <a href="/" class="text-sm text-indigo-400 hover:text-indigo-300">← Kembali ke SlololoW</a>
-      <h1 class="text-2xl font-semibold text-white mt-4">Kebijakan Privasi</h1>
-      <p class="text-sm text-gray-500 mt-1">Berlaku efektif: 9 Desember 2026</p>
+  <header class="border-b border-border/40 sticky top-0 z-30 backdrop-blur-sm" style="background:rgba(10,15,30,0.85)">
+    <div class="max-w-3xl mx-auto px-4 h-11 flex items-center gap-3">
+      <a href="/" class="text-xs text-indigo-400 hover:text-indigo-300 mr-auto">← SlololoW</a>
+      <button id="langBtn" onclick="toggleLang()" class="text-xs text-gray-400 hover:text-gray-200 border border-border/60 rounded px-2 py-0.5 transition-colors">EN</button>
+      <button id="themeBtn" onclick="toggleTheme()" class="text-base leading-none w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors">☀️</button>
     </div>
+  </header>
 
-    <section class="space-y-3 text-sm text-gray-300 leading-relaxed">
-      <p>
-        SlololoW ("kami", "layanan ini") adalah alat tes kecepatan internet berbasis AI yang gratis dan
-        terbuka. Kebijakan ini menjelaskan data apa yang kami kumpulkan saat kamu menggunakan layanan,
-        mengapa kami mengumpulkannya, berapa lama disimpan, dan hak kamu atas data tersebut.
-      </p>
-      <p>
-        Dengan menggunakan SlololoW, kamu menyetujui pengumpulan dan pemrosesan data sebagaimana
-        dijelaskan di halaman ini.
-      </p>
-    </section>
-
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">1. Data yang Kami Kumpulkan</h2>
-      <div class="bg-card border border-border rounded-xl overflow-hidden">
-        <table class="w-full text-sm">
-          <thead class="bg-surface/50 text-gray-400">
-            <tr>
-              <th class="text-left px-4 py-2.5 font-medium">Jenis Data</th>
-              <th class="text-left px-4 py-2.5 font-medium">Keterangan</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border text-gray-300">
-            <tr>
-              <td class="px-4 py-2.5 align-top font-medium text-gray-200">Alamat IP</td>
-              <td class="px-4 py-2.5">Dienkripsi (AES-256-GCM) sebelum disimpan. Juga di-hash satu arah (SHA-256, berputar harian) untuk keperluan pembatasan laju permintaan (rate limiting). IP asli tidak pernah disimpan dalam bentuk teks biasa.</td>
-            </tr>
-            <tr>
-              <td class="px-4 py-2.5 align-top font-medium text-gray-200">Lokasi geografis</td>
-              <td class="px-4 py-2.5">Koordinat GPS perangkat kamu (jika kamu mengizinkan lewat popup izin lokasi browser), atau sebagai alternatif koordinat tingkat kota dari jaringan Cloudflare jika kamu menolak/tidak merespons. Koordinat ini diproses lewat layanan reverse-geocoding Nominatim/OpenStreetMap (pihak ketiga) untuk mendapatkan nama kelurahan/kecamatan/kabupaten.</td>
-            </tr>
-            <tr>
-              <td class="px-4 py-2.5 align-top font-medium text-gray-200">Informasi ISP &amp; jaringan</td>
-              <td class="px-4 py-2.5">Nomor ASN, nama penyedia layanan internet (ISP), kota/wilayah, kode pos, zona waktu, protokol HTTP, dan edge data center Cloudflare yang melayani permintaanmu.</td>
-            </tr>
-            <tr>
-              <td class="px-4 py-2.5 align-top font-medium text-gray-200">Hasil pengukuran jaringan</td>
-              <td class="px-4 py-2.5">Kecepatan unduh/unggah, ping, jitter, packet loss, grade bufferbloat, dan jenis jaringan yang diinferensi (4G/Fiber/DSL/dll).</td>
-            </tr>
-            <tr>
-              <td class="px-4 py-2.5 align-top font-medium text-gray-200">Informasi perangkat</td>
-              <td class="px-4 py-2.5">Jumlah inti CPU logis (hardware concurrency) dan estimasi RAM perangkat, yang disediakan browser untuk konteks diagnosis.</td>
-            </tr>
-            <tr>
-              <td class="px-4 py-2.5 align-top font-medium text-gray-200">Diagnosis AI</td>
-              <td class="px-4 py-2.5">Hasil analisis dari Google Gemini berdasarkan data pengukuran di atas, disimpan bersama hasil tes.</td>
-            </tr>
-          </tbody>
-        </table>
+  <!-- BAHASA INDONESIA -->
+  <div data-lang="id">
+    <main class="max-w-3xl mx-auto px-4 py-8 space-y-7">
+      <div>
+        <h1 class="text-xl font-semibold text-white">Kebijakan Privasi</h1>
+        <p class="text-xs text-gray-500 mt-1">Berlaku efektif: 9 Desember 2026</p>
       </div>
-    </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">2. Mengapa Kami Mengumpulkan Data Ini</h2>
-      <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-        <li>Memberikan hasil tes kecepatan dan diagnosis jaringan yang akurat kepada kamu secara langsung.</li>
-        <li>Mencegah penyalahgunaan layanan lewat pembatasan laju permintaan berbasis IP (tanpa menyimpan IP asli).</li>
-        <li>Menyusun statistik agregat kualitas jaringan per ISP dan per wilayah (lihat Bagian 4) untuk kepentingan publik, riset, dan transparansi kualitas layanan internet di Indonesia.</li>
-      </ul>
-    </section>
+      <section class="space-y-3 text-sm text-gray-300 leading-relaxed">
+        <p>SlololoW adalah alat tes kecepatan internet berbasis AI yang gratis dan terbuka. Kebijakan ini menjelaskan data apa yang kami kumpulkan saat kamu menggunakan layanan, mengapa kami mengumpulkannya, berapa lama disimpan, dan hak kamu atas data tersebut.</p>
+        <p>Dengan menggunakan SlololoW, kamu menyetujui pengumpulan dan pemrosesan data sebagaimana dijelaskan di halaman ini.</p>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">3. Pihak Ketiga yang Terlibat</h2>
-      <p class="text-sm text-gray-300">Untuk menjalankan layanan ini, data kamu diproses oleh infrastruktur pihak ketiga berikut:</p>
-      <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-        <li><strong class="text-gray-200">Cloudflare</strong> — hosting, jaringan edge, dan proteksi anti-bot (Turnstile). Lihat <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Kebijakan Privasi Cloudflare</a> dan <a href="https://developers.cloudflare.com/turnstile/frequently-asked-questions/" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Turnstile Privacy Addendum</a>.</li>
-        <li><strong class="text-gray-200">Supabase</strong> — penyimpanan database hasil tes. Lihat <a href="https://supabase.com/privacy" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Kebijakan Privasi Supabase</a>.</li>
-        <li><strong class="text-gray-200">Google (Gemini API)</strong> — pemrosesan AI untuk menghasilkan diagnosis jaringan dalam Bahasa Indonesia. Lihat <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Persyaratan Gemini API</a>.</li>
-        <li><strong class="text-gray-200">OpenStreetMap (Nominatim)</strong> — reverse-geocoding koordinat menjadi nama wilayah. Lihat <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Kebijakan Privasi OSM Foundation</a>.</li>
-      </ul>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">1. Data yang Kami Kumpulkan</h2>
+        <div class="bg-card border border-border rounded-xl overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-surface/50 text-gray-400">
+              <tr>
+                <th class="text-left px-4 py-2.5 font-medium">Jenis Data</th>
+                <th class="text-left px-4 py-2.5 font-medium">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border text-gray-300">
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Alamat IP</td><td class="px-4 py-2.5">Dienkripsi (AES-256-GCM) sebelum disimpan. Di-hash satu arah (SHA-256, berputar harian) untuk rate limiting. IP asli tidak pernah disimpan plain text.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Lokasi geografis</td><td class="px-4 py-2.5">Koordinat GPS perangkat (jika diizinkan), atau koordinat kota dari Cloudflare sebagai fallback. Diproses via Nominatim/OpenStreetMap untuk mendapat nama kelurahan/kecamatan/kabupaten.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Informasi ISP &amp; jaringan</td><td class="px-4 py-2.5">Nomor ASN, nama ISP, kota/wilayah, kode pos, zona waktu, protokol HTTP, dan edge Cloudflare yang melayani permintaanmu.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Hasil pengukuran</td><td class="px-4 py-2.5">Kecepatan unduh/unggah, ping, jitter, packet loss, grade bufferbloat, dan jenis jaringan yang diinferensi.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Informasi perangkat</td><td class="px-4 py-2.5">Jumlah inti CPU logis dan estimasi RAM, disediakan browser untuk konteks diagnosis.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Diagnosis AI</td><td class="px-4 py-2.5">Hasil analisis Google Gemini berdasarkan data pengukuran di atas, disimpan bersama hasil tes.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">4. Data Publik &amp; Statistik Agregat</h2>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        Leaderboard ISP yang ditampilkan di halaman utama menggunakan data agregat (rata-rata kecepatan,
-        ping, dan jumlah sampel per ISP/wilayah) dari seluruh pengguna dalam 24 jam terakhir. Data agregat
-        ini <strong class="text-gray-200">tidak dapat ditelusuri kembali ke individu tertentu</strong> —
-        tidak ada IP, koordinat presisi, atau pengenal pribadi lain yang ditampilkan secara publik.
-      </p>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">2. Mengapa Kami Mengumpulkan Data Ini</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>Memberikan hasil tes dan diagnosis jaringan yang akurat secara langsung.</li>
+          <li>Mencegah penyalahgunaan layanan lewat rate limiting berbasis IP (tanpa menyimpan IP asli).</li>
+          <li>Menyusun statistik agregat kualitas jaringan per ISP dan wilayah untuk kepentingan publik dan transparansi kualitas internet di Indonesia.</li>
+        </ul>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">5. Berapa Lama Data Disimpan</h2>
-      <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-        <li>Data mentah hasil tes individual (termasuk IP terenkripsi dan koordinat) disimpan selama <strong class="text-gray-200">30 hari</strong>, lalu dihapus otomatis.</li>
-        <li>Setelah itu, hanya ringkasan statistik agregat harian per ISP/wilayah yang disimpan permanen untuk keperluan tren historis — tanpa data individual apapun.</li>
-      </ul>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">3. Pihak Ketiga</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li><strong class="text-gray-200">Cloudflare</strong> — hosting, edge network, Turnstile anti-bot. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Kebijakan Privasi</a></li>
+          <li><strong class="text-gray-200">Supabase</strong> — penyimpanan database. <a href="https://supabase.com/privacy" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Kebijakan Privasi</a></li>
+          <li><strong class="text-gray-200">Google (Gemini API)</strong> — pemrosesan AI. <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Persyaratan</a></li>
+          <li><strong class="text-gray-200">OpenStreetMap (Nominatim)</strong> — reverse-geocoding. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Kebijakan Privasi</a></li>
+        </ul>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">6. Hak Kamu</h2>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        Sesuai dengan Undang-Undang Perlindungan Data Pribadi (UU PDP) No. 27 Tahun 2022, kamu berhak:
-      </p>
-      <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-        <li>Meminta informasi lebih lanjut tentang data yang kami simpan terkait kamu.</li>
-        <li>Meminta penghapusan data sebelum masa retensi 30 hari berakhir.</li>
-        <li>Menolak pemberian izin GPS kapan saja — layanan tetap berfungsi dengan fallback lokasi tingkat kota dari Cloudflare.</li>
-      </ul>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        Karena kami tidak mengharuskan akun atau login, permintaan penghapusan data individual memerlukan
-        informasi seperti perkiraan waktu tes dan ISP yang digunakan untuk membantu kami mengidentifikasi
-        baris data yang relevan. Hubungi kami melalui saluran yang tertera di repositori GitHub proyek ini.
-      </p>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">4. Data Publik &amp; Statistik Agregat</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">Statistik yang ditampilkan di halaman publik menggunakan data agregat (rata-rata kecepatan, ping, jumlah sampel per wilayah). Data agregat <strong class="text-gray-200">tidak dapat ditelusuri ke individu</strong> — tidak ada IP, koordinat presisi, atau pengenal pribadi yang ditampilkan publik.</p>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">7. Pengguna di Uni Eropa (GDPR)</h2>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        Jika kamu mengakses layanan ini dari wilayah Uni Eropa, koordinat lokasi dan alamat IP kamu
-        dianggap sebagai data pribadi di bawah GDPR. Dasar hukum pemrosesan adalah persetujuan eksplisit
-        (untuk GPS) dan kepentingan sah (legitimate interest) untuk mencegah penyalahgunaan layanan
-        (untuk IP hash). Kamu berhak meminta akses, koreksi, atau penghapusan data sesuai Pasal 15–17 GDPR.
-      </p>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">5. Retensi Data</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>Data mentah individual (termasuk IP terenkripsi dan koordinat) disimpan <strong class="text-gray-200">30 hari</strong>, lalu dihapus otomatis.</li>
+          <li>Hanya ringkasan agregat harian per ISP/wilayah yang disimpan permanen untuk tren historis — tanpa data individual.</li>
+        </ul>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">8. Perubahan Kebijakan</h2>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        Kami dapat memperbarui kebijakan ini dari waktu ke waktu. Perubahan signifikan akan tercermin
-        dari tanggal "Berlaku efektif" di bagian atas halaman ini.
-      </p>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">6. Hak Kamu (UU PDP &amp; GDPR)</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>Meminta informasi tentang data yang kami simpan terkait kamu.</li>
+          <li>Meminta penghapusan data sebelum 30 hari berakhir.</li>
+          <li>Menolak izin GPS kapan saja — layanan tetap berfungsi dengan fallback lokasi kota.</li>
+        </ul>
+        <p class="text-sm text-gray-300 leading-relaxed">Karena tidak ada akun/login, permintaan penghapusan memerlukan perkiraan waktu tes dan ISP yang digunakan. Hubungi kami lewat repositori GitHub proyek ini.</p>
+      </section>
 
-  </main>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">7. Perubahan Kebijakan</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">Perubahan signifikan akan tercermin dari tanggal "Berlaku efektif" di bagian atas halaman ini.</p>
+      </section>
+    </main>
+    <footer class="max-w-3xl mx-auto px-4 py-6 text-center text-xs text-gray-600 space-x-3">
+      <a href="/" class="hover:text-gray-400">Beranda</a><span>·</span>
+      <a href="/terms.html" class="hover:text-gray-400">Syarat Penggunaan</a>
+    </footer>
+  </div>
+
+  <!-- ENGLISH -->
+  <div data-lang="en">
+    <main class="max-w-3xl mx-auto px-4 py-8 space-y-7">
+      <div>
+        <h1 class="text-xl font-semibold text-white">Privacy Policy</h1>
+        <p class="text-xs text-gray-500 mt-1">Effective date: 9 December 2026</p>
+      </div>
+
+      <section class="space-y-3 text-sm text-gray-300 leading-relaxed">
+        <p>SlololoW is a free, open AI-powered internet speed test. This policy explains what data we collect when you use the service, why we collect it, how long it is retained, and your rights over that data.</p>
+        <p>By using SlololoW, you consent to the collection and processing of data as described on this page.</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">1. Data We Collect</h2>
+        <div class="bg-card border border-border rounded-xl overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-surface/50 text-gray-400">
+              <tr>
+                <th class="text-left px-4 py-2.5 font-medium">Data type</th>
+                <th class="text-left px-4 py-2.5 font-medium">Details</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border text-gray-300">
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">IP address</td><td class="px-4 py-2.5">Encrypted (AES-256-GCM) before storage. Also hashed one-way (SHA-256, daily rotation) for rate limiting. The raw IP is never stored in plain text.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Geographic location</td><td class="px-4 py-2.5">Your device's GPS coordinates (if you grant permission), or city-level coordinates from Cloudflare as a fallback. Processed via Nominatim/OpenStreetMap for reverse geocoding.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">ISP &amp; network info</td><td class="px-4 py-2.5">ASN number, ISP name, city/region, postal code, timezone, HTTP protocol, and Cloudflare edge location.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Measurement results</td><td class="px-4 py-2.5">Download/upload speed, ping, jitter, packet loss, bufferbloat grade, and inferred network type.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Device info</td><td class="px-4 py-2.5">Logical CPU core count and estimated RAM, provided by the browser for diagnostic context.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">AI diagnosis</td><td class="px-4 py-2.5">Google Gemini analysis output based on the measurement data above, stored alongside test results.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">2. Why We Collect This Data</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>To provide accurate speed test results and AI network diagnostics.</li>
+          <li>To prevent abuse via IP-based rate limiting (without storing raw IPs).</li>
+          <li>To build aggregate network quality statistics by ISP and region for public interest and internet quality transparency.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">3. Third Parties</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li><strong class="text-gray-200">Cloudflare</strong> — hosting, edge network, Turnstile anti-bot. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Privacy Policy</a></li>
+          <li><strong class="text-gray-200">Supabase</strong> — database storage. <a href="https://supabase.com/privacy" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Privacy Policy</a></li>
+          <li><strong class="text-gray-200">Google (Gemini API)</strong> — AI processing. <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Terms</a></li>
+          <li><strong class="text-gray-200">OpenStreetMap (Nominatim)</strong> — reverse geocoding. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">Privacy Policy</a></li>
+        </ul>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">4. Public Data &amp; Aggregate Statistics</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">Public statistics use aggregated data (average speed, ping, sample counts per region). Aggregate data <strong class="text-gray-200">cannot be traced back to any individual</strong> — no IP, precise coordinates, or personal identifiers are publicly displayed.</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">5. Data Retention</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>Raw individual test data (including encrypted IP and coordinates) is stored for <strong class="text-gray-200">30 days</strong>, then automatically deleted.</li>
+          <li>Only daily aggregate summaries per ISP/region are retained permanently for historical trends — no individual data.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">6. Your Rights (UU PDP &amp; GDPR)</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>Request information about the data we hold relating to you.</li>
+          <li>Request deletion of your data before the 30-day retention period ends.</li>
+          <li>Revoke GPS permission at any time — the service will fall back to city-level location.</li>
+        </ul>
+        <p class="text-sm text-gray-300 leading-relaxed">Since we require no account or login, deletion requests need an approximate test time and ISP name to identify the relevant row. Contact us via the project's GitHub repository.</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">7. Policy Changes</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">Significant changes will be reflected in the "Effective date" at the top of this page.</p>
+      </section>
+    </main>
+    <footer class="max-w-3xl mx-auto px-4 py-6 text-center text-xs text-gray-600 space-x-3">
+      <a href="/" class="hover:text-gray-400">Home</a><span>·</span>
+      <a href="/terms.html" class="hover:text-gray-400">Terms of Use</a>
+    </footer>
+  </div>
+
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,117 +10,222 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            surface: '#0a0f1e',
-            card:    '#111827',
-            border:  '#1f2937',
-            muted:   '#374151',
-          },
-        }
-      }
+      theme: { extend: { colors: { surface: '#0a0f1e', card: '#111827', border: '#1f2937', muted: '#374151' } } }
     }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style id="themeOverrides"></style>
   <style>
     * { box-sizing: border-box; }
     body { background: #0a0f1e; font-family: 'Inter', sans-serif; }
+    [data-lang] { display: none; }
+    [data-lang].active { display: block; }
   </style>
+  <script>
+    (function() {
+      var _theme = localStorage.getItem('theme') || 'dark';
+      var _lang  = localStorage.getItem('lang')  || 'id';
+      document.documentElement.setAttribute('data-theme', _theme);
+      document.documentElement.lang = _lang;
+
+      function applyTheme(th) {
+        var el = document.getElementById('themeOverrides');
+        if (!el) return;
+        el.textContent = th === 'light' ? `
+          html[data-theme="light"] body { background:#f3f4f6!important;color:#111827!important; }
+          html[data-theme="light"] .bg-card { background:#fff!important; }
+          html[data-theme="light"] .border-border { border-color:#d1d5db!important; }
+          html[data-theme="light"] .text-gray-100 { color:#111827!important; }
+          html[data-theme="light"] .text-gray-200 { color:#1f2937!important; }
+          html[data-theme="light"] .text-gray-300 { color:#374151!important; }
+          html[data-theme="light"] .text-gray-400 { color:#4b5563!important; }
+          html[data-theme="light"] .text-gray-500 { color:#6b7280!important; }
+          html[data-theme="light"] .text-white    { color:#111827!important; }
+          html[data-theme="light"] .bg-surface    { background:#f9fafb!important; }
+        ` : '';
+      }
+
+      window.toggleTheme = function() {
+        _theme = _theme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('theme', _theme);
+        document.documentElement.setAttribute('data-theme', _theme);
+        applyTheme(_theme);
+        var b = document.getElementById('themeBtn');
+        if (b) b.textContent = _theme === 'dark' ? '☀️' : '🌙';
+      };
+
+      window.toggleLang = function() {
+        _lang = _lang === 'id' ? 'en' : 'id';
+        localStorage.setItem('lang', _lang);
+        document.documentElement.lang = _lang;
+        applyLang(_lang);
+        var b = document.getElementById('langBtn');
+        if (b) b.textContent = _lang === 'id' ? 'EN' : 'ID';
+      };
+
+      function applyLang(l) {
+        document.querySelectorAll('[data-lang]').forEach(function(el) {
+          el.classList.toggle('active', el.getAttribute('data-lang') === l);
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        applyTheme(_theme);
+        applyLang(_lang);
+        var tb = document.getElementById('themeBtn');
+        if (tb) tb.textContent = _theme === 'dark' ? '☀️' : '🌙';
+        var lb = document.getElementById('langBtn');
+        if (lb) lb.textContent = _lang === 'id' ? 'EN' : 'ID';
+      });
+    })();
+  </script>
 </head>
 <body class="min-h-screen text-gray-100">
-  <main class="max-w-3xl mx-auto px-4 py-10 space-y-8">
 
-    <div>
-      <a href="/" class="text-sm text-indigo-400 hover:text-indigo-300">← Kembali ke SlololoW</a>
-      <h1 class="text-2xl font-semibold text-white mt-4">Syarat Penggunaan</h1>
-      <p class="text-sm text-gray-500 mt-1">Berlaku efektif: 9 Desember 2026</p>
+  <header class="border-b border-border/40 sticky top-0 z-30 backdrop-blur-sm" style="background:rgba(10,15,30,0.85)">
+    <div class="max-w-3xl mx-auto px-4 h-11 flex items-center gap-3">
+      <a href="/" class="text-xs text-indigo-400 hover:text-indigo-300 mr-auto">← SlololoW</a>
+      <button id="langBtn" onclick="toggleLang()" class="text-xs text-gray-400 hover:text-gray-200 border border-border/60 rounded px-2 py-0.5 transition-colors">EN</button>
+      <button id="themeBtn" onclick="toggleTheme()" class="text-base leading-none w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors">☀️</button>
     </div>
+  </header>
 
-    <section class="space-y-3 text-sm text-gray-300 leading-relaxed">
-      <p>
-        Dengan mengakses dan menggunakan SlololoW ("layanan"), kamu menyetujui syarat-syarat berikut.
-        Jika kamu tidak setuju, mohon untuk tidak menggunakan layanan ini.
-      </p>
-    </section>
+  <!-- BAHASA INDONESIA -->
+  <div data-lang="id">
+    <main class="max-w-3xl mx-auto px-4 py-8 space-y-7">
+      <div>
+        <h1 class="text-xl font-semibold text-white">Syarat Penggunaan</h1>
+        <p class="text-xs text-gray-500 mt-1">Berlaku efektif: 9 Desember 2026</p>
+      </div>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">1. Tentang Layanan</h2>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        SlololoW adalah alat tes kecepatan internet gratis berbasis AI yang disediakan tanpa biaya dan
-        tanpa jaminan apapun (as-is). Layanan ini dibangun di atas infrastruktur gratis (Cloudflare Pages,
-        Supabase, Google Gemini API) sebagai proyek independen/open-source.
-      </p>
-    </section>
+      <section class="space-y-3 text-sm text-gray-300 leading-relaxed">
+        <p>Dengan mengakses dan menggunakan SlololoW ("layanan"), kamu menyetujui syarat-syarat berikut. Jika kamu tidak setuju, mohon untuk tidak menggunakan layanan ini.</p>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">2. Disclaimer Akurasi Pengukuran</h2>
-      <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-        <li>Hasil tes kecepatan (unduh, unggah, ping, jitter, packet loss, bufferbloat) adalah estimasi berdasarkan kondisi jaringan saat tes dijalankan, dan dapat dipengaruhi oleh banyak faktor di luar kendali kami: jarak ke server, kemacetan jaringan lokal, perangkat yang digunakan, WiFi vs kabel, aplikasi lain yang berjalan bersamaan, dan kondisi ISP secara real-time.</li>
-        <li>Hasil tes <strong class="text-gray-200">tidak dijamin identik</strong> dengan hasil dari layanan speed test lain (seperti Ookla/Speedtest.net) karena perbedaan metodologi, lokasi server pengukuran, dan algoritma perhitungan.</li>
-        <li>Diagnosis dan saran yang dihasilkan oleh AI (Google Gemini) bersifat informatif umum dan <strong class="text-gray-200">bukan pengganti</strong> dukungan teknis resmi dari penyedia layanan internet (ISP) kamu.</li>
-        <li>Kami tidak bertanggung jawab atas keputusan apapun (termasuk keputusan bisnis, komplain ke ISP, atau klaim SLA) yang diambil semata-mata berdasarkan hasil tes dari layanan ini.</li>
-      </ul>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">1. Tentang Layanan</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">SlololoW adalah alat tes kecepatan internet gratis berbasis AI yang disediakan tanpa biaya dan tanpa jaminan apapun (as-is). Layanan ini dibangun di atas infrastruktur gratis (Cloudflare Pages, Supabase, Google Gemini API) sebagai proyek independen/open-source.</p>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">3. Batas Penggunaan Wajar</h2>
-      <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-        <li>Layanan ini menerapkan pembatasan laju permintaan (rate limiting) — maksimal beberapa kali tes per menit per alamat IP — untuk menjaga ketersediaan layanan bagi semua pengguna.</li>
-        <li>Dilarang menggunakan skrip otomatis, bot, atau alat apapun untuk membanjiri (flood) endpoint layanan ini di luar penggunaan wajar sebagai individu.</li>
-        <li>Dilarang mencoba melewati (bypass) mekanisme keamanan layanan, termasuk namun tidak terbatas pada verifikasi Turnstile dan token keamanan HMAC.</li>
-        <li>Pelanggaran batas wajar dapat mengakibatkan pemblokiran sementara atau permanen terhadap alamat IP yang bersangkutan.</li>
-      </ul>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">2. Disclaimer Akurasi Pengukuran</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>Hasil tes adalah estimasi berdasarkan kondisi jaringan saat tes dijalankan, dan dapat dipengaruhi banyak faktor di luar kendali kami.</li>
+          <li>Hasil tes <strong class="text-gray-200">tidak dijamin identik</strong> dengan layanan speed test lain karena perbedaan metodologi dan lokasi server.</li>
+          <li>Diagnosis AI bersifat informatif umum dan <strong class="text-gray-200">bukan pengganti</strong> dukungan teknis resmi dari ISP kamu.</li>
+          <li>Kami tidak bertanggung jawab atas keputusan apapun yang diambil semata-mata berdasarkan hasil tes ini.</li>
+        </ul>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">4. Data &amp; Privasi</h2>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        Penggunaan layananmu tunduk pada <a href="/privacy.html" class="text-indigo-400 hover:underline">Kebijakan Privasi</a> kami,
-        yang menjelaskan data apa yang dikumpulkan, bagaimana data diproses, dan hak-hakmu atas data tersebut.
-      </p>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">3. Batas Penggunaan Wajar</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>Layanan menerapkan rate limiting — beberapa tes per menit per IP — untuk menjaga ketersediaan bagi semua pengguna.</li>
+          <li>Dilarang menggunakan skrip otomatis atau bot untuk membanjiri endpoint layanan.</li>
+          <li>Dilarang mencoba melewati mekanisme keamanan (Turnstile, HMAC token).</li>
+          <li>Pelanggaran dapat mengakibatkan pemblokiran sementara atau permanen.</li>
+        </ul>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">5. Batasan Tanggung Jawab</h2>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        Layanan disediakan "sebagaimana adanya" (as-is) tanpa jaminan apapun, baik tersurat maupun
-        tersirat, termasuk namun tidak terbatas pada jaminan kelayakan untuk tujuan tertentu, keakuratan,
-        atau ketersediaan tanpa gangguan. Kami tidak bertanggung jawab atas kerugian langsung maupun
-        tidak langsung yang timbul dari penggunaan atau ketidakmampuan menggunakan layanan ini, termasuk
-        namun tidak terbatas pada gangguan layanan pihak ketiga (Cloudflare, Supabase, Google, OpenStreetMap)
-        yang berada di luar kendali kami.
-      </p>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">4. Data &amp; Privasi</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">Penggunaan layananmu tunduk pada <a href="/privacy.html" class="text-indigo-400 hover:underline">Kebijakan Privasi</a> kami.</p>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">6. Tidak Ada Jaminan Ketersediaan</h2>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        Sebagai proyek yang berjalan di atas infrastruktur tingkat gratis (free-tier), layanan ini dapat
-        mengalami gangguan sementara apabila kuota penyedia infrastruktur terlampaui. Kami berupaya menjaga
-        ketersediaan layanan secara wajar namun tidak menjamin layanan akan tersedia 24/7 tanpa gangguan.
-      </p>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">5. Batasan Tanggung Jawab</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">Layanan disediakan "sebagaimana adanya" (as-is) tanpa jaminan apapun. Kami tidak bertanggung jawab atas kerugian langsung maupun tidak langsung dari penggunaan layanan ini, termasuk gangguan layanan pihak ketiga (Cloudflare, Supabase, Google, OpenStreetMap).</p>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">7. Perubahan Layanan &amp; Syarat</h2>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        Kami berhak mengubah, menghentikan sementara, atau menghentikan permanen seluruh atau sebagian
-        layanan ini kapan saja tanpa pemberitahuan sebelumnya. Kami juga berhak memperbarui syarat
-        penggunaan ini dari waktu ke waktu; penggunaan layanan setelah perubahan berarti kamu menyetujui
-        syarat yang telah diperbarui.
-      </p>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">6. Ketersediaan Layanan</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">Sebagai proyek di atas infrastruktur free-tier, layanan dapat mengalami gangguan sementara bila kuota infrastruktur terlampaui. Kami berupaya menjaga ketersediaan secara wajar namun tidak menjamin 24/7 tanpa gangguan.</p>
+      </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-semibold text-white">8. Tidak Berbayar Selamanya</h2>
-      <p class="text-sm text-gray-300 leading-relaxed">
-        SlololoW tidak memiliki dan tidak akan menambahkan fitur berbayar atau tingkatan premium apapun.
-        Seluruh fitur yang ada tersedia gratis untuk semua pengguna.
-      </p>
-    </section>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">7. Perubahan Layanan &amp; Syarat</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">Kami berhak mengubah atau menghentikan layanan kapan saja tanpa pemberitahuan. Penggunaan layanan setelah perubahan syarat berarti kamu menyetujui syarat yang diperbarui.</p>
+      </section>
 
-  </main>
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">8. Tidak Berbayar Selamanya</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">SlololoW tidak memiliki dan tidak akan menambahkan fitur berbayar atau tingkatan premium. Seluruh fitur tersedia gratis untuk semua pengguna.</p>
+      </section>
+    </main>
+    <footer class="max-w-3xl mx-auto px-4 py-6 text-center text-xs text-gray-600 space-x-3">
+      <a href="/" class="hover:text-gray-400">Beranda</a><span>·</span>
+      <a href="/privacy.html" class="hover:text-gray-400">Kebijakan Privasi</a>
+    </footer>
+  </div>
+
+  <!-- ENGLISH -->
+  <div data-lang="en">
+    <main class="max-w-3xl mx-auto px-4 py-8 space-y-7">
+      <div>
+        <h1 class="text-xl font-semibold text-white">Terms of Use</h1>
+        <p class="text-xs text-gray-500 mt-1">Effective date: 9 December 2026</p>
+      </div>
+
+      <section class="space-y-3 text-sm text-gray-300 leading-relaxed">
+        <p>By accessing and using SlololoW ("the service"), you agree to the following terms. If you do not agree, please do not use the service.</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">1. About the Service</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">SlololoW is a free AI-powered internet speed test provided as-is, with no warranties. It is built on free-tier infrastructure (Cloudflare Pages, Supabase, Google Gemini API) as an independent open-source project.</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">2. Measurement Accuracy Disclaimer</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>Test results are estimates based on network conditions at the time of the test and may be affected by many factors outside our control.</li>
+          <li>Results are <strong class="text-gray-200">not guaranteed to match</strong> other speed test services due to differences in methodology and server locations.</li>
+          <li>AI-generated diagnoses are general informational guidance and <strong class="text-gray-200">not a substitute</strong> for official technical support from your ISP.</li>
+          <li>We are not responsible for decisions made solely on the basis of results from this service.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">3. Fair Use</h2>
+        <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li>The service applies rate limiting — a few tests per minute per IP — to maintain availability for all users.</li>
+          <li>Automated scripts or bots that flood service endpoints are prohibited.</li>
+          <li>Attempting to bypass security mechanisms (Turnstile, HMAC tokens) is prohibited.</li>
+          <li>Violations may result in temporary or permanent blocking.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">4. Data &amp; Privacy</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">Your use of the service is subject to our <a href="/privacy.html" class="text-indigo-400 hover:underline">Privacy Policy</a>.</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">5. Limitation of Liability</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">The service is provided as-is with no warranties of any kind. We are not liable for any direct or indirect damages arising from use of the service, including disruptions from third-party providers (Cloudflare, Supabase, Google, OpenStreetMap).</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">6. Service Availability</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">As a project running on free-tier infrastructure, the service may experience temporary disruptions if provider quotas are exceeded. We aim to maintain reasonable availability but do not guarantee 24/7 uptime.</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">7. Changes to Service &amp; Terms</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">We reserve the right to modify or discontinue the service at any time without notice. Continued use after changes to these terms constitutes acceptance of the updated terms.</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-base font-semibold text-white">8. Always Free</h2>
+        <p class="text-sm text-gray-300 leading-relaxed">SlololoW does not and will not add paid features or premium tiers. All features are free for everyone.</p>
+      </section>
+    </main>
+    <footer class="max-w-3xl mx-auto px-4 py-6 text-center text-xs text-gray-600 space-x-3">
+      <a href="/" class="hover:text-gray-400">Home</a><span>·</span>
+      <a href="/privacy.html" class="hover:text-gray-400">Privacy Policy</a>
+    </footer>
+  </div>
+
 </body>
 </html>
