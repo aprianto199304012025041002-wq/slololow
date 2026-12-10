@@ -26,7 +26,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Indikator presisi lokasi** | Badge GPS/CF di hasil tes — bedakan lokasi akurat (GPS) vs perkiraan kota (CF) |
 | **Badge lokasi** | Tampilkan nama kelurahan/kecamatan (GPS) atau kota (CF) di badge hasil tes |
 | **Stage-based layout** | Pre-test: gauge fullscreen centered, footer selalu terlihat (flexbox). Saat tes: gauge mengecil. Selesai: panel hasil animate in satu per satu |
-| **Akurasi wilayah stats** | Kolom Kota di halaman stats pakai `kabupaten` dari Nominatim (bukan nama desa dari CF). Badge GPS/CF menandai sumber data tiap baris. Kecamatan tampil sebagai sub-label di bawah nama kota jika ada data. Region DIY dikoreksi dua lapis: (1) `kabupaten IN (Sleman,Bantul,...)` untuk GPS rows, (2) `city IN (Bantul,Sleman,...)` untuk CF rows tanpa GPS — berlaku di RPC hourly (1d) dan view daily (7d/30d) |
+| **Akurasi wilayah stats** | Kolom Kota di halaman stats pakai `kabupaten` dari Nominatim (bukan nama desa dari CF). Badge GPS/CF menandai sumber data tiap baris. Kecamatan tampil sebagai sub-label di bawah nama kota jika ada data. Region DIY dikoreksi empat lapis: (1) `kabupaten IN (Sleman,Bantul,...)` untuk GPS rows di SQL view/RPC, (2) `city IN (Bantul,Sleman,...)` untuk CF rows tanpa GPS di SQL view/RPC, (3) `fixRegion()` di `admin/stats.js` + `admin/samples.js` agar tabel Recent Tests dan leaderboard admin juga benar, (4) SQL `UPDATE test_samples` backfill seluruh data historis → 0 rows salah region di database |
 | **Tree collapsible stats** | Tabel per wilayah di halaman stats berbentuk tree 3 level: **Kabupaten/Kota → Kecamatan → Kelurahan**. Klik baris untuk expand/collapse. DL/UL/ping tiap level dihitung sebagai weighted average |
 | **Teks & disclaimer stats** | Perbaikan semua note/disclaimer di halaman stats: label kabupaten/kota benar, hint klik expand, footer window waktu per seksi (30 hari provinsi / 24 jam kota), note peta bilingual (ID/EN) menjelaskan arti warna & abu-abu. Footer note kini i18n (berubah saat toggle ID/EN) |
 | **Akurasi kabupaten stats** | Perbaikan row lama dengan `kabupaten NULL` via SQL hardcode: kecamatan Yogyakarta kota (Danurejan, Gondokusuman, dll.), Gilingan→Surakarta, Muja-muju→Yogyakarta. Semua row GPS kini `kabupaten IS NOT NULL` | Lanjutan v2.12: backfill Gilingan (Surakarta) dan Muja-muju (Yogyakarta) via SQL hardcode. Semua row GPS kini punya kabupaten yang benar (0 NULL). |
@@ -326,7 +326,8 @@ slololow/
 │       ├── alert-check.js    # Deteksi degradasi ISP + notifikasi Telegram (dipanggil via cron-job.org)
 │       ├── keepalive.js      # Anti-pause ping ke Supabase (dipanggil cron setiap 3 hari)
 │       └── admin/
-│           ├── stats.js      # Endpoint admin: ISP nasional 7h + harian 24h + meta provinsi (auth token)
+│           ├── stats.js      # Endpoint admin: ISP nasional + meta provinsi; region DIY dikoreksi via fixRegion() (auth token)
+│           ├── samples.js    # Endpoint admin: recent tests raw; region DIY dikoreksi sebelum dikirim ke client (auth token)
 │           └── degradation.js # Endpoint admin: status degradasi ISP real-time (auth token)
 ├── supabase_schema.sql       # Tabel 35 kolom, RLS, view publik, pg_cron rollup (idempotent)
 ├── ROADMAP.md                # Source of truth: sejarah dev, keputusan teknis, rencana ke depan
