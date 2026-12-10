@@ -46,18 +46,18 @@
           back: '← Kembali',
           title: 'Statistik Internet per Wilayah',
           desc: 'Data agregat anonim dari pengguna SlololoW, disajikan per wilayah.',
-          sec_prov: 'Per Provinsi', sec_prov_period: '30 hari',
+          sec_prov: 'Per Provinsi', sec_prov_period: '24 jam',
           sec_city: 'Per Kabupaten/Kota', sec_city_period: '24 jam',
-          sec_trend: 'Tren Unduh per Provinsi', sec_trend_period: '30 hari',
-          sec_map: 'Peta Kecepatan', sec_map_period: 'rata-rata 30 hari',
+          sec_trend: 'Tren Unduh per Provinsi', sec_trend_period: '24 jam',
+          sec_map: 'Peta Kecepatan', sec_map_period: 'rata-rata 24 jam',
           search_ph: 'Cari kota…',
           col_prov: 'Provinsi', col_city: 'Kabupaten/Kota', col_kec: 'Kecamatan',
           col_dl: '↓ (Mbps)', col_ul: '↑ (Mbps)', col_ping: 'Ping (ms)', col_n: 'Tes',
           footer_home: 'Beranda', footer_api: 'API', footer_priv: 'Privasi', footer_terms: 'Ketentuan',
-          note_prov: 'Diurutkan berdasarkan jumlah tes. Hanya provinsi dengan data dalam 30 hari terakhir.',
+          note_prov: 'Diurutkan berdasarkan jumlah tes. Hanya provinsi dengan data dalam 24 jam terakhir.',
           note_city_pre: 'Mencakup ', note_city_suf: ' kabupaten/kota. Klik baris untuk expand kecamatan & kelurahan.',
           note_trend: 'Sumbu Y: rata-rata unduh (Mbps) per hari. 5 provinsi teratas.',
-          note_map: 'Warna menunjukkan rata-rata kecepatan unduh 30 hari. Abu-abu = belum ada data.',
+          note_map: 'Warna menunjukkan rata-rata kecepatan unduh 24 jam. Abu-abu = belum ada data.',
           err_region: 'Gagal memuat data wilayah.',
           err_trend: 'Gagal memuat data tren.',
           err_map: 'Gagal memuat peta.',
@@ -69,25 +69,25 @@
           empty_city_q: 'Tidak ada kota yang cocok.',
           nodata: 'Belum ada data',
           samples: 'sampel',
-          footer_note: 'Data per provinsi & peta: 30 hari. Data per kabupaten/kota: 24 jam. Semua data anonim - nama ISP tidak ditampilkan.',
+          footer_note: 'Semua data: 24 jam terakhir. Semua data anonim - nama ISP tidak ditampilkan.',
           page_title: 'Statistik Wilayah - SlololoW',
         },
         en: {
           back: '← Back',
           title: 'Internet Quality by Region',
           desc: 'Anonymous aggregate data from SlololoW users, presented by region.',
-          sec_prov: 'By Province', sec_prov_period: '30 days',
+          sec_prov: 'By Province', sec_prov_period: '24 hours',
           sec_city: 'By Regency/City', sec_city_period: '24 hours',
-          sec_trend: 'Download Trend by Province', sec_trend_period: '30 days',
-          sec_map: 'Speed Map', sec_map_period: 'avg 30 days',
+          sec_trend: 'Download Trend by Province', sec_trend_period: '24 hours',
+          sec_map: 'Speed Map', sec_map_period: 'avg 24 hours',
           search_ph: 'Search city…',
           col_prov: 'Province', col_city: 'Regency/City', col_kec: 'District',
           col_dl: '↓ (Mbps)', col_ul: '↑ (Mbps)', col_ping: 'Ping (ms)', col_n: 'Tests',
           footer_home: 'Home', footer_api: 'API', footer_priv: 'Privacy', footer_terms: 'Terms',
-          note_prov: 'Sorted by test count. Only provinces with data in the last 30 days.',
+          note_prov: 'Sorted by test count. Only provinces with data in the last 24 hours.',
           note_city_pre: 'Showing ', note_city_suf: ' regencies/cities. Click a row to expand districts & villages.',
           note_trend: 'Y-axis: avg download (Mbps) per day. Top 5 provinces.',
-          note_map: 'Color shows avg download speed over 30 days. Gray = no data.',
+          note_map: 'Color shows avg download speed over 24 hours. Gray = no data.',
           err_region: 'Failed to load regional data.',
           err_trend: 'Failed to load trend data.',
           err_map: 'Failed to load map.',
@@ -99,7 +99,7 @@
           empty_city_q: 'No matching city.',
           nodata: 'No data',
           samples: 'samples',
-          footer_note: 'Provincial & map data: 30 days. Regency/city data: 24 hours. All data anonymous - ISP names are not shown.',
+          footer_note: 'All data: last 24 hours. All data anonymous - ISP names are not shown.',
           page_title: 'Regional Statistics - SlololoW',
         }
       };
@@ -198,7 +198,7 @@
       <div class="px-5 py-4 border-b border-border flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-green-400 inline-block animate-pulse"></span>
         <span class="text-sm font-semibold" data-i18n="sec_prov">Per Provinsi</span>
-        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_prov_period">30 hari</span>
+        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_prov_period">24 jam</span>
       </div>
       <div id="regionalWrap" class="overflow-x-auto">
         <div class="p-5 space-y-2">
@@ -234,7 +234,7 @@
       <div class="px-5 py-4 border-b border-border flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>
         <span class="text-sm font-semibold" data-i18n="sec_trend">Tren Unduh per Provinsi</span>
-        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_trend_period">30 hari</span>
+        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_trend_period">24 jam</span>
       </div>
       <div id="trendWrap" class="p-5">
         <div class="h-64 skeleton rounded-lg"></div>
@@ -246,14 +246,14 @@
       <div class="px-5 py-4 border-b border-border flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-violet-400 inline-block"></span>
         <span class="text-sm font-semibold" data-i18n="sec_map">Peta Kecepatan</span>
-        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_map_period">rata-rata 30 hari</span>
+        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_map_period">rata-rata 24 jam</span>
       </div>
       <div id="choroWrap" class="p-5">
         <div class="h-64 skeleton rounded-lg"></div>
       </div>
     </section>
 
-    <p class="text-xs text-gray-600 text-center" data-i18n="footer_note">Data per provinsi &amp; peta: 30 hari. Data per kabupaten/kota: 24 jam. Semua data anonim - nama ISP tidak ditampilkan.</p>
+    <p class="text-xs text-gray-600 text-center" data-i18n="footer_note">Semua data: 24 jam terakhir. Semua data anonim - nama ISP tidak ditampilkan.</p>
 
   </main>
 
@@ -468,7 +468,7 @@
         return;
       }
 
-      // Weighted aggregate per province over 30 days
+      // Weighted aggregate per province over 24 hours
       const acc = {};
       for (const r of rows) {
         if (!r.region) continue;
@@ -774,7 +774,7 @@ for (const feature of geo.features) {
       });
 
     // ── Bootstrap: stats-trend difetch sekali, dibagi ke regional + trend + choropleth ──
-    fetch('/api/stats-trend', { signal: AbortSignal.timeout(8000) })
+    fetch('/api/stats-trend?hours=24', { signal: AbortSignal.timeout(8000) })
       .then(r => r.json())
       .then(resp => {
         const rows = Array.isArray(resp) ? resp : (resp.rows || []);
