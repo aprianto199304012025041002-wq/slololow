@@ -255,6 +255,19 @@
       </div>
     </section>
 
+    <!-- AI Map Summary Panel -->
+    <div id="mapAiPanel" class="hidden bg-card border border-indigo-900/40 rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-indigo-900/30 flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-xs font-bold text-white shrink-0">G</div>
+        <div class="min-w-0">
+          <div id="mapAiTitle" class="text-sm font-semibold truncate">Analisis Wilayah</div>
+          <div class="text-[10px] text-gray-500">Gemini 2.5 Flash · klik provinsi di peta</div>
+        </div>
+        <button onclick="document.getElementById('mapAiPanel').classList.add('hidden')" class="ml-auto text-gray-600 hover:text-gray-400 text-lg leading-none shrink-0">×</button>
+      </div>
+      <div id="mapAiBody" class="p-5 text-sm text-gray-200 leading-relaxed"></div>
+    </div>
+
     <p class="text-xs text-gray-600 text-center" data-i18n="footer_note">Semua data: 24 jam terakhir. Semua data anonim - nama ISP tidak ditampilkan.</p>
 
   </main>
@@ -608,6 +621,11 @@ for (const feature of geo.features) {
               tip.style.opacity = '0';
             });
 
+            el.addEventListener('click', () => {
+              tip.style.opacity = '0';
+              fetchMapAiSummary(rawName, d);
+            });
+
             svg.appendChild(el);
           }
 
@@ -848,6 +866,39 @@ for (const feature of geo.features) {
         console.error(e);
         $('cityWrap').innerHTML = emptyState(t('err_city'));
       });
+
+    // ── AI Map Summary ─────────────────────────────────────────────────────────
+    let _mapAiBusy = false;
+    async function fetchMapAiSummary(regionName, data) {
+      const panel = $('mapAiPanel');
+      const body  = $('mapAiBody');
+      const title = $('mapAiTitle');
+      if (!panel || !body || !title) return;
+      if (_mapAiBusy) return;
+
+      title.textContent = regionName;
+      body.innerHTML = '<span class="text-gray-500 italic animate-pulse">Menganalisis wilayah…</span>';
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      _mapAiBusy = true;
+      try {
+        const qs = new URLSearchParams({ region: regionName });
+        if (data) {
+          if (data.dl)   qs.set('avg_dl',   data.dl.toFixed(1));
+          if (data.ul)   qs.set('avg_ul',   data.ul.toFixed(1));
+          if (data.ping) qs.set('avg_ping', data.ping.toFixed(0));
+          if (data.n)    qs.set('n',        data.n);
+        }
+        const res  = await fetch(`/api/map-summary?${qs}`, { signal: AbortSignal.timeout(20000) });
+        const json = await res.json();
+        body.textContent = json.summary || '(tidak ada ringkasan)';
+      } catch (e) {
+        body.innerHTML = '<span class="text-red-400">Gagal mendapat analisis. Coba lagi.</span>';
+      } finally {
+        _mapAiBusy = false;
+      }
+    }
 
     // ── Bootstrap: stats-trend difetch sekali, dibagi ke regional + trend + choropleth ──
     fetch('/api/stats-trend?hours=24', { signal: AbortSignal.timeout(8000) })
