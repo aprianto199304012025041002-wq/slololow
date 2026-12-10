@@ -776,7 +776,7 @@
     // ── Samples ───────────────────────────────────────────────────────────────
     async function loadSamples() {
       if (!_token) return;
-      const hours=_period==='1d'?24:_period==='30d'?720:168;
+      const hours=_period==='1d'?24:_period==='30d'?720:_period==='7d'?168:24;
       const limit=parseInt($('limitSel')?.value||'200');
       const loc=$('locFilter')?.value||'';
       $('samplesWrap').innerHTML=`<div class="h-32 skeleton m-4 rounded-xl"></div>`;
@@ -971,7 +971,7 @@
       const saved=sessionStorage.getItem(SESSION_KEY);
       if (!saved) return;
       try {
-        const res=await fetch(`/api/admin/stats?token=${encodeURIComponent(saved)}&period=7d`,{signal:AbortSignal.timeout(8000)});
+        const res=await fetch(`/api/admin/stats?token=${encodeURIComponent(saved)}&period=1d`,{signal:AbortSignal.timeout(8000)});
         if (res.ok) { _token=saved; showDashboard(await res.json()); }
         else sessionStorage.removeItem(SESSION_KEY);
       } catch {}

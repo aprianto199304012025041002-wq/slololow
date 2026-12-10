@@ -1,7 +1,7 @@
 /**
  * GET /api/admin/samples
  * Protected: ?token= param or X-Admin-Token header
- * Query params: ?token=&hours=168&limit=500&search=&region=&loc=gps|cf
+ * Query params: ?token=&hours=24&limit=500&search=&region=&loc=gps|cf
  */
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();
