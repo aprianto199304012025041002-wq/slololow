@@ -256,30 +256,18 @@ function quantizedKey(asn, city, dl, ping, bloat) {
   return `ai_diag:${asn}:${city}:${dlB}:${pingB}:${bloat || 'X'}`;
 }
 
-async function callGemini(payload, apiKey) {
+async function callGemini(payload, _apiKey, env) {
   const systemMsg = 'Respond ONLY with valid JSON matching this schema: {"diagnosis":string,"tip":string,"streaming_4k":"Excellent"|"Good"|"Fair"|"Poor","video_call":"Excellent"|"Good"|"Fair"|"Poor","gaming":"Excellent"|"Good"|"Fair"|"Poor","score":number}. No markdown, no explanation.';
-  const r = await fetch(
-    'https://api.groq.com/openai/v1/chat/completions',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        messages: [
-          { role: 'system', content: systemMsg },
-          { role: 'user',   content: payload },
-        ],
-        temperature: 0.3,
-        max_tokens: 400,
-      }),
-      signal: AbortSignal.timeout(8000),
-    }
-  );
-  if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`groq_${r.status}: ${eb.slice(0,150)}`); }
-  const d = await r.json();
-  const text = d.choices?.[0]?.message?.content || '';
+  const res = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+    messages: [
+      { role: 'system', content: systemMsg },
+      { role: 'user',   content: payload },
+    ],
+    max_tokens: 400,
+  });
+  const text = res.response || '';
   const jsonMatch = text.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error('groq_no_json');
+  if (!jsonMatch) throw new Error('ai_no_json');
   return JSON.parse(jsonMatch[0]);
 }
 
@@ -462,7 +450,7 @@ Data koneksi:
 Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas untuk 4K streaming / video call / gaming, dan skor kualitas 0–100. Jika tersedia data perbandingan regional, sebutkan apakah koneksi ini di atas atau di bawah rata-rata kota.`;
 
     try {
-      diag = await callGemini(prompt, env.GROQ_API_KEY);
+      diag = await callGemini(prompt, null, env);
     } catch (geminiErr) {
       reportToSentry(env.SENTRY_DSN, geminiErr, { endpoint: 'analyze', step: 'gemini' });
       diag = fallbackDiagnosis({ ...body, download_mbps: metrics.dl, idle_ping_ms: metrics.ping }, geo, lang);

@@ -10,7 +10,7 @@ export async function onRequestPost({ request, env }) {
     'Content-Type': 'application/json',
   };
 
-  if (!env.GROQ_API_KEY) {
+  if (!env.AI) {
     return new Response(JSON.stringify({ ok: false, error: 'ai_unavailable' }), { status: 503, headers: cors });
   }
 
@@ -52,27 +52,19 @@ Pertanyaan pengguna: ${question}`;
     : 'Kamu adalah asisten kualitas jaringan internet yang membantu. Jawab pertanyaan pengguna tentang hasil tes internet mereka secara ringkas (maks 3 kalimat). Jadikan jawaban spesifik terhadap data mereka. Jangan ulangi semua metrik di jawaban.';
 
   try {
-    const r = await fetch(
-      'https://api.groq.com/openai/v1/chat/completions',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.GROQ_API_KEY}` },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          messages: [
-            { role: 'system',    content: systemPrompt },
-            { role: 'assistant', content: lang === 'en' ? 'Understood. I will answer concisely based on their test data.' : 'Baik, saya akan menjawab ringkas berdasarkan data tes mereka.' },
-            { role: 'user',      content: ctxBlock },
-          ],
-          temperature: 0.4,
-          max_tokens: 256,
-        }),
-        signal: AbortSignal.timeout(15000),
-      }
+    const r = { ok: true, _cfai: true };
+    const _aiRes = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+      messages: [
+        { role: 'system',    content: systemPrompt },
+        { role: 'assistant', content: lang === 'en' ? 'Understood. I will answer concisely based on their test data.' : 'Baik, saya akan menjawab ringkas berdasarkan data tes mereka.' },
+        { role: 'user',      content: ctxBlock },
+      ],
+      max_tokens: 256,
+    }
     );
-    if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`groq_${r.status}: ${eb.slice(0,100)}`); }
-    const data = await r.json();
-    const answer = data.choices?.[0]?.message?.content?.trim() || '';
+    if (!r.ok && !r._cfai) throw new Error('ai_error');
+    // CF AI — no JSON parse needed
+    const answer = _aiRes.response?.trim() || '';
     if (!answer) throw new Error('empty_response');
     return new Response(JSON.stringify({ ok: true, answer }), { headers: cors });
   } catch (e) {

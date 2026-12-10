@@ -23,7 +23,7 @@ export async function onRequestGet({ request, env }) {
     return new Response(JSON.stringify({ ...data, from_cache: true }), { headers: cors });
   }
 
-  if (!env.GROQ_API_KEY) {
+  if (!env.AI) {
     return new Response(JSON.stringify({ ok: false, error: 'ai_unavailable' }), { status: 503, headers: cors });
   }
 
@@ -79,23 +79,11 @@ Berikan dalam Bahasa Indonesia formal (maks 4 kalimat):
 Jangan sebutkan nama ISP. Jadikan informatif untuk pembuat kebijakan.`;
 
   try {
-    const r = await fetch(
-      'https://api.groq.com/openai/v1/chat/completions',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.GROQ_API_KEY}` },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.3,
-          max_tokens: 250,
-        }),
-        signal: AbortSignal.timeout(15000),
-      }
-    );
-    if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`groq_${r.status}: ${eb.slice(0,200)}`); }
-    const data    = await r.json();
-    const summary = data.choices?.[0]?.message?.content?.trim() || '';
+    const aiRes  = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: 250,
+    });
+    const summary = (aiRes.response || '').trim();
     if (!summary) throw new Error('empty');
 
     const result = { ok: true, region, summary, meta: { dl, ul, ping, n: samples } };

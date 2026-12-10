@@ -363,7 +363,7 @@
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h2 class="text-sm font-semibold">Laporan AI Eksekutif</h2>
-          <p class="text-xs text-gray-500 mt-0.5">Narasi otomatis berbasis data — Llama 3.3 (Groq)</p>
+          <p class="text-xs text-gray-500 mt-0.5">Narasi otomatis berbasis data — Llama 3.1 (CF Workers AI)</p>
         </div>
         <div class="flex items-center gap-2">
           <select id="reportRegionSel" class="text-xs bg-[#1f2937] border border-[#374151] text-gray-300 px-2 py-1 rounded-lg">
@@ -1212,7 +1212,7 @@
         });
         const errData = await res.json().catch(() => ({}));
         if (!res.ok) { const is503 = errData.error?.includes("503");
-        const msg503 = is503 ? " (server AI sedang sibuk, coba lagi dalam 30 detik)" : "";
+        const msg503 = is503 ? " (server AI sedang sibuk, coba lagi sebentar)" : "";
         wrap.innerHTML = `<p class="text-xs text-red-400">Gagal: ${res.status} — ${errData.error || "unknown"}${msg503}</p>${errData.detail ? `<p class="text-xs text-gray-500 mt-1">${errData.detail}</p>` : ""}`; return; }
         const data = await res.json();
         const m = data.meta || {};

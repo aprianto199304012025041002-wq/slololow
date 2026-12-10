@@ -19,8 +19,8 @@ export async function onRequestGet({ request, env }) {
 
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
     return json(500, { error: 'supabase_not_configured' });
-  if (!env.GROQ_API_KEY)
-    return json(500, { error: 'groq_not_configured' });
+  if (!env.AI)
+    return json(500, { error: 'ai_not_configured' });
 
   try {
     // Ambil agregat per ISP
@@ -99,24 +99,11 @@ Tulis laporan eksekutif dalam format berikut:
 
 Gunakan bahasa formal, padat, dan berbasis data. Maksimum 250 kata.`;
 
-    const GROQ_BODY = JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
+    const aiRes = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
       messages: [{ role: 'user', content: prompt }],
-      temperature: 0.4,
       max_tokens: 600,
     });
-    let geminiRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.GROQ_API_KEY}` },
-      body: GROQ_BODY, signal: AbortSignal.timeout(12000),
-    });
-    if (!geminiRes.ok) {
-      const errBody = await geminiRes.text().catch(() => "");
-      return json(502, { error: `groq_${geminiRes.status}`, detail: errBody.slice(0, 300) });
-    }
-
-    const gd     = await geminiRes.json();
-    const report = gd.choices?.[0]?.message?.content || null;
+    const report = (aiRes.response || '').trim() || null;
 
     return json(200, {
       ok: true,
