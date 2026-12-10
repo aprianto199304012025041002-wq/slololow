@@ -358,6 +358,23 @@
       <div id="h2hWrap" class="px-5 pb-5"></div>
     </section>
 
+    <!-- Backfill Geo -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h2 class="text-sm font-semibold">Backfill Geo GPS</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Re-geocode baris GPS yang kecamatan/kelurahan/kabupaten masih kosong via Nominatim</p>
+        </div>
+        <button onclick="runBackfillGeo()"
+          class="text-xs text-yellow-400 hover:text-yellow-300 border border-yellow-900/50 px-3 py-1 rounded-lg transition-colors">
+          Jalankan Backfill
+        </button>
+      </div>
+      <div id="backfillWrap" class="p-5">
+        <p class="text-xs text-gray-500">Klik tombol untuk mengisi data kecamatan/kelurahan/kabupaten yang kosong. Proses ~1 detik per baris (Nominatim rate limit).</p>
+      </div>
+    </section>
+
     <!-- AI Report -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
@@ -1196,6 +1213,28 @@
       a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
       a.download=`slololow_${type}_${_period}_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
+    }
+
+
+    // ── Backfill Geo ───────────────────────────────────────────────────────────
+    async function runBackfillGeo() {
+      const wrap = document.getElementById('backfillWrap');
+      wrap.innerHTML = '<p class="text-xs text-gray-400 animate-pulse">Memproses backfill... bisa memakan waktu beberapa menit (~1 detik/baris). Jangan tutup halaman.</p>';
+      try {
+        const res = await fetch('/api/admin/backfill-geo', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${_token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ limit: 50 }),
+          signal: AbortSignal.timeout(180000),
+        });
+        const data = await res.json();
+        if (!res.ok) { wrap.innerHTML = `<p class="text-xs text-red-400">Error: ${data.error}</p>`; return; }
+        wrap.innerHTML = `<p class="text-xs text-green-400">✅ Selesai: ${data.updated} baris diperbarui, ${data.failed} gagal dari total ${data.total} baris GPS null.</p>
+          ${data.updated < data.total ? '<p class="text-xs text-yellow-400 mt-1">Ada yang belum terisi — klik lagi untuk lanjutkan batch berikutnya.</p>' : ''}
+          ${data.message ? `<p class="text-xs text-gray-400 mt-1">${data.message}</p>` : ''}`;
+      } catch (e) {
+        wrap.innerHTML = `<p class="text-xs text-red-400">Timeout/error: ${e.message}</p>`;
+      }
     }
 
     // ── AI Report ─────────────────────────────────────────────────────────────
