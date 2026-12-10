@@ -223,6 +223,8 @@ async function saveToSupabase(row, url, key) {
 export async function onRequestPost({ request, env, waitUntil }) {
   const clientIP = request.headers.get('CF-Connecting-IP') || '0.0.0.0';
   const cf = request.cf || {};
+  const cfRay = request.headers.get("CF-Ray") || "";
+  const coloFromRay = cfRay.includes("-") ? cfRay.split("-").pop() : null;
 
   let body;
   try { body = await request.json(); }
@@ -261,7 +263,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     longitude:    cf.longitude != null ? parseFloat(cf.longitude) : null,
     timezone:     cf.timezone       ?? null,
     http_protocol:cf.httpProtocol   ?? null,
-    edge_colo:    cf.colo           ?? null,
+    edge_colo:    cf.colo || coloFromRay || null,
   };
 
   // 6. Encrypt IP (non-blocking on failure)

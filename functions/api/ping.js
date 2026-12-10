@@ -4,6 +4,8 @@
  * - On ?idle=1: generates a signed HMAC nonce token for the analyze endpoint
  */
 export async function onRequestGet({ request, env }) {
+  const cfRay = request.headers.get("CF-Ray") || "";
+  const coloFromRay = cfRay.includes("-") ? cfRay.split("-").pop() : null;
   const cf = request.cf || {};
   const url = new URL(request.url);
   const isIdle = url.searchParams.get('idle') === '1';
@@ -21,7 +23,7 @@ export async function onRequestGet({ request, env }) {
     timezone:    cf.timezone       ?? null,
     is_eu:       cf.isEUCountry    ?? false,
     http_protocol: cf.httpProtocol ?? null,
-    colo:        cf.colo           ?? null,
+    colo:        cf.colo || coloFromRay || null,
   };
 
   let token = null;
