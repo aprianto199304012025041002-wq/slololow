@@ -364,6 +364,31 @@ Desain keputusan:
 
 ---
 
+### v2.12 — Backfill kabupaten semua row GPS lama via SQL hardcode
+**Tanggal:** 10 Des 2026
+
+Masalah:
+- Setelah fix v2.11 (kecamatan Yogyakarta kota), masih ada 46 row dengan `kabupaten IS NULL`:
+  - `kelurahan = 'Gilingan'` → seharusnya Kecamatan Banjarsari, Kabupaten Kota Surakarta
+  - `kelurahan ILIKE '%muja%muju%'` → seharusnya Kecamatan Umbulharjo, Kota Yogyakarta (beberapa row punya `city = 'Surakarta'` dari CF yang salah)
+
+Perbaikan (SQL langsung di Supabase):
+```sql
+UPDATE test_samples SET kabupaten = 'Surakarta', kecamatan = 'Banjarsari'
+WHERE kabupaten IS NULL AND kelurahan ILIKE 'Gilingan';
+
+UPDATE test_samples SET kabupaten = 'Yogyakarta', kecamatan = 'Umbulharjo'
+WHERE kabupaten IS NULL AND kelurahan ILIKE '%muja%muju%';
+```
+
+Hasil: `SELECT COUNT(*) FROM test_samples WHERE kabupaten IS NULL AND latitude IS NOT NULL` → **0**.
+
+Desain keputusan:
+- **Kenapa hardcode, bukan Edge Function/Nominatim?** — Hanya 2 kelurahan unik yang perlu difix, dan nama kelurahan cukup unik secara nasional (Gilingan = Banjarsari Surakarta, Muja-muju = Umbulharjo Yogyakarta). SQL langsung jauh lebih cepat dan tidak butuh deployment.
+- **Edge Function `backfill-geocode`** tetap tersedia di repo untuk data baru di masa depan jika ada row `kabupaten NULL` lagi.
+
+---
+
 ### v2.11 — Perbaikan klasifikasi wilayah: kabupaten NULL fallback salah
 **Tanggal:** 10 Des 2026
 
