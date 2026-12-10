@@ -251,8 +251,8 @@
     <div class="flex items-center gap-2 flex-wrap justify-end">
       <select id="periodSel" onchange="onPeriodChange()"
         class="hidden text-xs bg-[#111827] bdr border border-[#1f2937] rounded-lg px-2 py-1 text-gray-300">
-        <option value="1d">24 Jam</option>
-        <option value="7d" selected>7 Hari</option>
+        <option value="1d" selected>24 Jam</option>
+        <option value="7d">7 Hari</option>
         <option value="30d">30 Hari</option>
       </select>
       <span id="autoRefreshBadge" class="hidden text-[10px] text-green-400 bg-green-900/20 border border-green-800/40 px-2 py-0.5 rounded">AUTO</span>
@@ -377,7 +377,7 @@
     const SESSION_KEY = 'admin_token_v1';
     const PALETTE = ['#818cf8','#34d399','#f472b6','#fb923c','#38bdf8','#a3e635'];
     let _token = null, _data = null, _samples = null, _samplesFiltered = null;
-    let _period = '7d', _autoInterval = null, _trendRows = null;
+    let _period = '1d', _autoInterval = null, _trendRows = null;
     let _ispSort = { col: 'avg_download_mbps', dir: -1 };
     let _expandedRows = new Set();
     window._adminLoggedIn = false;
@@ -449,7 +449,7 @@
       $('loginBtn').textContent = t('login_checking'); $('loginBtn').disabled = true;
       $('loginError').classList.add('hidden');
       try {
-        const res = await fetch(`/api/admin/stats?token=${encodeURIComponent(token)}&period=7d`, { signal: AbortSignal.timeout(8000) });
+        const res = await fetch(`/api/admin/stats?token=${encodeURIComponent(token)}&period=1d`, { signal: AbortSignal.timeout(8000) });
         if (res.ok) {
           _token = token;
           sessionStorage.setItem(SESSION_KEY, token);
