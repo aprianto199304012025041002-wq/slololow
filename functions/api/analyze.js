@@ -167,6 +167,36 @@ function fixRegion(region, kabupaten, city) {
   if (DIY_CITY.has((city     || '').toLowerCase())) return 'Yogyakarta';
   return region;
 }
+async function fetchRegionalContext(city, ispAsn, supabaseUrl, serviceKey) {
+  if (!supabaseUrl || !serviceKey || !city) return null;
+  try {
+    const headers = { 'apikey': serviceKey, 'Authorization': `Bearer ${serviceKey}` };
+    const since   = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const base    = `${supabaseUrl}/rest/v1/test_samples`;
+    const filter  = `created_at=gte.${since}&is_valid_sample=eq.true&limit=500`;
+
+    const [cityRes, ispRes] = await Promise.all([
+      fetch(`${base}?select=download_mbps,idle_ping_ms&city=eq.${encodeURIComponent(city)}&${filter}`,
+        { headers, signal: AbortSignal.timeout(2000) }),
+      fetch(`${base}?select=download_mbps&city=eq.${encodeURIComponent(city)}&isp_asn=eq.${ispAsn}&${filter}`,
+        { headers, signal: AbortSignal.timeout(2000) }),
+    ]);
+
+    const cityRows = cityRes.ok ? await cityRes.json() : [];
+    const ispRows  = ispRes.ok  ? await ispRes.json()  : [];
+    if (cityRows.length < 3) return null;
+
+    const avg = (arr, key) => arr.reduce((s, r) => s + (parseFloat(r[key]) || 0), 0) / arr.length;
+    return {
+      city_avg_dl:   +(avg(cityRows, 'download_mbps')).toFixed(1),
+      city_avg_ping: +(avg(cityRows, 'idle_ping_ms')).toFixed(0),
+      city_n:        cityRows.length,
+      isp_avg_dl:    ispRows.length >= 3 ? +(avg(ispRows, 'download_mbps')).toFixed(1) : null,
+      isp_n:         ispRows.length,
+    };
+  } catch { return null; }
+}
+
 
 
 function sanitize(d) {
@@ -386,8 +416,25 @@ export async function onRequestPost({ request, env, waitUntil }) {
     diag = await cachedResp.json();
     fromCache = true;
   } else {
-    // 9. Build Gemini prompt
+    // 9. Fetch konteks regional (parallel-safe, timeout 2s, fails gracefully)
+    const queryCity = revGeo.kabupaten || geo.city;
+    const ctx = await fetchRegionalContext(queryCity, geo.isp_asn, env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY);
+
+    // 10. Build Gemini prompt dengan konteks regional
     const isEN = lang === 'en';
+    const ctxEN = ctx
+      ? `\nRegional comparison (last 24h, ${ctx.city_n} samples in ${queryCity}):
+- City avg download (all ISPs): ${ctx.city_avg_dl} Mbps
+- City avg ping: ${ctx.city_avg_ping} ms${ctx.isp_avg_dl ? `
+- Same ISP avg download in this city (${ctx.isp_n} samples): ${ctx.isp_avg_dl} Mbps` : ''}`
+      : '';
+    const ctxID = ctx
+      ? `\nPerbandingan regional (24 jam terakhir, ${ctx.city_n} sampel di ${queryCity}):
+- Rata-rata download kota ini (semua ISP): ${ctx.city_avg_dl} Mbps
+- Rata-rata ping kota ini: ${ctx.city_avg_ping} ms${ctx.isp_avg_dl ? `
+- Rata-rata download ISP yang sama di kota ini (${ctx.isp_n} sampel): ${ctx.isp_avg_dl} Mbps` : ''}`
+      : '';
+
     const prompt = isEN
       ? `You are a network quality analyst. Diagnose the following connection in English and give a short recommendation.
 
@@ -401,9 +448,9 @@ Connection data:
 - Packet loss: ${parseFloat(body.packet_loss_pct||0).toFixed(1)}%
 - Bufferbloat: Grade ${body.bufferbloat_grade || 'N/A'}
 - Protocol: ${geo.http_protocol || 'N/A'}
-- Network type: ${inferNetworkByASN(geo.isp_asn, metrics.dl)}
+- Network type: ${inferNetworkByASN(geo.isp_asn, metrics.dl)}${ctxEN}
 
-Provide a concise diagnosis (max 3 sentences), one practical tip, quality ratings for 4K streaming / video call / gaming, and a quality score 0–100.`
+Provide a concise diagnosis (max 3 sentences), one practical tip, quality ratings for 4K streaming / video call / gaming, and a quality score 0–100. If regional comparison data is available, mention whether the connection is above or below average for the city.`
       : `Kamu adalah analis jaringan internet. Diagnosis koneksi berikut dalam Bahasa Indonesia dan berikan saran singkat.
 
 Data koneksi:
@@ -416,9 +463,9 @@ Data koneksi:
 - Packet loss: ${parseFloat(body.packet_loss_pct||0).toFixed(1)}%
 - Bufferbloat: Grade ${body.bufferbloat_grade || 'N/A'}
 - Protokol: ${geo.http_protocol || 'N/A'}
-- Jenis jaringan: ${inferNetworkByASN(geo.isp_asn, metrics.dl)}
+- Jenis jaringan: ${inferNetworkByASN(geo.isp_asn, metrics.dl)}${ctxID}
 
-Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas untuk 4K streaming / video call / gaming, dan skor kualitas 0–100.`;
+Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas untuk 4K streaming / video call / gaming, dan skor kualitas 0–100. Jika tersedia data perbandingan regional, sebutkan apakah koneksi ini di atas atau di bawah rata-rata kota.`;
 
     try {
       diag = await callGemini(prompt, env.GEMINI_API_KEY);

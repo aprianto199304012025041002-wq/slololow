@@ -358,7 +358,29 @@
       <div id="h2hWrap" class="px-5 pb-5"></div>
     </section>
 
-    <!-- Degradasi -->
+    <!-- AI Report -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h2 class="text-sm font-semibold">Laporan AI Eksekutif</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Narasi otomatis berbasis data — Gemini 2.5 Flash</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="reportRegionSel" class="text-xs bg-[#1f2937] border border-[#374151] text-gray-300 px-2 py-1 rounded-lg">
+            <option value="">Nasional</option>
+          </select>
+          <button onclick="generateReport()"
+            class="text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-1 rounded-lg transition-colors">
+            Generate Report
+          </button>
+        </div>
+      </div>
+      <div id="reportWrap" class="p-5">
+        <p class="text-xs text-gray-500">Klik "Generate Report" untuk membuat narasi eksekutif dari data periode aktif.</p>
+      </div>
+    </section>
+
+        <!-- Degradasi -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -872,6 +894,7 @@
       const cur = sel.value;
       sel.innerHTML = `<option value="">${t('filter_all_prov')}</option>` +
         regions.map(r=>`<option value="${r}"${r===cur?' selected':''}>${r}</option>`).join('');
+      populateReportRegions(regions);
     }
 
     function renderSamples(rows, search) {
@@ -1173,6 +1196,45 @@
       a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
       a.download=`slololow_${type}_${_period}_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
+    }
+
+    // ── AI Report ─────────────────────────────────────────────────────────────
+    async function generateReport() {
+      const wrap = document.getElementById('reportWrap');
+      const region = document.getElementById('reportRegionSel')?.value || '';
+      wrap.innerHTML = '<p class="text-xs text-gray-400 animate-pulse">Membuat laporan AI... mohon tunggu ~10 detik</p>';
+      try {
+        const qs = new URLSearchParams({ period: _period });
+        if (region) qs.set('region', region);
+        const res = await fetch(`/api/admin/report?${qs}`, {
+          headers: { Authorization: `Bearer ${_token}` },
+          signal: AbortSignal.timeout(30000),
+        });
+        if (!res.ok) { wrap.innerHTML = `<p class="text-xs text-red-400">Gagal: ${res.status}</p>`; return; }
+        const data = await res.json();
+        const m = data.meta || {};
+        wrap.innerHTML = `
+          <div class="text-xs text-gray-500 mb-3 flex flex-wrap gap-3">
+            <span>Periode: <b class="text-gray-300">${m.period}</b></span>
+            <span>Sampel: <b class="text-gray-300">${(m.n||0).toLocaleString()}</b></span>
+            ${m.region ? `<span>Region: <b class="text-gray-300">${m.region}</b></span>` : ''}
+            ${m.avg_dl ? `<span>Avg DL: <b class="text-gray-300">${m.avg_dl} Mbps</b></span>` : ''}
+            ${m.avg_ping ? `<span>Avg Ping: <b class="text-gray-300">${m.avg_ping} ms</b></span>` : ''}
+          </div>
+          <div class="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap border-t border-[#1f2937] pt-3">${data.report || '(tidak ada narasi)'}</div>`;
+      } catch (e) {
+        wrap.innerHTML = `<p class="text-xs text-red-400">Error: ${e.message}</p>`;
+      }
+    }
+
+    function populateReportRegions(regions) {
+      const sel = document.getElementById('reportRegionSel');
+      if (!sel || !regions) return;
+      regions.forEach(r => {
+        const o = document.createElement('option');
+        o.value = r; o.textContent = r;
+        sel.appendChild(o);
+      });
     }
 
     // ── Auto-login ────────────────────────────────────────────────────────────
