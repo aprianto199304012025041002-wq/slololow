@@ -110,6 +110,14 @@ async function checkRateLimit(ipHash) {
   }));
 }
 
+function isValidSample(dl, ul, ping, loss) {
+  if (ul != null && ul === 0)    return false; // upload gagal
+  if (loss != null && loss >= 100) return false; // koneksi putus saat tes
+  if (dl != null && dl < 0.5)   return false; // download terlalu rendah
+  if (ping != null && ping > 5000) return false; // ping timeout
+  return true;
+}
+
 function sanitize(d) {
   const dl   = parseFloat(d.download_mbps);
   const ul   = parseFloat(d.upload_mbps);
@@ -395,7 +403,7 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     inferred_network:        body.inferred_network || null,
     hardware_concurrency:    parseInt(body.hardware_concurrency) || null,
     device_memory_gb:        parseFloat(body.device_memory_gb)   || null,
-    is_valid_sample:         true,
+    is_valid_sample:         isValidSample(metrics.dl, metrics.ul, metrics.ping, parseFloat(body.packet_loss_pct)),
     ai_diagnosis:            diag,
   };
 

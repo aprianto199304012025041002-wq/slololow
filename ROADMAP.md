@@ -418,6 +418,17 @@ Desain keputusan:
 
 ---
 
+### v2.34 — Outlier detection is_valid_sample
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- Tambah fungsi `isValidSample(dl, ul, ping, loss)` di `analyze.js`
+- Threshold: upload=0 (gagal), packet_loss≥100% (koneksi putus), download<0.5 Mbps (terlalu rendah), ping>5000ms (timeout)
+- Sebelumnya `is_valid_sample` selalu `true` tanpa validasi apapun
+- Row historis yang invalid (upload=0, loss=100%) ditandai via SQL UPDATE
+
+---
+
 ### v2.33 — Turnstile hard-fail jika secret tidak dikonfigurasi
 **Tanggal:** 10 Des 2026
 
