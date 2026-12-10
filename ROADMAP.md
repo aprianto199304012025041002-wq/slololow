@@ -364,6 +364,21 @@ Desain keputusan:
 
 ---
 
+### v2.13 — Perbaikan teks disclaimer & note di halaman stats
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/stats.html`: `note_city_suf` diubah dari "kota/kecamatan" → "kabupaten/kota", ditambah hint "Klik baris untuk expand kecamatan & kelurahan" (ID/EN).
+- `note_prov`: ditambah "Hanya provinsi dengan data dalam 30 hari terakhir" (ID/EN).
+- Footer disclaimer: hapus "Data diperbarui ~10 menit" (tidak akurat — view Supabase adalah live query, tidak ada cache pg_cron). Diganti dengan penjelasan window waktu per seksi: "30 hari (provinsi/peta) | 24 jam (kabupaten/kota)". Pindahkan "Hanya provinsi..." ke `note_prov`.
+- Peta Kecepatan: tambah `note_map` (ID+EN) di bawah legenda — menjelaskan arti warna (kecepatan unduh rata-rata 30 hari) dan abu-abu (belum ada data). Sebelumnya legenda hanya berupa gradien warna tanpa teks deskriptif.
+
+Desain keputusan:
+- **Kenapa "~10 menit" dihapus?** — View `public_isp_stats` di Supabase adalah live query tanpa cache pg_cron. Data yang ditampilkan sebenarnya real-time (tergantung kapan row terakhir diinsert). Menulis "10 menit" menyesatkan.
+- **Kenapa note peta ditambahkan?** — Legenda sebelumnya hanya punya gradien warna + angka Mbps. Tanpa teks, pengguna tidak tahu apakah warna merepresentasikan download, upload, atau ping, dan apakah abu-abu berarti "0 Mbps" atau "tidak ada data". Note memperjelas keduanya.
+
+---
+
 ### v2.12 — Backfill kabupaten semua row GPS lama via SQL hardcode
 **Tanggal:** 10 Des 2026
 
