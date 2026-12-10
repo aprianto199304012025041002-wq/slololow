@@ -211,21 +211,19 @@ function sanitize(d) {
 
 /** Reverse geocode using Nominatim (OpenStreetMap) — free, no API key.
  *  Two parallel calls:
- *  - zoom=16 → kelurahan + kecamatan (neighbourhood/district detail)
- *  - zoom=8  → kabupaten/kota (Nominatim zoom=8 reliably returns admin_level 6
- *               for Indonesia, i.e. the correct kabupaten/kota boundary,
- *               without cross-referencing neighbouring cities)
+ *  - zoom=16 → kelurahan + kecamatan detail
+ *  - zoom=8  → kabupaten/kota (admin_level 6 Indonesia)
+ *  Field mapping diperluas untuk cover variasi Nominatim Indonesia.
  */
 async function reverseGeocode(lat, lon) {
   if (lat == null || lon == null) return {};
   try {
-    const headers = { 'User-Agent': 'SlololoW/2.0 (open-source speed test; github.com/slololow)' };
+    const headers = { 'User-Agent': 'SlololoW/3.1 (PBS-Komdigi speed test; github.com/slololow)' };
     const base = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=id&addressdetails=1`;
 
-    // Run both zoom levels in parallel — same coordinate, different admin depth
     const [r16, r8] = await Promise.all([
-      fetch(`${base}&zoom=16`, { headers, signal: AbortSignal.timeout(4000) }),
-      fetch(`${base}&zoom=8`,  { headers, signal: AbortSignal.timeout(4000) }),
+      fetch(`${base}&zoom=16`, { headers, signal: AbortSignal.timeout(5000) }),
+      fetch(`${base}&zoom=8`,  { headers, signal: AbortSignal.timeout(5000) }),
     ]);
 
     const d16 = r16.ok ? await r16.json() : {};
@@ -233,17 +231,26 @@ async function reverseGeocode(lat, lon) {
     const a16 = d16.address || {};
     const a8  = d8.address  || {};
 
-    // zoom=8: 'name' is the place name at kabupaten level; fallback to address fields
-    const rawKab = d8.name || a8.county || a8.city || a8.state_district || null;
+    // Kelurahan: village > suburb > quarter > neighbourhood > hamlet
+    const kelurahan = a16.village || a16.suburb || a16.quarter
+      || a16.neighbourhood || a16.hamlet || null;
+
+    // Kecamatan: city_district > municipality > town > district > subdistrict
+    const kecamatan = a16.city_district || a16.municipality
+      || a16.town || a16.district || a16.subdistrict || null;
+
+    // Kabupaten: zoom=8 'name' paling akurat untuk Indonesia admin_level 6
+    const rawKab = d8.name || a8.county || a8.regency
+      || a8.city || a8.state_district || null;
     const kabupaten = rawKab
       ? rawKab.replace(/^(Kabupaten |Kota )\s*/i, '').trim() || rawKab
-      : null;
+      : (a16.county || a16.city || null);
 
     return {
-      kelurahan:    a16.village || a16.suburb || a16.quarter || a16.neighbourhood || null,
-      kecamatan:    a16.city_district || a16.municipality || null,
+      kelurahan,
+      kecamatan,
       kabupaten,
-      display_addr: d16.display_name || null,
+      display_addr: d16.display_name || d8.display_name || null,
     };
   } catch {
     return {};
