@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -20,6 +20,50 @@
         }
       }
     }
+  </script>
+
+  <style id="themeOverrides"></style>
+  <script>
+    (function() {
+      var _theme = localStorage.getItem('theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', _theme);
+      function applyTheme(th) {
+        var el = document.getElementById('themeOverrides');
+        if (!el) return;
+        if (th === 'light') {
+          el.textContent = `
+            html[data-theme="light"] body { background: #f3f4f6 !important; color: #111827 !important; }
+            html[data-theme="light"] .bg-card, html[data-theme="light"] [class*="bg-card"] { background: #ffffff !important; }
+            html[data-theme="light"] .border-border { border-color: #d1d5db !important; }
+            html[data-theme="light"] .text-gray-100 { color: #111827 !important; }
+            html[data-theme="light"] .text-gray-200 { color: #1f2937 !important; }
+            html[data-theme="light"] .text-gray-300 { color: #374151 !important; }
+            html[data-theme="light"] .text-gray-400 { color: #4b5563 !important; }
+            html[data-theme="light"] .text-gray-500 { color: #6b7280 !important; }
+            html[data-theme="light"] .text-gray-600 { color: #9ca3af !important; }
+            html[data-theme="light"] .text-white { color: #111827 !important; }
+            html[data-theme="light"] .bg-surface { background: #f9fafb !important; }
+            html[data-theme="light"] input, html[data-theme="light"] textarea { background: #f9fafb !important; border-color: #d1d5db !important; color: #374151 !important; }
+            html[data-theme="light"] .skeleton { background: linear-gradient(90deg,#e5e7eb 25%,#f3f4f6 50%,#e5e7eb 75%) !important; }
+          `;
+        } else {
+          el.textContent = '';
+        }
+      }
+      window.toggleTheme = function() {
+        _theme = _theme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('theme', _theme);
+        document.documentElement.setAttribute('data-theme', _theme);
+        applyTheme(_theme);
+        var btn = document.getElementById('themeBtn');
+        if (btn) btn.textContent = _theme === 'dark' ? '☀️' : '🌙';
+      };
+      document.addEventListener('DOMContentLoaded', function() {
+        applyTheme(_theme);
+        var tb = document.getElementById('themeBtn');
+        if (tb) tb.textContent = _theme === 'dark' ? '☀️' : '🌙';
+      });
+    })();
   </script>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -53,18 +97,16 @@
 
   <!-- Dashboard (hidden until login) -->
   <div id="dashboard" class="hidden">
-    <main class="max-w-5xl mx-auto px-4 py-10 space-y-8">
+    <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
 
-      <div class="flex items-center justify-between">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs bg-red-900/50 text-red-400 border border-red-800 px-2 py-0.5 rounded font-mono">INTERNAL</span>
-            <a href="/stats.html" class="text-xs text-gray-600 hover:text-gray-400">← Halaman Publik</a>
-          </div>
-          <h1 class="text-2xl font-semibold text-white mt-2">Dashboard Admin</h1>
-          <p class="text-sm text-gray-500 mt-1">Data lengkap termasuk nama penyelenggara layanan. Tidak untuk dipublikasikan.</p>
+      <div class="flex items-center gap-3">
+        <span class="text-xs bg-red-900/50 text-red-400 border border-red-800 px-2 py-0.5 rounded font-mono">INTERNAL</span>
+        <h1 class="text-base font-semibold text-white">Dashboard Admin</h1>
+        <a href="/stats.html" class="text-xs text-gray-600 hover:text-gray-400 ml-1">← Publik</a>
+        <div class="ml-auto flex items-center gap-2">
+          <button id="themeBtn" onclick="toggleTheme()" class="text-base leading-none w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors">☀️</button>
+          <button onclick="doLogout()" class="text-xs text-gray-500 hover:text-red-400 transition-colors border border-border/50 rounded px-2 py-1">Keluar</button>
         </div>
-        <button onclick="doLogout()" class="text-xs text-gray-600 hover:text-red-400 transition-colors">Keluar</button>
       </div>
 
       <!-- Summary Cards -->
