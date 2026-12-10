@@ -121,7 +121,7 @@
     html[data-theme="light"] .hover\:bg-surface\/50:hover { background: rgba(241,245,249,.9) !important; }
   </style>
 </head>
-<body class="min-h-screen text-gray-100">
+<body class="min-h-screen text-gray-100 overflow-x-hidden">
 
   <header class="sticky top-0 z-50 border-b border-border/50 px-4 py-2.5 bg-card">
     <div class="max-w-3xl mx-auto flex items-center gap-2 flex-wrap py-1">
@@ -148,7 +148,7 @@
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-4">
+  <main class="max-w-3xl mx-auto px-4 w-full">
 
     <!-- ── STAGE HERO: gauge + controls (pre-test / active / done) ───────── -->
     <div id="stageHero" class="w-full flex flex-col items-center gap-3">
@@ -182,11 +182,11 @@
 
       <!-- ISP + badges row -->
       <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
-        <div id="ispPill" class="flex items-center gap-1.5 bg-muted/40 border border-border px-3 py-1 rounded-full text-gray-300 opacity-0 transition-opacity">
+        <div id="ispPill" class="flex items-center gap-1.5 bg-muted/40 border border-border px-3 py-1 rounded-full text-gray-300 opacity-0 transition-opacity max-w-full overflow-hidden">
           <svg class="w-3 h-3 text-indigo-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
             <path d="M9.293 2.293a1 1 0 011.414 0l7 7A1 1 0 0117 11h-1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-3a1 1 0 00-1-1H9a1 1 0 00-1 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-6H3a1 1 0 01-.707-1.707l7-7z"/>
           </svg>
-          <span id="ispName">—</span>
+          <span id="ispName" class="truncate max-w-[180px] shrink">—</span>
           <span class="text-gray-500">·</span>
           <span id="ispCity" class="truncate max-w-[140px]">—</span>
           <span class="text-gray-500 font-mono text-[10px]" id="ispProto"></span>
