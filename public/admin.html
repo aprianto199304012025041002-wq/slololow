@@ -69,7 +69,7 @@
         // Trend
         trend_title: 'Tren Kecepatan per Provinsi',
         trend_sub: pl => `Rata-rata download ${pl} terakhir - top 5 provinsi aktif`,
-        trend_note: 'Avg download Mbps per hari, top 5 provinsi berdasarkan jumlah sampel.',
+        trend_note: gr => gr === 'hour' ? 'Avg download Mbps per jam, top 5 provinsi berdasarkan jumlah sampel.' : 'Avg download Mbps per hari, top 5 provinsi berdasarkan jumlah sampel.',
         trend_empty: 'Belum ada data tren.', trend_fail: 'Gagal memuat data tren.',
         // Map
         map_title: 'Peta Kecepatan per Provinsi',
@@ -138,7 +138,7 @@
         // Trend
         trend_title: 'Speed Trend by Province',
         trend_sub: pl => `Average download over ${pl} - top 5 active provinces`,
-        trend_note: 'Avg download Mbps per day, top 5 provinces by sample count.',
+        trend_note: gr => gr === 'hour' ? 'Avg download Mbps per hour, top 5 provinces by sample count.' : 'Avg download Mbps per day, top 5 provinces by sample count.',
         trend_empty: 'No trend data yet.', trend_fail: 'Failed to load trend data.',
         // Map
         map_title: 'Speed Map by Province',
@@ -594,7 +594,7 @@
           `<span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
             <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${PALETTE[i%PALETTE.length]}"></span>
             ${r.region} <span class="text-gray-600">(${r.total})</span></span>`).join('')}</div>
-        <p class="text-xs text-gray-600 mt-2">${t('trend_note')}</p>`;
+        <p class="text-xs text-gray-600 mt-2">${tf('trend_note', granularity)}</p>`;
     }
 
     // ── Choropleth map ────────────────────────────────────────────────────────
