@@ -273,6 +273,10 @@ SELECT
   CASE
     WHEN kabupaten IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta')
       THEN 'Yogyakarta'
+    WHEN city IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta',
+                  'Kota Yogyakarta','Kabupaten Bantul','Kabupaten Sleman',
+                  'Kabupaten Kulon Progo','Kabupaten Gunungkidul')
+      THEN 'Yogyakarta'
     ELSE region
   END AS region,
   COUNT(*)                                      AS total_samples,
@@ -299,6 +303,10 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
     DATE_TRUNC('hour', created_at),
     CASE
       WHEN kabupaten IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta')
+        THEN 'Yogyakarta'
+      WHEN city IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta',
+                    'Kota Yogyakarta','Kabupaten Bantul','Kabupaten Sleman',
+                    'Kabupaten Kulon Progo','Kabupaten Gunungkidul')
         THEN 'Yogyakarta'
       ELSE region
     END AS region,
