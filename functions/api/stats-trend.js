@@ -34,7 +34,7 @@ export async function onRequest(context) {
   }
 
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
-    return new Response(JSON.stringify({ rows: [], granularity: useHourlyGran ? 'hour' : 'day' }), {
+    return new Response(JSON.stringify({ rows: [], granularity: useHourly ? 'hour' : 'day' }), {
       headers: { 'Content-Type': 'application/json', ...SEC_HEADERS }
     });
   }
@@ -62,9 +62,9 @@ export async function onRequest(context) {
       if (rpcRes.ok) {
         data = await rpcRes.json();
       } else {
-        // Fallback: daily view, today only
-        const sinceDay = since.slice(0, 10);
-        const qs = new URLSearchParams({ select: '*', order: 'day.asc', day: `gte.${sinceDay}` });
+        // Fallback: daily view, last 2 days to ensure coverage
+        const since2d = new Date(Date.now() - 2 * 24 * 3600_000).toISOString().slice(0, 10);
+        const qs = new URLSearchParams({ select: '*', order: 'day.asc', day: `gte.${since2d}` });
         const fbRes = await fetch(
           `${env.SUPABASE_URL}/rest/v1/public_province_trend?${qs}`,
           {
