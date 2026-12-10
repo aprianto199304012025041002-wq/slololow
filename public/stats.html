@@ -947,14 +947,43 @@ for (const feature of geo.features) {
       if (!panel || !body || !title) return;
       if (_mapAiBusy) return;
 
-      title.textContent = regionName;
+      // Normalize nama untuk display (Bahasa Indonesia) dan untuk API query (English CF format)
+      const PROV_ID_DISPLAY = {
+        'aceh': 'Aceh', 'sumatera utara': 'Sumatera Utara', 'sumatera barat': 'Sumatera Barat',
+        'riau': 'Riau', 'kepulauan riau': 'Kepulauan Riau', 'jambi': 'Jambi',
+        'sumatera selatan': 'Sumatera Selatan', 'kepulauan bangka belitung': 'Bangka Belitung',
+        'bengkulu': 'Bengkulu', 'lampung': 'Lampung', 'banten': 'Banten',
+        'dki jakarta': 'DKI Jakarta', 'jawa barat': 'Jawa Barat', 'jawa tengah': 'Jawa Tengah',
+        'di yogyakarta': 'D.I. Yogyakarta', 'jawa timur': 'Jawa Timur', 'bali': 'Bali',
+        'nusa tenggara barat': 'NTB', 'nusa tenggara timur': 'NTT',
+        'kalimantan barat': 'Kalimantan Barat', 'kalimantan tengah': 'Kalimantan Tengah',
+        'kalimantan selatan': 'Kalimantan Selatan', 'kalimantan timur': 'Kalimantan Timur',
+        'kalimantan utara': 'Kalimantan Utara', 'sulawesi utara': 'Sulawesi Utara',
+        'gorontalo': 'Gorontalo', 'sulawesi tengah': 'Sulawesi Tengah',
+        'sulawesi barat': 'Sulawesi Barat', 'sulawesi selatan': 'Sulawesi Selatan',
+        'sulawesi tenggara': 'Sulawesi Tenggara', 'maluku': 'Maluku',
+        'maluku utara': 'Maluku Utara', 'papua barat': 'Papua Barat', 'papua': 'Papua',
+      };
+      // Mapping GeoJSON rawName → canonical CF English name (untuk query ke database)
+      const PROV_CF_CANON = {
+        'Central Jawa': 'Central Java', 'West Jawa': 'West Java', 'East Jawa': 'East Java',
+        'West Sumatera': 'West Sumatra', 'North Sumatera': 'North Sumatra',
+        'South Sumatera': 'South Sumatra', 'Special Region of Aceh': 'Aceh',
+        'Special Region of West Papua': 'West Papua',
+        'Jakarta Special Capital Region': 'Jakarta',
+      };
+      const canonRegion  = PROV_CF_CANON[regionName] || regionName;
+      const normKey      = normProv(PROV_MAP[canonRegion] || canonRegion);
+      const displayTitle = PROV_ID_DISPLAY[normKey] || canonRegion;
+
+      title.textContent = displayTitle;
       body.innerHTML = '<span class="text-gray-500 italic animate-pulse">Menganalisis wilayah…</span>';
       panel.classList.remove('hidden');
       panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
       _mapAiBusy = true;
       try {
-        const qs = new URLSearchParams({ region: regionName });
+        const qs = new URLSearchParams({ region: canonRegion });
         if (data) {
           if (data.dl)   qs.set('avg_dl',   data.dl.toFixed(1));
           if (data.ul)   qs.set('avg_ul',   data.ul.toFixed(1));
@@ -963,7 +992,13 @@ for (const feature of geo.features) {
         }
         const res  = await fetch(`/api/map-summary?${qs}`, { signal: AbortSignal.timeout(20000) });
         const json = await res.json();
-        body.textContent = json.summary || '(tidak ada ringkasan)';
+        if (json.ok && json.summary) {
+          body.textContent = json.summary;
+        } else if (!json.ok) {
+          body.innerHTML = `<span class="text-red-400">Analisis tidak tersedia (${json.error || 'error'}). Coba klik provinsi lagi.</span>`;
+        } else {
+          body.innerHTML = '<span class="text-gray-500 italic">Tidak ada ringkasan untuk wilayah ini.</span>';
+        }
       } catch (e) {
         body.innerHTML = '<span class="text-red-400">Gagal mendapat analisis. Coba lagi.</span>';
       } finally {
