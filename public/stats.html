@@ -597,7 +597,12 @@ for (const feature of geo.features) {
           // DEBUG sementara: nama 3 provinsi pertama dari GeoJSON
           const _dbgEl = document.createElement('p');
           _dbgEl.style.cssText = 'font-size:9px;color:#ef4444;word-break:break-all;margin-top:4px';
-          _dbgEl.textContent = 'DBG props: ' + geo.features.slice(0,3).map(f=>JSON.stringify(f.properties)).join(' || ');
+          const _dbgKeys = Object.keys(provData).join(', ');
+          const _dbgFeats = geo.features
+            .map(f => { const s = f.properties?.state || '?'; const lk = normProv(PROV_MAP[s]||s); return s+'→'+lk+'='+(provData[lk]?'OK':'?'); })
+            .filter(x => x.includes('OK'))
+            .join(' | ');
+          _dbgEl.textContent = 'provData: [' + _dbgKeys + '] | matched: ' + (_dbgFeats||'NONE');
           wrap.appendChild(_dbgEl);
         })
         .catch(e => {
