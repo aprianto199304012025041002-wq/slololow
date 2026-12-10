@@ -440,7 +440,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   // GPS row tapi geo masih kosong total (Nominatim unreachable) → retry sekali lagi
   // supaya tidak ada GPS row yang disimpan dengan semua geo field null
-  if (hasGPS && !revGeo.kabupaten && !revGeo.kecamatan && !revGeo.kelurahan) {
+  if ((finalLat != null) && !revGeo.kabupaten && !revGeo.kecamatan && !revGeo.kelurahan) {
     await new Promise(r => setTimeout(r, 2000));
     const retried = await reverseGeocode(finalLat, finalLon);
     if (retried.kabupaten || retried.kecamatan || retried.kelurahan) revGeo = retried;
