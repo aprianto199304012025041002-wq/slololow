@@ -308,6 +308,22 @@ Desain keputusan:
 
 ---
 
+### v2.5 — Badge lokasi tampilkan nama kelurahan/kecamatan
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/app.js`: badge lokasi (kapsul di bawah ISP pill) sekarang menampilkan nama lokasi dari reverse geocode:
+  - GPS aktif → `📍 Condongcatur, Depok ±12m` (kelurahan + kecamatan + akurasi meter)
+  - CF fallback → `🌐 Yogyakarta` (nama kota dari CF geo)
+  - Tooltip: nama lengkap + keterangan sumber lokasi
+  - Fallback ke label generik (`GPS` / `Perkiraan kota`) jika reverse geocode tidak mengembalikan data
+
+Desain keputusan:
+- **Kenapa kelurahan + kecamatan, bukan kabupaten?** — Dua level sudah cukup informatif di badge kecil. Kabupaten tersedia di tooltip via `loc_gps_title`. Terlalu banyak teks di badge akan overflow di layar kecil.
+- **Kenapa city untuk CF fallback?** — CF hanya memberikan city-level accuracy, tidak ada kelurahan/kecamatan. Menampilkan city sudah lebih informatif dari label "Perkiraan kota" yang generik.
+
+---
+
 ## Rencana ke Depan
 
 ### Prioritas Tinggi (sebelum promosi publik)

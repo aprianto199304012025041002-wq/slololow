@@ -14,7 +14,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Bufferbloat Grade A–F** | Grading ilmiah berdasarkan delta idle vs loaded ping |
 | **Gemini 2.5 Flash AI** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia atau Inggris (mengikuti pilihan bahasa user) |
 | **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → hemat kuota Gemini |
-| **GPS + CF fallback** | Lokasi presisi dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
+| **GPS + lokasi presisi** | Lokasi presisi dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
 | **Reverse geocoding** | Nominatim/OpenStreetMap — kelurahan/kecamatan/kabupaten dari koordinat |
 | **IP terenkripsi** | AES-256-GCM, tidak pernah disimpan plain text |
 | **CIA Triad Security** | Turnstile + HMAC nonce + hashed IP + CSP headers + rate limit |
@@ -24,6 +24,7 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Statistik wilayah** | Statistik agregat per provinsi (tanpa ranking ISP) + grafik tren + peta choropleth |
 | **Dashboard admin** | Halaman `/admin` untuk petugas Komdigi — data ISP lengkap, alert degradasi, auth token |
 | **Indikator presisi lokasi** | Badge GPS/CF di hasil tes — bedakan lokasi akurat (GPS) vs perkiraan kota (CF) |
+| **Badge lokasi** | Tampilkan nama kelurahan/kecamatan (GPS) atau kota (CF) di badge hasil tes |
 | **Dark/Light theme** | Toggle tema gelap/terang di semua halaman, tersimpan di localStorage |
 | **Bahasa ID/EN** | Toggle bahasa Indonesia/Inggris di semua halaman publik (index, stats, privacy, terms, api-docs); prompt AI ke Gemini juga menyesuaikan bahasa aktif |
 | **PWA** | Bisa di-install di Android/iOS home screen |
