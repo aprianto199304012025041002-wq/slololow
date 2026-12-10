@@ -55,13 +55,14 @@
     }
     /* pre-test: gauge big + centered in full-height hero */
     #stageHero {
-      height: calc(100vh - 56px);
+      height: calc(100svh - 56px - 48px);
+      min-height: 480px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       transition: height .5s cubic-bezier(.4,0,.2,1), padding .5s cubic-bezier(.4,0,.2,1);
       padding-top: 1rem; padding-bottom: 1rem;
     }
-    #stageHero.active  { height: auto; padding-top: 1.5rem; padding-bottom: 1rem; }
-    #stageHero.done    { height: auto; padding-top: 1.25rem; padding-bottom: 0.75rem; }
+    #stageHero.active  { height: auto; min-height: 0; padding-top: 1.5rem; padding-bottom: 1rem; }
+    #stageHero.done    { height: auto; min-height: 0; padding-top: 1.25rem; padding-bottom: 0.75rem; }
 
     /* gauge shrinks when active, hidden when done */
     #gaugeWrap { transition: width .5s cubic-bezier(.4,0,.2,1), height .5s cubic-bezier(.4,0,.2,1), opacity .4s ease; }
