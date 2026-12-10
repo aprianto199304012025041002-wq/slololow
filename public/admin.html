@@ -1211,7 +1211,9 @@
           signal: AbortSignal.timeout(30000),
         });
         const errData = await res.json().catch(() => ({}));
-        if (!res.ok) { wrap.innerHTML = `<p class="text-xs text-red-400">Gagal: ${res.status} — ${errData.error || "unknown"}<br><span class="text-gray-500 text-xs">${errData.detail || ""}</span></p>`; return; }
+        if (!res.ok) { const is503 = errData.error?.includes("503");
+        const msg503 = is503 ? " (Gemini sedang sibuk, coba lagi dalam 30 detik)" : "";
+        wrap.innerHTML = `<p class="text-xs text-red-400">Gagal: ${res.status} — ${errData.error || "unknown"}${msg503}</p>${errData.detail ? `<p class="text-xs text-gray-500 mt-1">${errData.detail}</p>` : ""}`; return; }
         const data = await res.json();
         const m = data.meta || {};
         wrap.innerHTML = `

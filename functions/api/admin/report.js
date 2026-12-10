@@ -99,18 +99,23 @@ Tulis laporan eksekutif dalam format berikut:
 
 Gunakan bahasa formal, padat, dan berbasis data. Maksimum 250 kata.`;
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent?key=${env.GEMINI_API_KEY}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 600 },
-        }),
-        signal: AbortSignal.timeout(10000),
-      }
-    );
+    const GEMINI_URL = `https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent?key=${env.GEMINI_API_KEY}`;
+    const GEMINI_BODY = JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.4, maxOutputTokens: 600 },
+    });
+    let geminiRes = await fetch(GEMINI_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: GEMINI_BODY, signal: AbortSignal.timeout(12000),
+    });
+    // Retry sekali jika 503 (overload sementara)
+    if (geminiRes.status === 503) {
+      await new Promise(r => setTimeout(r, 2500));
+      geminiRes = await fetch(GEMINI_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: GEMINI_BODY, signal: AbortSignal.timeout(12000),
+      });
+    }
     if (!geminiRes.ok) {
       const errBody = await geminiRes.text().catch(() => "");
       return json(502, { error: `gemini_${geminiRes.status}`, detail: errBody.slice(0, 300) });
