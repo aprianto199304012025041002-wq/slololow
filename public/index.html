@@ -69,6 +69,9 @@
     #stageHero.done   #gaugeWrap { width: 0 !important; height: 0 !important; opacity: 0; overflow: hidden; pointer-events: none; }
     /* compact hero gap in active/done */
     #stageHero.active, #stageHero.done { gap: 0.5rem; }
+    /* smaller gauge number when active */
+    #stageHero.active #gNum { font-size: 2.25rem; }
+    #stageHero.active .absolute.inset-0 { padding-bottom: 0.75rem; }
     /* hide verbose elements in done state */
     #stageHero.done #thinkBox,
     #stageHero.done #progBars { display: none !important; }
@@ -161,8 +164,8 @@
           <path d="M 61.5 228.5 A 118 118 0 1 1 228.5 228.5" class="gauge-track" fill="none" stroke-width="14" stroke-linecap="round"/>
           <path id="gFill" d="M 61.5 228.5 A 118 118 0 1 1 228.5 228.5" class="gauge-fill gauge-glow" fill="none" stroke="url(#gDl)" stroke-width="14" stroke-linecap="round"/>
         </svg>
-        <div class="absolute inset-0 flex flex-col items-center justify-center pb-6">
-          <div id="gNum" class="font-mono text-5xl font-semibold tracking-tighter text-white">0</div>
+        <div class="absolute inset-0 flex flex-col items-center justify-center pb-4">
+          <div id="gNum" class="font-mono text-5xl font-semibold tracking-tight text-white">0</div>
           <div id="gUnit" class="text-xs text-gray-400 mt-1">Mbps</div>
           <div id="gPhase" class="text-xs text-gray-600 mt-0.5">ready</div>
           <div id="gConf" class="text-xs text-teal-400 mt-0.5 opacity-0 transition-opacity font-mono">—</div>
@@ -234,7 +237,7 @@
 
     <!-- Metric cards -->
     <div class="results-panel" id="panelMetrics">
-    <div class="grid grid-cols-3 gap-2.5">
+    <div class="grid grid-cols-3 gap-2">
       <div id="cardDl" class="bg-card border border-border rounded-xl p-3 text-center opacity-25 transition-opacity duration-500">
         <div class="text-2xl font-mono font-semibold text-indigo-400" id="vDl">—</div>
         <div class="text-[10px] text-gray-500">Mbps</div>
@@ -256,7 +259,7 @@
     </div>
 
     <!-- Extra metrics -->
-    <div id="extraRow" class="grid grid-cols-4 gap-2 mt-2.5 opacity-0 transition-opacity duration-500">
+    <div id="extraRow" class="grid grid-cols-4 gap-1.5 mt-2 opacity-0 transition-opacity duration-500">
       <div class="bg-card border border-border rounded-lg p-2.5 text-center">
         <div class="text-sm font-mono text-gray-200" id="eLoadedPing">—</div>
         <div class="text-[10px] text-gray-600 mt-1" data-i18n="label_loaded_ping">Loaded ping</div>
