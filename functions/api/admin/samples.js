@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
     return json(503, { ok: false, error: 'supabase_not_configured' });
 
   const url    = new URL(request.url);
-  const hours  = Math.min(parseInt(url.searchParams.get('hours') || '168'), 2160); // max 90 hari
+  const hours  = Math.min(parseInt(url.searchParams.get('hours') || '24'), 2160); // default 1d, max 90d
   const limit  = Math.min(parseInt(url.searchParams.get('limit') || '200'), 500);
   const search = (url.searchParams.get('search') || '').trim();
   const region = (url.searchParams.get('region') || '').trim();

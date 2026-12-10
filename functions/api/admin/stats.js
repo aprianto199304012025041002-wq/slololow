@@ -1,7 +1,7 @@
 /**
  * GET /api/admin/stats
  * Protected: X-Admin-Token header atau ?token= param
- * Query params: ?token=&period=7d (1d|7d|30d, default 7d)
+ * Query params: ?token=&period=1d (1d|7d|30d, default 1d)
  * Returns: ISP leaderboard + summary + province count
  */
 export async function onRequestGet({ request, env }) {
@@ -10,8 +10,8 @@ export async function onRequestGet({ request, env }) {
     return json(503, { ok: false, error: 'supabase_not_configured' });
 
   const url    = new URL(request.url);
-  const period = url.searchParams.get('period') || '7d';
-  const hours  = period === '30d' ? 720 : period === '1d' ? 24 : 168; // 7d default
+  const period = url.searchParams.get('period') || '1d';
+  const hours  = period === '30d' ? 720 : period === '7d' ? 168 : 24; // 1d default
   const since  = new Date(Date.now() - hours * 3600_000).toISOString();
 
   const headers = {
