@@ -370,7 +370,6 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const lang = body.lang === 'en' ? 'en' : 'id';
 
-  const lang = body.lang === 'en' ? 'en' : 'id';
 
   // 5. CF geo (all available fields)
   const geo = {
