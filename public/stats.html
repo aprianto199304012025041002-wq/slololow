@@ -267,6 +267,8 @@
     const emptyState = msg => `<div class="p-8 text-center text-sm text-gray-500">${msg}</div>`;
 
     // CF region name (English, from MaxMind) → Indonesia GeoJSON province name
+    // PROV_MAP: CF English name OR GeoJSON name (English/Indonesian) → normalized Indonesian key
+    // Covers both CF region names (English) and common GeoJSON province name variants
     const PROV_MAP = {
       'Aceh': 'aceh',
       'North Sumatra': 'sumatera utara',
@@ -303,6 +305,46 @@
       'Maluku': 'maluku',
       'North Maluku': 'maluku utara',
       'West Papua': 'papua barat',
+      'Papua': 'papua',
+      // Indonesian name variants (for GeoJSON files that use Indonesian names)
+      'Aceh': 'aceh',
+      'Sumatera Utara': 'sumatera utara',
+      'Sumatera Barat': 'sumatera barat',
+      'Riau': 'riau',
+      'Kepulauan Riau': 'kepulauan riau',
+      'Jambi': 'jambi',
+      'Sumatera Selatan': 'sumatera selatan',
+      'Kepulauan Bangka Belitung': 'kepulauan bangka belitung',
+      'Bangka Belitung': 'kepulauan bangka belitung',
+      'Bengkulu': 'bengkulu',
+      'Lampung': 'lampung',
+      'Banten': 'banten',
+      'DKI Jakarta': 'dki jakarta',
+      'Jakarta': 'dki jakarta',
+      'Jawa Barat': 'jawa barat',
+      'Jawa Tengah': 'jawa tengah',
+      'Daerah Istimewa Yogyakarta': 'di yogyakarta',
+      'D.I. Yogyakarta': 'di yogyakarta',
+      'DI Yogyakarta': 'di yogyakarta',
+      'Yogyakarta Special Region': 'di yogyakarta',
+      'Jawa Timur': 'jawa timur',
+      'Bali': 'bali',
+      'Nusa Tenggara Barat': 'nusa tenggara barat',
+      'Nusa Tenggara Timur': 'nusa tenggara timur',
+      'Kalimantan Barat': 'kalimantan barat',
+      'Kalimantan Tengah': 'kalimantan tengah',
+      'Kalimantan Selatan': 'kalimantan selatan',
+      'Kalimantan Timur': 'kalimantan timur',
+      'Kalimantan Utara': 'kalimantan utara',
+      'Sulawesi Utara': 'sulawesi utara',
+      'Gorontalo': 'gorontalo',
+      'Sulawesi Tengah': 'sulawesi tengah',
+      'Sulawesi Barat': 'sulawesi barat',
+      'Sulawesi Selatan': 'sulawesi selatan',
+      'Sulawesi Tenggara': 'sulawesi tenggara',
+      'Maluku': 'maluku',
+      'Maluku Utara': 'maluku utara',
+      'Papua Barat': 'papua barat',
       'Papua': 'papua',
     };
 
