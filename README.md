@@ -1,6 +1,6 @@
 # SlololoW — AI Internet Speed Test
 
-Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** untuk PBS Komdigi, dibangun di atas Cloudflare Pages/Functions + Gemini 2.5 Flash + Supabase PostgreSQL.
+Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** untuk PBS Komdigi, dibangun di atas Cloudflare Pages/Functions + Llama 3.3 (Groq) + Supabase PostgreSQL.
 
 🔗 Live: **slololow.pages.dev**
 
@@ -14,8 +14,8 @@ Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost**
 |---|---|
 | **Idle + Loaded Latency** | 10 baseline ping → concurrent ping saat download/upload → deteksi bufferbloat |
 | **Bufferbloat Grade A–F** | Grading ilmiah berdasarkan delta idle vs loaded ping (referensi IETF RFC 8290) |
-| **Gemini 2.5 Flash AI** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia atau Inggris |
-| **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → hemat kuota Gemini API |
+| **Llama 3.3 (Groq)** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia atau Inggris |
+| **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → hemat kuota Groq API |
 | **GPS + lokasi presisi** | Lokasi akurat dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
 | **Reverse geocoding** | Nominatim/OpenStreetMap — dua call paralel: `zoom=16` (kelurahan/kecamatan) + `zoom=8` (kabupaten/kota) |
 | **IP terenkripsi** | AES-256-GCM, tidak pernah disimpan plain text di database |
@@ -31,16 +31,16 @@ Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost**
 | **Dashboard admin** | `/admin` untuk Komdigi: ISP nasional, alert degradasi, recent tests, export CSV, ISP head-to-head chart, filter provinsi, period 24j/7h/30h |
 | **Koreksi region DIY** | 4 lapis: SQL view/RPC → `fixRegion()` di admin API → SQL backfill historis → semua Bantul/Sleman/dll selalu masuk DIY |
 | **PWA** | Bisa di-install di Android/iOS home screen |
-| **Multi-bahasa ID/EN** | Toggle bahasa di semua halaman; prompt Gemini juga menyesuaikan bahasa aktif |
+| **Multi-bahasa ID/EN** | Toggle bahasa di semua halaman; prompt AI juga menyesuaikan bahasa aktif |
 | **Dark/Light theme** | Tersimpan di localStorage |
 | **Auto-rollup DB** | pg_cron pruning otomatis agar Supabase free tier tidak penuh |
 | **Telegram alert** | Notifikasi degradasi ISP otomatis ke Telegram jika download turun >30% atau ping naik >50% |
-| **AI narasi degradasi** | Gemini 2.5 Flash analisis penyebab degradasi + rekomendasi aksi tim teknis, dikirim bersama alert Telegram |
+| **AI narasi degradasi** | Llama 3.3 (Groq) analisis penyebab degradasi + rekomendasi aksi tim teknis, dikirim bersama alert Telegram |
 | **Outlier explanation** | Jika tes tidak valid, user mendapat pesan spesifik penyebab (upload=0, packet loss 100%, dll) |
-| **Chat follow-up AI** | Setelah hasil tes, user bisa tanya lanjut ke Gemini tentang koneksinya — dijawab berdasarkan data tes aktual |
-| **Diagnosis kontekstual** | Gemini membandingkan hasil tes dengan rata-rata kota + ISP yang sama (24 jam, dari Supabase) |
-| **AI Admin Report** | Laporan eksekutif otomatis — Gemini generate narasi per ISP + region dari data agregat, tersedia di dashboard admin |
-| **Peta kualitas AI** | Klik provinsi di peta choropleth → Gemini generate ringkasan kualitas internet provinsi tersebut (cache 30 menit, data dari RPC `get_map_summary_data`) |
+| **Chat follow-up AI** | Setelah hasil tes, user bisa tanya lanjut ke AI tentang koneksinya — dijawab berdasarkan data tes aktual |
+| **Diagnosis kontekstual** | AI membandingkan hasil tes dengan rata-rata kota + ISP yang sama (24 jam, dari Supabase) |
+| **AI Admin Report** | Laporan eksekutif otomatis — Llama 3.3 (Groq) generate narasi per ISP + region dari data agregat, tersedia di dashboard admin |
+| **Peta kualitas AI** | Klik provinsi di peta choropleth → AI generate ringkasan kualitas internet provinsi tersebut (cache 30 menit, data dari RPC `get_map_summary_data`) |
 
 ---
 
@@ -52,7 +52,7 @@ Browser (PWA)
   ├── /api/download         → streaming blob (max 25 MB / 4s)
   ├── /api/upload           → upload sinkhole (max 2 MB, buang bytes, ukur throughput)
   ├── /api/analyze          → Turnstile → HMAC verify → rate limit → reverse geocode
-  │                                     → quantized cache → Gemini 2.5 Flash
+  │                                     → quantized cache → Llama 3.3 (Groq)
   │                                     → Supabase insert (non-blocking, via waitUntil)
   ├── /api/result           → GET per sample_id (field aman saja, tanpa IP/koordinat/hardware)
   ├── /api/stats            → edge-cached (5 min) leaderboard ISP per kota, 24 jam
@@ -66,7 +66,7 @@ Browser (PWA)
       ├── stats             → ISP nasional + meta provinsi; region DIY dikoreksi
       ├── samples           → recent tests raw; region DIY dikoreksi sebelum dikirim
       ├── degradation       → status degradasi ISP real-time
-      └── report            → AI laporan eksekutif per ISP + region (Gemini generate narasi)
+      └── report            → AI laporan eksekutif per ISP + region (Llama 3.3 generate narasi)
 
 Halaman statis:
   index.html, stats.html, result.html, admin.html, api-docs.html, privacy.html, terms.html
@@ -130,7 +130,7 @@ Tidak ada satu pun API key atau secret yang di-commit ke repository:
 
 | Variable | Fungsi |
 |---|---|
-| `GEMINI_API_KEY` | Akses Gemini 2.5 Flash |
+| `GROQ_API_KEY` | Akses Llama 3.3 via Groq API (console.groq.com) |
 | `SUPABASE_URL` | Endpoint Supabase |
 | `SUPABASE_SERVICE_KEY` | Write access ke database (tidak pernah dikirim ke client) |
 | `SUPABASE_ANON_KEY` | Read-only stats publik |
@@ -180,7 +180,7 @@ Pola yang sama diterapkan di dua endpoint AI lain:
 
 | RPC | Dipakai oleh | Fungsi |
 |---|---|---|
-| `get_regional_context(city, asn, since)` | `analyze.js` | Rata-rata DL + ping kota/ISP untuk diagnosis kontekstual Gemini |
+| `get_regional_context(city, asn, since)` | `analyze.js` | Rata-rata DL + ping kota/ISP untuk diagnosis kontekstual AI |
 | `get_map_summary_data(region, since)` | `map-summary.js` | Rata-rata DL/UL/ping per provinsi untuk ringkasan peta AI |
 
 Semua tiga RPC menggunakan `SECURITY DEFINER` dan di-grant ke role `anon` — tidak ada endpoint publik yang membutuhkan `SUPABASE_SERVICE_KEY`.
@@ -392,20 +392,20 @@ stream      : adaptive multi-stream 2–8 koneksi paralel
 
 Upload endpoint (`/api/upload`) berfungsi sebagai sinkhole — server hanya membaca dan membuang bytes, tidak menyimpan ke disk, maksimum 2 MB per request.
 
-#### 3. Gemini Circuit Breaker — Timeout 4.5 Detik
+#### 3. AI Circuit Breaker — Timeout 8 Detik
 
-Jika Gemini 2.5 Flash tidak merespons dalam 4.5 detik, aplikasi otomatis jatuh ke **fallback deterministik** — diagnosis berbasis rule tanpa AI:
+Jika Groq (Llama 3.3) tidak merespons dalam 8 detik, aplikasi otomatis jatuh ke **fallback deterministik** — diagnosis berbasis rule tanpa AI:
 
 ```js
 try {
-  diag = await callGemini(prompt, env.GEMINI_API_KEY);
-} catch (geminiErr) {
-  reportToSentry(env.SENTRY_DSN, geminiErr, { endpoint: 'analyze', step: 'gemini' });
+  diag = await callLlama 3.3 (Groq)(prompt, env.GROQ_API_KEY);
+} catch (aiErr) {
+  reportToSentry(env.SENTRY_DSN, aiErr, { endpoint: 'analyze', step: 'groq' });
   diag = fallbackDiagnosis({ ...body, download_mbps: metrics.dl, idle_ping_ms: metrics.ping }, geo, lang);
 }
 ```
 
-User tetap mendapat hasil tes + diagnosis meski Gemini sedang down.
+User tetap mendapat hasil tes + diagnosis meski Groq sedang down.
 
 #### 4. Quantized AI Cache — Hemat Kuota + Respons Lebih Cepat
 
@@ -419,7 +419,7 @@ function quantizedKey(asn, city, dl, ping, bloat) {
 }
 ```
 
-Cache hit tidak memanggil Gemini sama sekali → respons lebih cepat + tidak menguras kuota API.
+Cache hit tidak memanggil Groq sama sekali → respons lebih cepat + tidak menguras kuota API.
 
 #### 5. Edge-Cached Stats Endpoints
 
@@ -448,7 +448,7 @@ Jika performa ISP turun signifikan, sistem otomatis mengirim notifikasi:
 - Ping naik >50% dibanding baseline
 - Cooldown 2 jam per ISP via Cloudflare Cache — mencegah spam notifikasi
 - Dipanggil via cron eksternal (cron-job.org) setiap 15 menit
-- **AI narasi**: `generateDegradationNarrative()` memanggil Gemini sebelum kirim alert — menghasilkan analisis penyebab potensial + rekomendasi aksi tim teknis. Jika Gemini gagal, alert tetap terkirim tanpa blok narasi.
+- **AI narasi**: `generateDegradationNarrative()` memanggil Llama 3.3 (Groq) sebelum kirim alert — menghasilkan analisis penyebab potensial + rekomendasi aksi tim teknis. Jika Llama 3.3 (Groq) gagal, alert tetap terkirim tanpa blok narasi.
 
 #### 9. Service Worker — Tidak Cache `/api/*`
 
@@ -519,7 +519,7 @@ bufferbloat_ms = loaded_ping_ms − idle_ping_ms
 |---|---|---|
 | **Frontend** | HTML + Tailwind CDN + Vanilla JS | Gauge SVG animasi, PWA manifest, Service Worker |
 | **Edge Functions** | Cloudflare Pages Functions | Serverless per-request, zero cold start, gratis |
-| **AI** | Google Gemini 2.5 Flash | Diagnosis bahasa Indonesia/Inggris, timeout 4.5s |
+| **AI** | Groq (Llama 3.3) 2.5 Flash | Diagnosis bahasa Indonesia/Inggris, timeout 4.5s |
 | **Database** | Supabase PostgreSQL | RLS, view publik, SECURITY DEFINER RPC, pg_cron |
 | **Enkripsi** | AES-256-GCM (Web Crypto API) | IP tidak pernah disimpan plain text |
 | **Bot protection** | Cloudflare Turnstile (Invisible) | Zero-friction CAPTCHA, hard-fail jika tidak dikonfigurasi |
@@ -594,13 +594,13 @@ POST /api/analyze
   ├── 4. Kuantisasi & AI Cache
   │   ├── Kuantisasi: download/upload dibulatkan ke 10 Mbps bucket, ping ke 10 ms bucket
   │   ├── Cache key: SHA256(asn + city + quantized_metrics + bufferbloat + lang)
-  │   └── Jika cache hit → kembalikan hasil AI tanpa panggil Gemini
+  │   └── Jika cache hit → kembalikan hasil AI tanpa panggil Llama 3.3 (Groq)
   │
-  ├── 5. AI Diagnosis Kontekstual (Gemini 2.5 Flash)
+  ├── 5. AI Diagnosis Kontekstual (Llama 3.3 (Groq) 2.5 Flash)
   │   ├── fetchRegionalContext(): query Supabase avg DL/ping kota + ISP yang sama (24h, min 3 sampel)
   │   ├── Prompt: metrik + ISP + lokasi + data regional (above/below average kota) + bahasa (ID/EN)
   │   ├── Output JSON: diagnosis, tip, streaming_4k, video_call, gaming, score (0-100)
-  │   └── Timeout 4.5 detik → fallback deterministik jika Gemini tidak merespons
+  │   └── Timeout 4.5 detik → fallback deterministik jika Llama 3.3 (Groq) tidak merespons
   │
   ├── 6. Outlier Detection + Explanation
   │   ├── is_valid_sample = false jika upload=0 / loss≥100% / dl<0.5 Mbps / ping>5000 ms
@@ -640,7 +640,7 @@ git push origin main
    - **service_role key** (untuk write dari server — analyze.js)
    - **anon key** (untuk read stats publik + share link)
 
-### 3. Siapkan Gemini API
+### 3. Siapkan Groq API
 
 1. Buka [aistudio.google.com](https://aistudio.google.com) → **Get API key**
 2. Klik **Create API key** → catat key-nya
@@ -664,7 +664,7 @@ git push origin main
 
 | Variable | Nilai |
 |---|---|
-| `GEMINI_API_KEY` | Key dari Google AI Studio |
+| `GROQ_API_KEY` | Key dari Google AI Studio |
 | `SUPABASE_URL` | `https://xxxx.supabase.co` |
 | `SUPABASE_SERVICE_KEY` | service_role key dari Supabase |
 | `SUPABASE_ANON_KEY` | anon key dari Supabase |
@@ -693,7 +693,7 @@ wrangler pages dev public --compatibility-date=2024-01-01
 Buat file `.dev.vars` (tidak di-commit, sudah ada di `.gitignore`):
 
 ```
-GEMINI_API_KEY=...
+GROQ_API_KEY=...
 SUPABASE_URL=...
 SUPABASE_SERVICE_KEY=...
 SUPABASE_ANON_KEY=...
@@ -729,7 +729,7 @@ slololow/
 │       ├── ping.js           # RTT endpoint + full CF geo metadata + HMAC nonce issuer
 │       ├── download.js       # Streaming payload (max 25 MB / 4s)
 │       ├── upload.js         # Upload sinkhole (max 2 MB, buang bytes)
-│       ├── analyze.js        # Pipeline utama: Turnstile → HMAC → rate limit → geocode → fixRegion → inferNetworkByASN → cache → Gemini → Supabase
+│       ├── analyze.js        # Pipeline utama: Turnstile → HMAC → rate limit → geocode → fixRegion → inferNetworkByASN → cache → Llama 3.3 (Groq) → Supabase
 │       ├── result.js         # GET /api/result?id=UUID — public share endpoint (field aman saja)
 │       ├── stats.js          # Leaderboard ISP per kota (edge-cached 5 min, 24 jam)
 │       ├── stats-national.js # Leaderboard ISP nasional (edge-cached 10 min, 7 hari)

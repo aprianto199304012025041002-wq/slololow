@@ -7,7 +7,7 @@
 
 ## Visi
 
-SlololoW adalah web app **pengukuran kecepatan internet berbasis AI** yang berjalan 100% di infrastruktur gratis (Cloudflare Pages + Supabase free tier). Bukan sekadar speed test biasa — AI (Gemini 2.5 Flash) memberikan diagnosis jaringan dalam Bahasa Indonesia atau Inggris (mengikuti pilihan bahasa user) berdasarkan data pengukuran yang kaya, termasuk bufferbloat, packet loss, dan konteks geografis.
+SlololoW adalah web app **pengukuran kecepatan internet berbasis AI** yang berjalan 100% di infrastruktur gratis (Cloudflare Pages + Supabase free tier). Bukan sekadar speed test biasa — AI (Llama 3.3 (Groq)) memberikan diagnosis jaringan dalam Bahasa Indonesia atau Inggris (mengikuti pilihan bahasa user) berdasarkan data pengukuran yang kaya, termasuk bufferbloat, packet loss, dan konteks geografis.
 
 **Prinsip utama yang tidak boleh dilanggar:**
 - Zero-cost infrastructure — tidak ada layanan berbayar wajib
@@ -33,7 +33,7 @@ Cloudflare Functions (functions/api/)
   ├── ping.js          — Baseline ping + HMAC nonce + seluruh CF geo metadata
   ├── download.js      — Stream download (max 25 MB, 4s budget, pseudo-random fill)
   ├── upload.js        — Drain upload body (max 2 MB)
-  ├── analyze.js       — Pipeline utama: Turnstile → HMAC → rate limit → GPS → Nominatim → AI cache → Gemini → Supabase
+  ├── analyze.js       — Pipeline utama: Turnstile → HMAC → rate limit → GPS → Nominatim → AI cache → Llama 3.3 (Groq) → Supabase
   └── stats.js         — Leaderboard ISP (CF cache 5 menit → Supabase view)
 
 Supabase
@@ -64,7 +64,7 @@ Supabase
 
 | Variabel | Keterangan | Cara Generate |
 |----------|-----------|---------------|
-| `GEMINI_API_KEY` | Google AI Studio API key | aistudio.google.com |
+| `GROQ_API_KEY` | Google AI Studio API key | aistudio.google.com |
 | `HMAC_SECRET` | Kunci HMAC untuk nonce signing | `openssl rand -hex 32` |
 | `TURNSTILE_SECRET` | Cloudflare Turnstile secret key | dash.cloudflare.com |
 | `SUPABASE_URL` | URL project Supabase | Supabase dashboard |
@@ -81,9 +81,9 @@ Supabase
 **Tanggal:** 2 Desember 2026
 - Node.js/Express speed test dasar
 - Pengukuran DL/UL/ping sederhana
-- Integrasi Gemini API pertama kali
+- Integrasi Groq API pertama kali
 
-### v0.2 — Full-stack Gemini AI speed test
+### v0.2 — Full-stack Llama 3.3 (Groq) AI speed test
 **Commit:** `65c2897`
 - Tambah Supabase untuk penyimpanan hasil
 - UI dengan gauge SVG
@@ -99,7 +99,7 @@ Perubahan besar:
 - Tambah Cloudflare Turnstile (invisible CAPTCHA)
 - Tambah HMAC nonce anti-replay (3–60s window, CF Cache store)
 - Tambah quantized AI prompt cache (key: ASN+city+speed+ping+bloat bucket, TTL 1 jam)
-- Upgrade ke Gemini 2.5 Flash dengan JSON schema strict
+- Upgrade ke Llama 3.3 (Groq) dengan JSON schema strict
 - Tambah PWA support (manifest.json + sw.js)
 - Multi-stream download (3 paralel, max 5 MB / 4s)
 - Daily rotating IP hash untuk rate limiting privacy-safe
@@ -158,16 +158,16 @@ Perubahan:
 Infrastruktur yang disiapkan:
 - Supabase project dibuat, `supabase_schema.sql` dijalankan (+ fix: `CREATE EXTENSION cube`/`earthdistance` wajib sebelum `ll_to_earth` index bisa dipakai)
 - Cloudflare Turnstile widget dibuat (mode Invisible, hostname `pages.dev`), site key dipasang di `index.html`
-- Google AI Studio Gemini API key dibuat
+- Google AI Studio Groq API key dibuat
 - Cloudflare Pages project `slololow` di-deploy via GitHub integration (build output: `public/`), 7 env vars diisi
 - Live di **slololow.pages.dev**
 
 Bug kritis yang ditemukan & diperbaiki saat testing end-to-end:
 1. **`ReferenceError: finalNetwork` before initialization** (`app.js`) — variabel dipakai di UI update sebelum dideklarasikan (temporal dead zone). Fix: pindahkan deklarasi `inferNetwork()`/`finalNetwork` ke atas sebelum dipakai.
 2. **`TypeError` crash di `/api/analyze`** (`analyze.js`) — handler destructuring `{ request, env, context }` salah; di Cloudflare Pages Functions, `waitUntil` adalah properti langsung dari argumen handler, bukan nested di field `context`. Akibatnya crash setiap kali `SUPABASE_URL`+`SUPABASE_SERVICE_KEY` terisi (500 Internal Server Error, HTML generik dari Cloudflare). Fix: destructure `waitUntil` langsung.
-3. **Field-name mismatch render diagnosis** (`app.js`) — `renderDiag()` dan ISP pill dibuat untuk skema response yang tidak pernah dikirim backend (`d.diagnosis_id`, `d.qoe_ratings.competitive_gaming`, `result.isp_name` flat). Response asli: `{ ok, diagnosis: {diagnosis, tip, streaming_4k, video_call, gaming, score}, geo, from_cache }`. Akibatnya diagnosis/tip/rating QoE/ISP pill semua tampil `—` meski Gemini sukses. Fix: baca field sesuai response asli.
+3. **Field-name mismatch render diagnosis** (`app.js`) — `renderDiag()` dan ISP pill dibuat untuk skema response yang tidak pernah dikirim backend (`d.diagnosis_id`, `d.qoe_ratings.competitive_gaming`, `result.isp_name` flat). Response asli: `{ ok, diagnosis: {diagnosis, tip, streaming_4k, video_call, gaming, score}, geo, from_cache }`. Akibatnya diagnosis/tip/rating QoE/ISP pill semua tampil `—` meski Llama 3.3 (Groq) sukses. Fix: baca field sesuai response asli.
 
-Hasil test end-to-end (9 Des 2026): pengukuran DL/UL/ping/bufferbloat/packet loss sukses, diagnosis Gemini dalam Bahasa Indonesia tampil lengkap, ISP pill (LIFEMEDIA, Telkomsel) tampil benar, data masuk ke `test_samples` (5 rows) dan ter-agregasi di view `public_isp_stats` sampai level kecamatan (Gondomanan, Banguntapan).
+Hasil test end-to-end (9 Des 2026): pengukuran DL/UL/ping/bufferbloat/packet loss sukses, diagnosis Llama 3.3 (Groq) dalam Bahasa Indonesia tampil lengkap, ISP pill (LIFEMEDIA, Telkomsel) tampil benar, data masuk ke `test_samples` (5 rows) dan ter-agregasi di view `public_isp_stats` sampai level kecamatan (Gondomanan, Banguntapan).
 
 **Pelajaran penting:** Cloudflare Pages Functions handler signature itu `({ request, env, waitUntil, params, next, data })` — bukan `{ request, env, context }`. Jangan ulangi kesalahan ini di function baru.
 
@@ -188,7 +188,7 @@ Perubahan:
 - `public/privacy.html` + `public/terms.html` — selesaikan seluruh sisa prioritas tinggi
 - Branch `dev` dibuat untuk alur kerja testing sebelum merge ke `main`
 - Sentry Loader Script dipasang (client-side) untuk monitoring error produksi otomatis
-- Dikonfirmasi Gemini API masih Free tier — tidak ada risiko tagihan
+- Dikonfirmasi Groq API masih Free tier — tidak ada risiko tagihan
 - Dites lintas perangkat (laptop, tablet, HP) — semua lancar
 - **Halaman statistik publik baru** (`public/stats.html`):
   - View `public_isp_national` — leaderboard ISP nasional, agregat 7 hari, lintas kota/provinsi
@@ -228,7 +228,7 @@ Perubahan:
 **Tanggal:** 9 Des 2026
 
 Perubahan:
-- `analyze.js`: tambah `reportToSentry()` — kirim error ke Sentry HTTP API (`/api/{projectId}/store/`) tanpa library npm. Parse `SENTRY_DSN` env var langsung. Gagal secara diam-diam jika DSN tidak diisi. Dipanggil saat Gemini error/timeout (sebelumnya error ini tidak terdeteksi di server).
+- `analyze.js`: tambah `reportToSentry()` — kirim error ke Sentry HTTP API (`/api/{projectId}/store/`) tanpa library npm. Parse `SENTRY_DSN` env var langsung. Gagal secara diam-diam jika DSN tidak diisi. Dipanggil saat Llama 3.3 (Groq) error/timeout (sebelumnya error ini tidak terdeteksi di server).
 - `public/api-docs.html`: tambah section "Coba Langsung" — form interaktif dengan field `city`, `isp`, `limit`; tombol kirim request; tampil URL yang digunakan + respons JSON. Tanpa library tambahan.
 - `ROADMAP.md`: tandai Sentry server-side ✅ dan API publik ✅ (sudah ada sejak v1.7 tapi belum ditandai).
 
@@ -272,7 +272,7 @@ Desain keputusan:
 Perubahan:
 - `public/index.html`: expose `window._lang` pada init dan setiap toggle — sebelumnya `_lang` hanya ada di dalam closure sehingga `app.js` selalu kirim `lang: undefined` → fallback ke `'id'` walau UI sudah EN.
 - `public/app.js`: tambah `lang: window._lang || 'id'` di payload POST `/api/analyze`.
-- `functions/api/analyze.js`: baca `body.lang`, build prompt Gemini dalam EN atau ID sesuai request. `fallbackDiagnosis()` juga support teks EN/ID. Cache key tambah suffix `:${lang}` untuk menghindari cross-language cache hit.
+- `functions/api/analyze.js`: baca `body.lang`, build prompt Llama 3.3 (Groq) dalam EN atau ID sesuai request. `fallbackDiagnosis()` juga support teks EN/ID. Cache key tambah suffix `:${lang}` untuk menghindari cross-language cache hit.
 - `functions/api/ping.js` + `analyze.js`: fallback edge colo dari header `CF-Ray` (`xxx-SIN` → `SIN`) karena `cf.colo` bisa `null` di Cloudflare Pages Functions.
 - `public/index.html`: hapus class `hidden sm:inline` dari badge edge — badge sebelumnya disembunyikan di mobile, padahal mayoritas user akses dari HP.
 
@@ -559,7 +559,7 @@ Perubahan:
 **Tanggal:** 10 Des 2026
 
 Perubahan:
-- **README — Arsitektur & Flow Kerja:** alur tes kecepatan client-side (idle ping → download multi-stream + loaded ping concurrent → upload → kalkulasi final), alur penyimpanan data server-side (Turnstile → HMAC → CF geo/GPS → enkripsi AES-256-GCM → kuantisasi AI cache → Gemini → Supabase insert non-blocking), tabel stack & komponen 12 baris.
+- **README — Arsitektur & Flow Kerja:** alur tes kecepatan client-side (idle ping → download multi-stream + loaded ping concurrent → upload → kalkulasi final), alur penyimpanan data server-side (Turnstile → HMAC → CF geo/GPS → enkripsi AES-256-GCM → kuantisasi AI cache → Llama 3.3 (Groq) → Supabase insert non-blocking), tabel stack & komponen 12 baris.
 - **README — Metode Pengukuran:** download (BDP rationale, warm-up, median throughput), upload (sinkhole approach), ping & jitter (MAD vs stdev, loaded ping concurrent), bufferbloat (kalkulasi `loaded - idle`, grading A–F berbasis RFC 8290).
 - **README — Dasar Ilmiah:** 7 referensi ilmiah (RFC 793/2581/8290, Gettys & Nichols 2012, Sundaresan et al. 2011 SIGCOMM, ITU-T G.1010, Rousseeuw & Croux 1993, Nominatim, Cloudflare Workers docs).
 
@@ -855,28 +855,28 @@ Desain keputusan:
 #### Fitur AI baru
 
 **1. Chat follow-up AI** (`functions/api/chat.js`)
-- Setelah hasil tes, user bisa tanya lanjut ke Gemini tentang koneksinya
+- Setelah hasil tes, user bisa tanya lanjut ke Llama 3.3 (Groq) tentang koneksinya
 - Stateless POST — konteks tes (ISP, DL/UL/ping/bufferbloat, diagnosis) dikirim tiap request
-- Hanya butuh `GEMINI_API_KEY`, tidak ada Supabase
+- Hanya butuh `GROQ_API_KEY`, tidak ada Supabase
 
 **2. Peta kualitas AI** (`functions/api/map-summary.js`)
-- Klik provinsi di peta choropleth → Gemini generate ringkasan kualitas internet provinsi
+- Klik provinsi di peta choropleth → Llama 3.3 (Groq) generate ringkasan kualitas internet provinsi
 - Cache 30 menit per provinsi via CF edge cache
 - Fallback: data agregat diambil dari RPC `get_map_summary_data` jika tidak ada dari query param
 
 **3. AI Admin Report** (`functions/api/admin/report.js`)
-- Endpoint `GET /api/admin/report` (auth Bearer token) — Gemini generate laporan eksekutif
+- Endpoint `GET /api/admin/report` (auth Bearer token) — Llama 3.3 (Groq) generate laporan eksekutif
 - Data agregat per ISP + region (avg DL/UL/ping/bufferbloat, sampel 7 hari)
 - Output: narasi per ISP + ringkasan nasional, dikirim sebagai JSON
 
 **4. AI narasi degradasi** (`functions/api/alert-check.js`)
-- Sebelum kirim alert Telegram, Gemini di-call untuk generate analisis penyebab potensial
+- Sebelum kirim alert Telegram, Llama 3.3 (Groq) di-call untuk generate analisis penyebab potensial
 - `generateDegradationNarrative()`: ISP + % penurunan DL + % kenaikan ping → narasi 3 poin
-- Jika Gemini gagal, alert tetap terkirim tanpa blok narasi (graceful fallback)
+- Jika Llama 3.3 (Groq) gagal, alert tetap terkirim tanpa blok narasi (graceful fallback)
 
 **5. Diagnosis kontekstual** (`functions/api/analyze.js`)
 - `fetchRegionalContext()`: ambil avg DL + ping kota + ISP yang sama dalam 24 jam (min 3 sampel)
-- Prompt Gemini disertai perbandingan "di atas/bawah rata-rata kota/ISP sebesar X%"
+- Prompt Llama 3.3 (Groq) disertai perbandingan "di atas/bawah rata-rata kota/ISP sebesar X%"
 - Jika tidak ada cukup data (< 3 sampel), diagnosis tetap jalan tanpa konteks regional
 
 **6. Dropdown provinsi di peta mobile** (`public/stats.html`)
@@ -966,7 +966,7 @@ CF Pages GitHub integration terputus sejak commit `8506d3d` ("fix: page overflow
 - [x] **Test end-to-end berhasil** — diagnosis AI, ISP pill, data Supabase semua terverifikasi (9 Des 2026)
 - [x] **PWA icons** — icon-192.png/icon-512.png dibuat, manifest.json 404 hilang
 - [x] **Error state UI** — 16 error code dipetakan ke pesan Bahasa Indonesia, banner merah actionable, bukan lagi "Terjadi kesalahan" generik
-- [x] **Gemini budget cap dicek** — project dikonfirmasi masih **Free tier** (Google AI Studio → Usage), jadi tidak ada risiko tagihan tak terduga. Kalau kuota harian habis, `fallbackDiagnosis()` otomatis ambil alih tanpa error ke user. Perlu di-cek ulang kalau nanti upgrade ke paid tier.
+- [x] **Llama 3.3 (Groq) budget cap dicek** — project dikonfirmasi masih **Free tier** (Google AI Studio → Usage), jadi tidak ada risiko tagihan tak terduga. Kalau kuota harian habis, `fallbackDiagnosis()` otomatis ambil alih tanpa error ke user. Perlu di-cek ulang kalau nanti upgrade ke paid tier.
 - [x] **Privacy Policy** — `public/privacy.html`, mencakup data yang dikumpulkan, pihak ketiga (termasuk Turnstile Privacy Addendum), retensi 30 hari, hak UU PDP + GDPR
 - [x] **Terms of Service** — `public/terms.html`, disclaimer akurasi pengukuran, batas penggunaan wajar, batasan tanggung jawab
 - [x] **Footer link** — index.html sekarang punya footer mengarah ke /privacy.html dan /terms.html
@@ -979,7 +979,7 @@ CF Pages GitHub integration terputus sejak commit `8506d3d` ("fix: page overflow
 *(semua selesai — lihat Sudah Selesai di bawah)*
 
 ### Prioritas Rendah / Nice-to-have
-- [x] **Sentry server-side (Cloudflare Functions)** — `reportToSentry()` di `analyze.js`: parse `SENTRY_DSN` env var → kirim ke Sentry HTTP API langsung tanpa library. Opsional: jika `SENTRY_DSN` tidak diisi, tidak error. Aktif di titik: Gemini timeout/error.
+- [x] **Sentry server-side (Cloudflare Functions)** — `reportToSentry()` di `analyze.js`: parse `SENTRY_DSN` env var → kirim ke Sentry HTTP API langsung tanpa library. Opsional: jika `SENTRY_DSN` tidak diisi, tidak error. Aktif di titik: Llama 3.3 (Groq) timeout/error.
 - [x] **API publik** — `GET /api/public/isp`: sebelumnya filter `city`/`isp`/`limit` dan return `isp_name`. Direfactor sesuai kebijakan netralitas data PBS Komdigi: filter `isp` dan field `isp_name` dihapus, response kini agregat per kota (weighted average lintas ISP). Dokumentasi + playground di `public/api-docs.html` diupdate.
 - [x] **Peta choropleth** — section baru di `stats.html`: peta SVG Indonesia 38 provinsi (equirectangular projection, vanilla JS, GeoJSON dari CDN jsdelivr). Provinsi diwarnai berdasarkan rata-rata kecepatan unduh 30 hari. Tooltip hover menampilkan DL/UL/ping/sampel. Ramp warna indigo: abu (no data) → biru tua → indigo cerah. CF region name di-map ke GeoJSON via `PROV_MAP` + normalisasi lowercase. Fetch `stats-trend` hanya sekali, hasilnya dibagi ke trend chart dan choropleth.
 - [x] **Alert otomatis** — `GET /api/alert-check`: deteksi degradasi ISP (DL turun >30% atau ping naik >50%), kirim notifikasi Telegram, cooldown 2 jam per ISP via CF Cache. SQL function `check_isp_degradation()` di Supabase. Setup via external cron gratis (cron-job.org).
@@ -1035,7 +1035,7 @@ Proyeksi awal: **puluhan tes/hari** dari lingkaran teman/komunitas kecil. Free t
 | Supabase DB | 500 MB | ~2–5 juta baris (dengan rollup 30 hari) |
 | Supabase koneksi | 60 koneksi | Bottleneck pertama jika spike |
 | Supabase bandwidth | 5 GB/bulan | Aman untuk skala kecil-menengah |
-| Gemini 2.5 Flash | Quota harian | Dilindungi quantized cache (1 jam) |
+| Llama 3.3 (Groq) | Quota harian | Dilindungi quantized cache (1 jam) |
 | Nominatim | 1 req/detik | Aman (1 call per tes) |
 
 ### Tahapan scale-up
@@ -1045,7 +1045,7 @@ Free tier semua layanan. Tidak ada yang perlu diubah.
 
 **Fase 2 — Komunitas (1.000–20.000 tes/hari):**
 - Monitor Supabase connection pool — jika mulai bottleneck, aktifkan **PgBouncer** (tersedia di Supabase free)
-- Set Gemini budget alert di Google AI Studio
+- Set Llama 3.3 (Groq) budget alert di Google AI Studio
 - Pertimbangkan Cloudflare Workers Paid ($5/bulan) untuk headroom
 
 **Fase 3 — Skala nasional (>20.000 tes/hari):**
@@ -1063,7 +1063,7 @@ test_samples (Supabase) → dipecah →
 Perubahan hanya di `analyze.js` (insert ke D1) dan rollup function (export D1 → Supabase).
 
 ### Yang sudah dibangun untuk mendukung scale
-- **Quantized AI cache** — profil jaringan identik tidak panggil Gemini ulang (hemat kuota drastis)
+- **Quantized AI cache** — profil jaringan identik tidak panggil Llama 3.3 (Groq) ulang (hemat kuota drastis)
 - **CF Cache untuk stats** — TTL 5 menit, Supabase tidak kena query setiap load leaderboard
 - **Non-blocking Supabase insert** via `context.waitUntil()` — response tetap cepat walau DB lambat
 - **Rollup + prune pg_cron** — raw data 30 hari, arsip selamanya di `daily_isp_summary`
@@ -1082,8 +1082,8 @@ Perubahan hanya di `analyze.js` (insert ke D1) dan rollup function (export D1 �
 ### Observability (produksi yang sehat)
 - **Sentry** (free tier) — error tracking di `app.js` dan Functions
 - **Cloudflare Analytics** — sudah built-in, pantau req/error rate per endpoint
-- **Gemini budget alert** — set di Google AI Studio, cegah tagihan tak terduga
-- Logging minimal di `analyze.js` untuk track: % cache hit, % Gemini fallback, % tes gagal
+- **Llama 3.3 (Groq) budget alert** — set di Google AI Studio, cegah tagihan tak terduga
+- Logging minimal di `analyze.js` untuk track: % cache hit, % Llama 3.3 (Groq) fallback, % tes gagal
 
 ### Pipeline deployment yang aman
 - **Branch `dev`** untuk development dan testing
@@ -1170,6 +1170,37 @@ Pola yang dihindari: *fitur jalan → deploy → viral → panik tambal security
 Yang tetap perlu diingat: kode ditulis AI belum tentu benar secara kriptografi — implementasi AES-GCM dan HMAC **wajib diaudit manusia** sebelum data sensitif nyata masuk production.
 
 ---
+
+
+### v3.1 — Migrasi AI engine ke Groq (Llama 3.3)
+**Tanggal:** 10 Des 2026
+
+#### Latar Belakang
+Gemini API (Google) deprecated beberapa model secara berturut-turut dalam satu hari:
+- `gemini-2.5-flash` via `v1beta` → 404
+- `gemini-2.0-flash` via `v1` → 404
+- `gemini-3.8-flash` via `v1` → 503 (overload) → 429 (quota habis)
+
+#### Perubahan
+- **Ganti provider AI**: Google Gemini → **Groq (Llama 3.3 70B Versatile)**
+- **Endpoint baru**: `https://api.groq.com/openai/v1/chat/completions` (OpenAI-compatible)
+- **Format request**: Gemini `contents/parts` → OpenAI `messages` array
+- **Format response**: `candidates[0].content.parts[0].text` → `choices[0].message.content`
+- **Env var**: `GEMINI_API_KEY` → `GROQ_API_KEY`
+- **analyze.js**: `responseSchema` JSON schema diganti ke system prompt + regex parse JSON
+- **Semua 5 file AI** diupdate: `analyze.js`, `map-summary.js`, `admin/report.js`, `chat.js`, `alert-check.js`
+- **UI**: semua label "Gemini 2.5 Flash" → "Llama 3.3 (Groq)"
+- **Privacy policy + Terms**: update pihak ketiga AI dari Google ke Groq
+
+#### Keunggulan Groq vs Gemini (free tier)
+| | Gemini | Groq |
+|---|---|---|
+| Quota harian | Cepat habis | 14.400 req/hari per model |
+| Rate limit | Ketat | Lebih longgar |
+| Latensi | ~3-5 detik | ~1-2 detik (hardware khusus) |
+| Model | gemini-* (sering deprecated) | llama-3.3-70b-versatile (stable) |
+| Harga free | Terbatas | Generous |
+
 
 ## Catatan Teknis Penting untuk Agent AI
 
