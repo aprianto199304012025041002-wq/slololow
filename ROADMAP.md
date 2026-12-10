@@ -298,8 +298,8 @@ Env var baru (opsional):
 | API publik `/api/public/isp` | Perlu dikaji | Pertimbangkan apakah perlu dibatasi atau tetap terbuka |
 
 ### Rencana ke depan (berdasarkan keputusan ini):
-- [ ] **Refactor `stats.html`** — ubah dari leaderboard ISP ke statistik agregat per wilayah (provinsi/kabupaten/kecamatan), nama ISP disembunyikan dari tampilan publik
-- [ ] **Halaman admin** (`public/admin.html`) — autentikasi sederhana (token/password via env var), tampilkan data lengkap: ISP breakdown, leaderboard, alert log, peta dengan ISP overlay
+- [x] **Refactor `stats.html`** — ubah dari leaderboard ISP ke statistik agregat per wilayah (provinsi/kabupaten/kecamatan), nama ISP disembunyikan dari tampilan publik
+- [x] **Halaman admin** (`public/admin.html`) — autentikasi token via env var `ADMIN_TOKEN`, tampilkan data lengkap: ISP leaderboard 7 hari, aktivitas ISP 24 jam, status degradasi real-time + tombol cek manual. Endpoint: `/api/admin/stats` dan `/api/admin/degradation`.
 - [ ] **Indikator presisi lokasi** — tampilkan keterangan "lokasi dari GPS (akurat sampai kelurahan)" vs "lokasi dari CF/ISP (perkiraan kota)" di UI hasil tes dan statistik wilayah
 
 ---

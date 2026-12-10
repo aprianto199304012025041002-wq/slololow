@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0f1e">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin — SlololoW</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            surface: '#0a0f1e',
+            card:    '#111827',
+            border:  '#1f2937',
+          },
+          fontFamily: { mono: ['"JetBrains Mono"', 'monospace'] }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #0a0f1e; font-family: 'Inter', sans-serif; }
+    .skeleton { background: linear-gradient(90deg,#111827 25%,#1f2937 50%,#111827 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+  </style>
+</head>
+<body class="min-h-screen text-gray-100">
+
+  <!-- Login Screen -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center px-4">
+    <div class="bg-card border border-border rounded-2xl p-8 w-full max-w-sm space-y-6">
+      <div class="text-center">
+        <div class="text-3xl mb-2">🔒</div>
+        <h1 class="text-lg font-semibold text-white">Dashboard Internal</h1>
+        <p class="text-xs text-gray-500 mt-1">SlololoW — PBS Komdigi</p>
+      </div>
+      <div class="space-y-3">
+        <input id="tokenInput" type="password" placeholder="Masukkan admin token"
+          class="w-full bg-surface border border-border rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-indigo-500 font-mono">
+        <div id="loginError" class="hidden text-xs text-red-400 text-center">Token salah. Coba lagi.</div>
+        <button id="loginBtn" onclick="doLogin()"
+          class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm py-3 rounded-xl transition-colors">
+          Masuk
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard (hidden until login) -->
+  <div id="dashboard" class="hidden">
+    <main class="max-w-5xl mx-auto px-4 py-10 space-y-8">
+
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs bg-red-900/50 text-red-400 border border-red-800 px-2 py-0.5 rounded font-mono">INTERNAL</span>
+            <a href="/stats.html" class="text-xs text-gray-600 hover:text-gray-400">← Halaman Publik</a>
+          </div>
+          <h1 class="text-2xl font-semibold text-white mt-2">Dashboard Admin</h1>
+          <p class="text-sm text-gray-500 mt-1">Data lengkap termasuk nama penyelenggara layanan. Tidak untuk dipublikasikan.</p>
+        </div>
+        <button onclick="doLogout()" class="text-xs text-gray-600 hover:text-red-400 transition-colors">Keluar</button>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="summaryCards">
+        <div class="h-20 skeleton rounded-2xl"></div>
+        <div class="h-20 skeleton rounded-2xl"></div>
+        <div class="h-20 skeleton rounded-2xl"></div>
+        <div class="h-20 skeleton rounded-2xl"></div>
+      </div>
+
+      <!-- Degradation Alert -->
+      <section class="bg-card border border-border rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-border flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-red-400 inline-block animate-pulse"></span>
+          <span class="text-sm font-semibold">Status Degradasi ISP</span>
+          <span class="text-xs text-gray-500 ml-auto" id="degradCheckedAt">memuat…</span>
+          <button onclick="checkDegradation()" id="degradBtn"
+            class="ml-2 text-xs bg-surface border border-border hover:border-indigo-500 text-gray-400 hover:text-indigo-400 px-3 py-1 rounded-lg transition-colors">
+            Cek Sekarang
+          </button>
+        </div>
+        <div id="degradWrap" class="p-5">
+          <div class="h-16 skeleton rounded-lg"></div>
+        </div>
+      </section>
+
+      <!-- ISP Leaderboard -->
+      <section class="bg-card border border-border rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-border flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span>
+          <span class="text-sm font-semibold">Leaderboard ISP Nasional</span>
+          <span class="text-xs text-gray-500 ml-auto">7 hari terakhir</span>
+        </div>
+        <div id="ispWrap" class="overflow-x-auto">
+          <div class="p-5 space-y-2">
+            <div class="h-8 skeleton rounded-lg"></div>
+            <div class="h-8 skeleton rounded-lg"></div>
+            <div class="h-8 skeleton rounded-lg"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ISP 24h -->
+      <section class="bg-card border border-border rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-border flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></span>
+          <span class="text-sm font-semibold">Aktivitas ISP per Kota</span>
+          <span class="text-xs text-gray-500 ml-auto">24 jam terakhir</span>
+        </div>
+        <div id="dailyWrap" class="overflow-x-auto">
+          <div class="p-5 space-y-2">
+            <div class="h-8 skeleton rounded-lg"></div>
+            <div class="h-8 skeleton rounded-lg"></div>
+          </div>
+        </div>
+      </section>
+
+      <p class="text-xs text-gray-700 text-center">Data ini bersifat rahasia internal. Jangan dibagikan ke publik.</p>
+    </main>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const SESSION_KEY = 'slw_admin_token';
+
+    function emptyState(msg) {
+      return `<div class="p-6 text-center text-sm text-gray-500">${msg}</div>`;
+    }
+
+    // ── Auth ────────────────────────────────────────────────────────────────
+    async function doLogin() {
+      const token = $('tokenInput').value.trim();
+      if (!token) return;
+      $('loginBtn').textContent = 'Memeriksa…';
+      $('loginBtn').disabled = true;
+      $('loginError').classList.add('hidden');
+
+      try {
+        const res = await fetch(`/api/admin/stats?token=${encodeURIComponent(token)}`, {
+          signal: AbortSignal.timeout(8000),
+        });
+        if (res.status === 401) {
+          $('loginError').classList.remove('hidden');
+          $('loginBtn').textContent = 'Masuk';
+          $('loginBtn').disabled = false;
+          return;
+        }
+        sessionStorage.setItem(SESSION_KEY, token);
+        showDashboard(await res.json());
+      } catch {
+        $('loginError').textContent = 'Gagal terhubung ke server.';
+        $('loginError').classList.remove('hidden');
+        $('loginBtn').textContent = 'Masuk';
+        $('loginBtn').disabled = false;
+      }
+    }
+
+    function doLogout() {
+      sessionStorage.removeItem(SESSION_KEY);
+      $('loginScreen').classList.remove('hidden');
+      $('dashboard').classList.add('hidden');
+      $('tokenInput').value = '';
+    }
+
+    $('tokenInput').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+    // ── Dashboard ───────────────────────────────────────────────────────────
+    function showDashboard(data) {
+      $('loginScreen').classList.add('hidden');
+      $('dashboard').classList.remove('hidden');
+      renderSummary(data);
+      renderIsp(data.national);
+      renderDaily(data.daily);
+      checkDegradation();
+    }
+
+    function renderSummary(data) {
+      const cards = [
+        { label: 'Tes 24 Jam', value: data.meta?.total_samples_24h ?? '—', color: 'text-indigo-400' },
+        { label: 'ISP Aktif (7h)', value: data.meta?.active_isps ?? '—', color: 'text-green-400' },
+        { label: 'Provinsi (30h)', value: countProvinces(data.national), color: 'text-teal-400' },
+        { label: 'ISP per Kota (24h)', value: Array.isArray(data.daily) ? data.daily.length : '—', color: 'text-violet-400' },
+      ];
+      $('summaryCards').innerHTML = cards.map(c => `
+        <div class="bg-card border border-border rounded-2xl px-5 py-4">
+          <div class="text-2xl font-semibold ${c.color} font-mono">${c.value}</div>
+          <div class="text-xs text-gray-500 mt-1">${c.label}</div>
+        </div>`).join('');
+    }
+
+    function countProvinces(national) {
+      if (!Array.isArray(national)) return '—';
+      return new Set(national.map(r => r.region).filter(Boolean)).size || '—';
+    }
+
+    function renderIsp(rows) {
+      if (!Array.isArray(rows) || !rows.length) {
+        $('ispWrap').innerHTML = emptyState('Belum ada data ISP nasional (7 hari).');
+        return;
+      }
+      $('ispWrap').innerHTML = `
+        <table class="w-full text-xs">
+          <thead><tr class="border-b border-border text-gray-500">
+            <th class="px-4 py-2 text-left">#</th>
+            <th class="px-4 py-2 text-left">ISP</th>
+            <th class="px-4 py-2 text-left">Region</th>
+            <th class="px-4 py-2 text-right">↓ DL (Mbps)</th>
+            <th class="px-4 py-2 text-right">↑ UL (Mbps)</th>
+            <th class="px-4 py-2 text-right">Ping (ms)</th>
+            <th class="px-4 py-2 text-right">Packet Loss</th>
+            <th class="px-4 py-2 text-right">Bufferbloat</th>
+            <th class="px-4 py-2 text-right">Sampel</th>
+          </tr></thead>
+          <tbody class="text-gray-300">
+            ${rows.map((r, i) => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
+              <td class="px-4 py-2.5 text-gray-600">${i + 1}</td>
+              <td class="px-4 py-2.5 font-medium text-gray-200">${r.isp_name || '—'}</td>
+              <td class="px-4 py-2.5 text-gray-400">${r.region || '—'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps ?? '—'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps ?? '—'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms ?? '—'}</td>
+              <td class="px-4 py-2.5 text-right text-gray-400">${r.avg_packet_loss_pct != null ? r.avg_packet_loss_pct + '%' : '—'}</td>
+              <td class="px-4 py-2.5 text-right text-gray-400">${r.common_bloat_grade || '—'}</td>
+              <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    function renderDaily(rows) {
+      if (!Array.isArray(rows) || !rows.length) {
+        $('dailyWrap').innerHTML = emptyState('Belum ada aktivitas ISP 24 jam terakhir.');
+        return;
+      }
+      $('dailyWrap').innerHTML = `
+        <table class="w-full text-xs">
+          <thead><tr class="border-b border-border text-gray-500">
+            <th class="px-4 py-2 text-left">ISP</th>
+            <th class="px-4 py-2 text-right">↓ DL (Mbps)</th>
+            <th class="px-4 py-2 text-right">↑ UL (Mbps)</th>
+            <th class="px-4 py-2 text-right">Ping (ms)</th>
+            <th class="px-4 py-2 text-right">Packet Loss</th>
+            <th class="px-4 py-2 text-right">Bufferbloat</th>
+            <th class="px-4 py-2 text-right">Sampel</th>
+          </tr></thead>
+          <tbody class="text-gray-300">
+            ${rows.map(r => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
+              <td class="px-4 py-2.5 font-medium text-gray-200">${r.isp_name || '—'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.avg_download_mbps ?? '—'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.avg_upload_mbps ?? '—'}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.avg_idle_ping_ms ?? '—'}</td>
+              <td class="px-4 py-2.5 text-right text-gray-400">${r.avg_packet_loss_pct != null ? r.avg_packet_loss_pct + '%' : '—'}</td>
+              <td class="px-4 py-2.5 text-right text-gray-400">${r.common_bloat_grade || '—'}</td>
+              <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    async function checkDegradation() {
+      const token = sessionStorage.getItem(SESSION_KEY);
+      if (!token) return;
+      $('degradBtn').textContent = 'Memeriksa…';
+      $('degradBtn').disabled = true;
+      $('degradWrap').innerHTML = `<div class="h-16 skeleton rounded-lg"></div>`;
+      try {
+        const res  = await fetch(`/api/admin/degradation?token=${encodeURIComponent(token)}`, {
+          signal: AbortSignal.timeout(10000),
+        });
+        const data = await res.json();
+        const t    = data.checked_at ? new Date(data.checked_at).toLocaleString('id-ID') : '—';
+        $('degradCheckedAt').textContent = `Dicek: ${t}`;
+
+        if (!data.degraded || !data.degraded.length) {
+          $('degradWrap').innerHTML = `
+            <div class="flex items-center gap-3 p-4 bg-green-900/20 border border-green-800/50 rounded-xl">
+              <span class="text-2xl">✅</span>
+              <div>
+                <div class="text-sm font-medium text-green-400">Semua ISP Normal</div>
+                <div class="text-xs text-gray-500 mt-0.5">Tidak ada degradasi terdeteksi pada 1 jam terakhir.</div>
+              </div>
+            </div>`;
+        } else {
+          $('degradWrap').innerHTML = `
+            <div class="space-y-3">
+              <div class="flex items-center gap-2 text-sm text-red-400 font-medium">
+                <span>🚨</span> ${data.degraded.length} ISP terdeteksi degradasi
+              </div>
+              <table class="w-full text-xs">
+                <thead><tr class="border-b border-border text-gray-500">
+                  <th class="px-3 py-2 text-left">ISP</th>
+                  <th class="px-3 py-2 text-right">DL Terkini</th>
+                  <th class="px-3 py-2 text-right">DL Baseline</th>
+                  <th class="px-3 py-2 text-right">↓ Drop</th>
+                  <th class="px-3 py-2 text-right">Ping Terkini</th>
+                  <th class="px-3 py-2 text-right">Ping Baseline</th>
+                  <th class="px-3 py-2 text-right">↑ Naik</th>
+                  <th class="px-3 py-2 text-right">Sampel</th>
+                </tr></thead>
+                <tbody class="text-gray-300">
+                  ${data.degraded.map(r => `<tr class="border-b border-border/50">
+                    <td class="px-3 py-2.5 font-medium text-red-300">${r.isp_name}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-red-400">${r.recent_dl} Mbps</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-gray-400">${r.baseline_dl} Mbps</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-red-400">${r.dl_drop_pct > 0 ? r.dl_drop_pct + '%' : '—'}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-orange-400">${r.recent_ping} ms</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-gray-400">${r.baseline_ping} ms</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-orange-400">${r.ping_increase_pct > 0 ? r.ping_increase_pct + '%' : '—'}</td>
+                    <td class="px-3 py-2.5 text-right text-gray-500">${r.recent_n}/${r.baseline_n}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>`;
+        }
+      } catch {
+        $('degradWrap').innerHTML = emptyState('Gagal memuat status degradasi. Coba lagi.');
+      } finally {
+        $('degradBtn').textContent = 'Cek Sekarang';
+        $('degradBtn').disabled = false;
+      }
+    }
+
+    // ── Auto-login jika token masih tersimpan di session ───────────────────
+    (async () => {
+      const saved = sessionStorage.getItem(SESSION_KEY);
+      if (!saved) return;
+      try {
+        const res = await fetch(`/api/admin/stats?token=${encodeURIComponent(saved)}`, {
+          signal: AbortSignal.timeout(8000),
+        });
+        if (res.ok) showDashboard(await res.json());
+        else sessionStorage.removeItem(SESSION_KEY);
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

@@ -105,6 +105,7 @@ git push origin main
 | `ALERT_SECRET` | *(opsional)* Rahasia untuk proteksi endpoint `/api/alert-check` |
 | `TELEGRAM_BOT_TOKEN` | *(opsional)* Token bot Telegram untuk notifikasi degradasi ISP |
 | `TELEGRAM_CHAT_ID` | *(opsional)* Chat ID tujuan notifikasi Telegram (bisa group/channel) |
+| `ADMIN_TOKEN` | Token untuk akses dashboard internal `/admin` (wajib untuk fitur admin) |
 
 6. Klik **Save and Deploy** → selesai!
 
