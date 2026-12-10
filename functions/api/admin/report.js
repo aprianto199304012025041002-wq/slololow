@@ -19,8 +19,8 @@ export async function onRequestGet({ request, env }) {
 
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
     return json(500, { error: 'supabase_not_configured' });
-  if (!env.AI)
-    return json(500, { error: 'ai_not_configured' });
+  if (!env.GEMINI_API_KEY)
+    return json(500, { error: 'gemini_not_configured' });
 
   try {
     // Ambil agregat per ISP
@@ -99,11 +99,28 @@ Tulis laporan eksekutif dalam format berikut:
 
 Gunakan bahasa formal, padat, dan berbasis data. Maksimum 250 kata.`;
 
-    const aiRes = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 600,
+    const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${env.GEMINI_API_KEY}`;
+    const GEMINI_BODY = JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.4, maxOutputTokens: 600 },
     });
-    const report = (aiRes.response || '').trim() || null;
+    let geminiRes = await fetch(GEMINI_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: GEMINI_BODY, signal: AbortSignal.timeout(12000),
+    });
+    if (geminiRes.status === 503) {
+      await new Promise(r => setTimeout(r, 2500));
+      geminiRes = await fetch(GEMINI_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: GEMINI_BODY, signal: AbortSignal.timeout(12000),
+      });
+    }
+    if (!geminiRes.ok) {
+      const errBody = await geminiRes.text().catch(() => '');
+      return json(502, { error: `gemini_${geminiRes.status}`, detail: errBody.slice(0, 300) });
+    }
+    const gd     = await geminiRes.json();
+    const report = gd.candidates?.[0]?.content?.parts?.[0]?.text || null;
 
     return json(200, {
       ok: true,

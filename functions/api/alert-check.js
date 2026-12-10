@@ -18,8 +18,8 @@
  * Cooldown: 2 jam per ISP via CF Cache (tidak spam alert ISP yang sama)
  */
 
-async function generateDegradationNarrative(isp, ai) {
-  if (!ai) return null;
+async function generateDegradationNarrative(isp, geminiApiKey) {
+  if (!geminiApiKey) return null;
   const prompt = `Kamu adalah analis jaringan internet PBS Komdigi Indonesia.
 Terdeteksi degradasi performa ISP berdasarkan data crowdsource speed test:
 
@@ -37,11 +37,21 @@ Berikan dalam Bahasa Indonesia formal (maks 3 kalimat):
 Jawab langsung tanpa heading.`;
 
   try {
-    const res = await ai.run('@cf/meta/llama-3.1-8b-instruct', {
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 200,
-    });
-    return (res.response || '').trim() || null;
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${geminiApiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 200, temperature: 0.3 },
+        }),
+        signal: AbortSignal.timeout(10000),
+      }
+    );
+    if (!r.ok) return null;
+    const data = await r.json();
+    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
   } catch { return null; }
 }
 
@@ -140,7 +150,7 @@ export async function onRequestGet({ request, env }) {
     }
 
     if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-      const narrative = await generateDegradationNarrative(isp, env.AI);
+      const narrative = await generateDegradationNarrative(isp, env.GEMINI_API_KEY);
       await sendTelegram(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_CHAT_ID, isp, narrative).catch(() => {});
     }
 

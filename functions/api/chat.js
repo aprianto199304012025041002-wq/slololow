@@ -10,7 +10,7 @@ export async function onRequestPost({ request, env }) {
     'Content-Type': 'application/json',
   };
 
-  if (!env.AI) {
+  if (!env.GEMINI_API_KEY) {
     return new Response(JSON.stringify({ ok: false, error: 'ai_unavailable' }), { status: 503, headers: cors });
   }
 
@@ -52,19 +52,25 @@ Pertanyaan pengguna: ${question}`;
     : 'Kamu adalah asisten kualitas jaringan internet yang membantu. Jawab pertanyaan pengguna tentang hasil tes internet mereka secara ringkas (maks 3 kalimat). Jadikan jawaban spesifik terhadap data mereka. Jangan ulangi semua metrik di jawaban.';
 
   try {
-    const r = { ok: true, _cfai: true };
-    const _aiRes = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
-      messages: [
-        { role: 'system',    content: systemPrompt },
-        { role: 'assistant', content: lang === 'en' ? 'Understood. I will answer concisely based on their test data.' : 'Baik, saya akan menjawab ringkas berdasarkan data tes mereka.' },
-        { role: 'user',      content: ctxBlock },
-      ],
-      max_tokens: 256,
-    }
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            { role: 'user',  parts: [{ text: systemPrompt }] },
+            { role: 'model', parts: [{ text: lang === 'en' ? 'Understood. I will answer concisely based on their test data.' : 'Baik, saya akan menjawab ringkas berdasarkan data tes mereka.' }] },
+            { role: 'user',  parts: [{ text: ctxBlock }] },
+          ],
+          generationConfig: { maxOutputTokens: 256, temperature: 0.4 },
+        }),
+        signal: AbortSignal.timeout(15000),
+      }
     );
-    if (!r.ok && !r._cfai) throw new Error('ai_error');
-    // CF AI — no JSON parse needed
-    const answer = _aiRes.response?.trim() || '';
+    if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`gemini_${r.status}: ${eb.slice(0,100)}`); }
+    const data = await r.json();
+    const answer = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
     if (!answer) throw new Error('empty_response');
     return new Response(JSON.stringify({ ok: true, answer }), { headers: cors });
   } catch (e) {

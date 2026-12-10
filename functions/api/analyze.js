@@ -256,19 +256,39 @@ function quantizedKey(asn, city, dl, ping, bloat) {
   return `ai_diag:${asn}:${city}:${dlB}:${pingB}:${bloat || 'X'}`;
 }
 
-async function callGemini(payload, _apiKey, env) {
-  const systemMsg = 'Respond ONLY with valid JSON matching this schema: {"diagnosis":string,"tip":string,"streaming_4k":"Excellent"|"Good"|"Fair"|"Poor","video_call":"Excellent"|"Good"|"Fair"|"Poor","gaming":"Excellent"|"Good"|"Fair"|"Poor","score":number}. No markdown, no explanation.';
-  const res = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
-    messages: [
-      { role: 'system', content: systemMsg },
-      { role: 'user',   content: payload },
-    ],
-    max_tokens: 400,
-  });
-  const text = res.response || '';
-  const jsonMatch = text.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error('ai_no_json');
-  return JSON.parse(jsonMatch[0]);
+async function callGemini(payload, apiKey) {
+  const schema = {
+    type: 'OBJECT',
+    properties: {
+      diagnosis:    { type: 'STRING' },
+      tip:          { type: 'STRING' },
+      streaming_4k: { type: 'STRING', enum: ['Excellent','Good','Fair','Poor'] },
+      video_call:   { type: 'STRING', enum: ['Excellent','Good','Fair','Poor'] },
+      gaming:       { type: 'STRING', enum: ['Excellent','Good','Fair','Poor'] },
+      score:        { type: 'NUMBER' },
+    },
+    required: ['diagnosis','tip','streaming_4k','video_call','gaming','score'],
+  };
+  const r = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: payload }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: schema,
+          temperature: 0.3,
+          maxOutputTokens: 400,
+        },
+      }),
+      signal: AbortSignal.timeout(8000),
+    }
+  );
+  if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`gemini_${r.status}: ${eb.slice(0,150)}`); }
+  const d = await r.json();
+  return JSON.parse(d.candidates[0].content.parts[0].text);
 }
 
 function fallbackDiagnosis(d, cf, lang) {
@@ -450,7 +470,7 @@ Data koneksi:
 Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas untuk 4K streaming / video call / gaming, dan skor kualitas 0–100. Jika tersedia data perbandingan regional, sebutkan apakah koneksi ini di atas atau di bawah rata-rata kota.`;
 
     try {
-      diag = await callGemini(prompt, null, env);
+      diag = await callGemini(prompt, env.GEMINI_API_KEY);
     } catch (geminiErr) {
       reportToSentry(env.SENTRY_DSN, geminiErr, { endpoint: 'analyze', step: 'gemini' });
       diag = fallbackDiagnosis({ ...body, download_mbps: metrics.dl, idle_ping_ms: metrics.ping }, geo, lang);

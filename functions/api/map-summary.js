@@ -23,7 +23,7 @@ export async function onRequestGet({ request, env }) {
     return new Response(JSON.stringify({ ...data, from_cache: true }), { headers: cors });
   }
 
-  if (!env.AI) {
+  if (!env.GEMINI_API_KEY) {
     return new Response(JSON.stringify({ ok: false, error: 'ai_unavailable' }), { status: 503, headers: cors });
   }
 
@@ -79,11 +79,21 @@ Berikan dalam Bahasa Indonesia formal (maks 4 kalimat):
 Jangan sebutkan nama ISP. Jadikan informatif untuk pembuat kebijakan.`;
 
   try {
-    const aiRes  = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 250,
-    });
-    const summary = (aiRes.response || '').trim();
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 250, temperature: 0.3 },
+        }),
+        signal: AbortSignal.timeout(15000),
+      }
+    );
+    if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`gemini_${r.status}: ${eb.slice(0,200)}`); }
+    const data    = await r.json();
+    const summary = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
     if (!summary) throw new Error('empty');
 
     const result = { ok: true, region, summary, meta: { dl, ul, ping, n: samples } };
