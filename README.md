@@ -21,8 +21,8 @@ Tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** mengguna
 | **Cloudflare `request.cf`** | ISP/kota/ASN/region dari edge Cloudflare — tanpa GeoIP API pihak ketiga |
 | **Error state UI** | 16 jenis error dipetakan ke pesan Bahasa Indonesia yang jelas |
 | **Sentry monitoring** | Error tracking client-side otomatis |
-| **Statistik wilayah** | Statistik agregat per provinsi (tanpa ranking ISP) + grafik tren + peta choropleth |
-| **Dashboard admin** | Halaman `/admin` untuk petugas Komdigi — data ISP lengkap, alert degradasi, auth token, toggle bahasa ID/EN, dark/light theme, sortable table, expand row detail, export CSV, limit selector 100/200/500 |
+| **Statistik wilayah** | Statistik agregat per provinsi (tanpa ranking ISP) + grafik tren per jam + peta choropleth - semua data 24 jam terakhir |
+| **Dashboard admin** | Halaman `/admin` untuk petugas Komdigi — data ISP lengkap, alert degradasi, auth token, toggle bahasa ID/EN, dark/light theme, sortable table, expand row detail, export CSV, limit selector 100/200/500, period selector 24j/7h/30h, tren per jam (1d) atau per hari (7d/30d) |
 | **Indikator presisi lokasi** | Badge GPS/CF di hasil tes — bedakan lokasi akurat (GPS) vs perkiraan kota (CF) |
 | **Badge lokasi** | Tampilkan nama kelurahan/kecamatan (GPS) atau kota (CF) di badge hasil tes |
 | **Stage-based layout** | Pre-test: gauge fullscreen centered, footer selalu terlihat (flexbox). Saat tes: gauge mengecil. Selesai: panel hasil animate in satu per satu |

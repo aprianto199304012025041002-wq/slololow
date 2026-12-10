@@ -418,6 +418,41 @@ Desain keputusan:
 
 ---
 
+### v2.23 — Default 24 jam + tren per jam
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- **Default time range seluruh halaman: 24 jam (1d)**
+  - `admin/stats.js`: default period `'7d'` → `'1d'`
+  - `admin/samples.js`: default hours `168` → `24`
+  - `admin.html`: `_period`, option `selected`, semua fetch (login + auto-login) default ke `'1d'`
+  - `stats.html`: fetch `/api/stats-trend?hours=24`
+- **Tren per jam saat 24 jam**
+  - `stats-trend.js`: terima `?hours=` param; `hours <= 48` → query RPC `get_province_trend_hourly` (granularity `'hour'`), else view `public_province_trend` (granularity `'day'`). Cache key per-hours. Response berubah dari array ke `{ rows, granularity }`.
+  - `renderTrend(rows, granularity)` di `stats.html` dan `admin.html`: sumbu-x `HH:00` saat hourly, `DD/MM` saat daily. Max 12 tick label.
+  - Admin: `loadTrend()` kirim `?hours=` sesuai `_period`; `onPeriodChange()` reload trend + map + subtitle.
+- **Subtitle + anotasi dinamis**
+  - `trend_sub`, `map_sub` di admin jadi function key — tampilkan period aktif
+  - `trend_note` di admin jadi function key — "per jam" saat hourly, "per hari" saat daily
+  - `note_trend` di stats.html: "per jam (24 jam terakhir)"
+  - Footer stats.html: "Semua data: 24 jam terakhir"
+  - Semua label "30 hari" di stats.html diganti "24 jam"
+- **SQL baru di Supabase** (wajib dijalankan sekali):
+  ```sql
+  CREATE OR REPLACE FUNCTION get_province_trend_hourly(p_since timestamptz)
+  RETURNS TABLE(hour timestamptz, region text, avg_download_mbps numeric,
+    avg_upload_mbps numeric, avg_idle_ping_ms numeric, total_samples bigint)
+  LANGUAGE sql STABLE SECURITY DEFINER AS $$
+    SELECT DATE_TRUNC('hour', created_at), region,
+      ROUND(AVG(download_mbps)::numeric,2), ROUND(AVG(upload_mbps)::numeric,2),
+      ROUND(AVG(idle_ping_ms)::numeric,2), COUNT(*)
+    FROM test_samples
+    WHERE created_at >= p_since AND region IS NOT NULL AND download_mbps IS NOT NULL
+    GROUP BY 1,2 ORDER BY 1 ASC;
+  $$;
+  GRANT EXECUTE ON FUNCTION get_province_trend_hourly(timestamptz) TO anon;
+  ```
+
 ### v2.22 — Bahasa ID/EN di admin.html + admin powerful v3
 **Tanggal:** 10 Des 2026
 
