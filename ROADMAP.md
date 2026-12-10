@@ -364,6 +364,19 @@ Desain keputusan:
 
 ---
 
+### v2.9 — Perbaikan tampilan tabel per kota stats
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/stats.html`: hapus kolom "Kecamatan" dari tabel per kota — kecamatan kini tampil sebagai sub-label kecil di bawah nama kota (hanya jika ada data). Tabel lebih ringkas, granularitas tetap terjaga.
+- `supabase_schema.sql` + Supabase: view `public_isp_stats` diupdate — `REGEXP_REPLACE` strip prefix "Kota " / "Kabupaten " agar "Kota Yogyakarta" dan "Yogyakarta" merge jadi satu entry. `location_source` diperbaiki: baris dengan `gps_accuracy_m IS NULL` dikembalikan ke `'cf'` (sebelumnya salah di-set `'gps'` oleh UPDATE massal yang keliru).
+
+Desain keputusan:
+- **Kenapa kecamatan jadi sub-label, bukan kolom?** — Kolom kecamatan memakan lebar layar dan sering kosong (`—`). Sub-label hanya muncul jika ada data, lebih clean di mobile. Granularitas tetap ada karena view masih group by kecamatan.
+- **Kenapa strip "Kota "/"Kabupaten "?** — Nominatim Indonesia konsisten mengembalikan prefix ini di `state_district`, tapi CF tidak. Tanpa normalisasi, "Kota Yogyakarta" dan "Yogyakarta" dianggap dua kota berbeda oleh GROUP BY.
+
+---
+
 ### v2.7 — Polish layout: spacing, centering, flexbox
 **Tanggal:** 10 Des 2026
 
