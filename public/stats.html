@@ -529,6 +529,32 @@
         if (engKey !== idKey && provData[idKey]) provData[engKey] = provData[idKey];
       }
 
+      // Populate dropdown segera dari data Supabase — tidak tunggu GeoJSON
+      {
+        const sel = document.getElementById('mapProvSel');
+        if (sel) {
+          // Kumpulkan nama display unik: pakai PROV_MAP display name atau region itu sendiri
+          const displayNames = new Map(); // displayName → { dl, ul, ping, n }
+          for (const r of rows) {
+            if (!r.region) continue;
+            const displayName = PROV_MAP[r.region] || r.region;
+            const key = normProv(displayName);
+            if (!displayNames.has(displayName) && provData[key]) {
+              displayNames.set(displayName, { ...provData[key], rawName: displayName });
+            }
+          }
+          const sorted = [...displayNames.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+          sel.innerHTML = '<option value="">— Pilih provinsi —</option>';
+          sorted.forEach(([name]) => {
+            const o = document.createElement('option');
+            o.value = name; o.textContent = name;
+            sel.appendChild(o);
+          });
+          // Simpan ke window untuk onMapProvSelect
+          window._mapProvDataFull = { normProv, provData, PROV_MAP };
+        }
+      }
+
       const speeds = Object.values(provData).map(d => d.dl);
       const maxDl = Math.max(50, ...speeds);
 
@@ -639,9 +665,8 @@ for (const feature of geo.features) {
 
           wrap.innerHTML = '';
           wrap.appendChild(svg);
-          // Simpan ke window untuk onMapProvSelect + populate dropdown
-          window._mapProvDataFull = { normProv, provData, PROV_MAP };
-          populateMapDropdown(provData);
+          // _mapProvDataFull sudah di-set sebelum fetch GeoJSON
+          // rawName dari GeoJSON disimpan ke provData untuk referensi klik peta
 
           // Legend
           const legend = document.createElement('div');
