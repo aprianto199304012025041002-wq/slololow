@@ -346,6 +346,23 @@ Desain keputusan:
 
 ---
 
+### v2.7 — Polish layout: spacing, centering, flexbox
+**Tanggal:** 10 Des 2026
+
+Perubahan:
+- `public/index.html`: pre-test layout menggunakan flexbox murni — `body` flex column, `main` flex:1, `footer` flex-shrink:0, `#stageHero` flex:1. Footer selalu terlihat tanpa scroll di semua device dan browser, tanpa kalkulasi `svh`/`vh` yang bisa meleset.
+- `public/index.html`: hapus `doneSummary` bar — angka DL/UL/Ping tidak lagi tampil dua kali (sekali di hero, sekali di panelMetrics).
+- `public/index.html`: `panelActivity` tidak muncul sebelum tes pertama — `loadLeaderboard(false)` di page init hanya prefetch data tanpa show panel.
+- `public/index.html`: gap antar kartu diperkecil — grid 3 kartu `gap-2.5→gap-2`, extraRow `gap-2→gap-1.5` dengan `mt-2`.
+- `public/index.html`: `margin-top: 1rem` pada `.results-panel.show` agar panel tidak bersentuhan.
+- `public/index.html`: gauge centering — `pb-6→pb-4`, `tracking-tighter→tracking-tight`, font gauge mengecil ke `2.25rem` saat active state.
+
+Desain keputusan:
+- **Kenapa flexbox, bukan kalkulasi `svh`?** — `100svh` pada Android Chrome masih tidak reliable antar versi dan device (tergantung apakah address bar visible/hidden, navigation gesture mode, dll). Flexbox menyerahkan kalkulasi ke browser — lebih robust dan zero magic number.
+- **Kenapa `loadLeaderboard(false)` di init?** — Data di-prefetch agar saat panel muncul setelah tes, data sudah siap tanpa loading delay. Tapi panel disembunyikan sampai tes pertama selesai agar pre-test screen bersih.
+
+---
+
 ## Rencana ke Depan
 
 ### Prioritas Tinggi (sebelum promosi publik)
