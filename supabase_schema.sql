@@ -421,3 +421,20 @@ GROUP BY isp_name, city_fixed, region_fixed, kecamatan, kelurahan
 ORDER BY total_samples DESC;
 
 GRANT SELECT ON public_isp_stats TO anon, authenticated;
+
+-- ── Migration 20261211: Data Quality ─────────────────────────
+-- (lihat supabase/migrations/20261211_data_quality.sql untuk detail)
+
+ALTER TABLE test_samples ADD COLUMN IF NOT EXISTS geo_source    TEXT;
+ALTER TABLE test_samples ADD COLUMN IF NOT EXISTS invalid_reason TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_valid_sample_per_minute
+  ON test_samples (ip_daily_hash, DATE_TRUNC('minute', created_at))
+  WHERE is_valid_sample = true AND ip_daily_hash IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION get_db_size_mb()
+RETURNS float8
+LANGUAGE sql STABLE SECURITY DEFINER AS $$
+  SELECT pg_database_size(current_database())::float8 / 1024 / 1024;
+$$;
+GRANT EXECUTE ON FUNCTION get_db_size_mb() TO service_role;
