@@ -126,6 +126,8 @@
         exp_cpu: 'CPU cores', exp_ram: 'RAM',
         exp_valid: 'Valid sample', exp_yes: 'Ya', exp_no: 'Tidak',
         exp_asn: 'ASN', exp_country: 'Country',
+        nodata: 'Tidak ada data.',
+        h2h_min: 'Data ISP belum cukup.',
       },
       en: {
         // Auth
@@ -204,6 +206,8 @@
         exp_cpu: 'CPU cores', exp_ram: 'RAM',
         exp_valid: 'Valid sample', exp_yes: 'Yes', exp_no: 'No',
         exp_asn: 'ASN', exp_country: 'Country',
+        nodata: 'No data.',
+        h2h_min: 'Not enough ISP data.',
       }
     };
 
@@ -564,7 +568,7 @@
       const nWrap = $('netDistWrap'), eWrap = $('edgeDistWrap');
       if (!nWrap || !eWrap) return;
 
-      if (!network?.length) { nWrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; }
+      if (!network?.length) { nWrap.innerHTML = `<p class="text-xs text-gray-600">${t('nodata')}</p>`; }
       else {
         const total = network.reduce((s,r) => s + r.count, 0);
         const maxN = network[0].count;
@@ -574,7 +578,7 @@
         }).join('');
       }
 
-      if (!edge?.length) { eWrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; }
+      if (!edge?.length) { eWrap.innerHTML = `<p class="text-xs text-gray-600">${t('nodata')}</p>`; }
       else {
         const maxE = edge[0].count;
         const coloColor = s => { let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%360; return `hsl(${h},60%,55%)`; };
@@ -585,7 +589,7 @@
     // ── 2. 24h activity heatmap ───────────────────────────────────────────
     function renderHourDist(hours) {
       const wrap = $('hourDistWrap');
-      if (!wrap || !hours?.length) { if(wrap) wrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; return; }
+      if (!wrap || !hours?.length) { if(wrap) wrap.innerHTML = `<p class="text-xs text-gray-600">${t('nodata')}</p>`; return; }
 
       const maxH = Math.max(...hours.map(h => h.count), 1);
       const W = 760, barW = Math.floor(W / 24), gap = 2;
@@ -669,7 +673,7 @@
         .sort((a,b) => (b.total_samples||0) - (a.total_samples||0))
         .slice(0, 12);
 
-      if (!rows.length) { wrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; return; }
+      if (!rows.length) { wrap.innerHTML = `<p class="text-xs text-gray-600">${t('nodata')}</p>`; return; }
 
       let html = '<div class="space-y-2">';
       html += `<div class="flex gap-3 mb-3 text-xs">${BLOAT_GRADES.map(g =>
@@ -701,7 +705,7 @@
     // ── 5. Top kabupaten/kota ─────────────────────────────────────────────
     function renderKabDist(kabupaten) {
       const wrap = $('kabDistWrap');
-      if (!wrap || !kabupaten?.length) { if(wrap) wrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; return; }
+      if (!wrap || !kabupaten?.length) { if(wrap) wrap.innerHTML = `<p class="text-xs text-gray-600">${t('nodata')}</p>`; return; }
 
       const maxCount = kabupaten[0].count;
 
@@ -1465,7 +1469,7 @@
     function renderH2H() {
       const wrap = $('h2hWrap');
       const rows = (_data?.national || []).filter(r => r.isp_name && r.avg_download_mbps != null);
-      if (rows.length < 2) { wrap.innerHTML = '<p class="text-xs text-gray-600 pb-2">Data ISP belum cukup.</p>'; return; }
+      if (rows.length < 2) { wrap.innerHTML = `<p class="text-xs text-gray-600 pb-2">${t('h2h_min')}</p>`; return; }
       const sorted = [...rows].sort((x,y) => (y.avg_download_mbps||0) - (x.avg_download_mbps||0));
       const ra = sorted[0];
       const rb = sorted[sorted.length - 1];
