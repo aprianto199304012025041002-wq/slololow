@@ -8,6 +8,7 @@
 import { fixRegion, inferNetworkByASN } from '../../_lib/geo.js';
 import { sbJsonHeaders }               from '../../_lib/supabase.js';
 import { reverseGeocode }              from '../../_lib/nominatim.js';
+import { makeLogger }                  from '../../_lib/logger.js';
 
 /* ── Helpers ─────────────────────────────────────────────────── */
 
@@ -89,11 +90,15 @@ async function checkRateLimit(ipHash) {
   }));
 }
 
-function outlierReason(dl, ul, ping, loss) {
-  if (ul != null && ul === 0)      return { id: 'Upload tidak terdeteksi — koneksi mungkin terputus saat tes. Coba ulangi tes di tempat yang sama.', en: 'Upload was zero — connection may have dropped during the test. Please try again.' };
-  if (loss != null && loss >= 100) return { id: 'Packet loss 100% — koneksi terputus selama tes berlangsung. Periksa kabel/WiFi lalu ulangi.', en: '100% packet loss — connection dropped during the test. Check your cable/WiFi and retry.' };
-  if (dl != null && dl < 0.5)     return { id: `Download sangat rendah (${dl.toFixed(2)} Mbps) — sinyal lemah atau interferensi tinggi. Coba pindah lokasi atau hubungi ISP.`, en: `Download extremely low (${dl.toFixed(2)} Mbps) — weak signal or heavy interference. Try moving closer to your router or contact your ISP.` };
-  if (ping != null && ping > 5000) return { id: `Ping timeout (${ping.toFixed(0)} ms) — server tidak terjangkau dengan baik. Periksa koneksi dan coba lagi.`, en: `Ping timeout (${ping.toFixed(0)} ms) — server unreachable. Check your connection and retry.` };
+function outlierReason(dl, ul, ping, loss, jitter) {
+  if (ul != null && ul === 0)       return { id: 'Upload tidak terdeteksi — koneksi mungkin terputus saat tes. Coba ulangi tes di tempat yang sama.', en: 'Upload was zero — connection may have dropped during the test. Please try again.', code: 'ul_zero' };
+  if (loss != null && loss >= 100)  return { id: 'Packet loss 100% — koneksi terputus selama tes berlangsung. Periksa kabel/WiFi lalu ulangi.', en: '100% packet loss — connection dropped during the test. Check your cable/WiFi and retry.', code: 'loss_100' };
+  if (dl != null && dl > 1000)      return { id: `Download tidak realistis (${dl.toFixed(0)} Mbps) — kemungkinan kesalahan pengukuran.`, en: `Download unrealistic (${dl.toFixed(0)} Mbps) — likely a measurement error.`, code: 'dl_unrealistic' };
+  if (ping != null && ping < 2)     return { id: `Ping tidak realistis (${ping.toFixed(1)} ms) — kemungkinan kesalahan pengukuran.`, en: `Ping unrealistic (${ping.toFixed(1)} ms) — likely a measurement error.`, code: 'ping_unrealistic' };
+  if (dl != null && dl < 0.5)       return { id: `Download sangat rendah (${dl.toFixed(2)} Mbps) — sinyal lemah atau interferensi tinggi. Coba pindah lokasi atau hubungi ISP.`, en: `Download extremely low (${dl.toFixed(2)} Mbps) — weak signal or heavy interference. Try moving closer to your router or contact your ISP.`, code: 'dl_low' };
+  if (ping != null && ping > 5000)  return { id: `Ping timeout (${ping.toFixed(0)} ms) — server tidak terjangkau dengan baik. Periksa koneksi dan coba lagi.`, en: `Ping timeout (${ping.toFixed(0)} ms) — server unreachable. Check your connection and retry.`, code: 'ping_timeout' };
+  if (ul != null && dl != null && dl > 0 && ul / dl < 0.01) return { id: `Upload sangat rendah dibanding download — koneksi tidak simetris atau gangguan upload.`, en: `Upload is less than 1% of download — asymmetric connection or upload interference.`, code: 'ul_ratio' };
+  if (loss != null && loss > 50)    return { id: `Packet loss tinggi (${loss.toFixed(0)}%) — koneksi tidak stabil.`, en: `High packet loss (${loss.toFixed(0)}%) — unstable connection.`, code: 'high_loss' };
   return null;
 }
 
@@ -123,6 +128,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const cf = request.cf || {};
   const cfRay = request.headers.get("CF-Ray") || "";
   const coloFromRay = cfRay.includes("-") ? cfRay.split("-").pop() : null;
+  const log = makeLogger('analyze', cfRay);
 
   let body;
   try { body = await request.json(); }
@@ -130,7 +136,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   // 1. Turnstile
   try { await verifyTurnstile(body.turnstile_token, env.TURNSTILE_SECRET, clientIP || ''); }
-  catch (e) { return err(403, e.message); }
+  catch (e) { log.warn('turnstile_fail', { reason: e.message }); return err(403, e.message); }
 
   // 2. HMAC nonce
   try { await verifyNonce(body.nonce_token, env.HMAC_SECRET); }
@@ -207,7 +213,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const ipHash        = clientIP ? await hashIP(clientIP, env.HMAC_SECRET || 'fallback') : null;
   const lossRaw       = parseFloat(body.packet_loss_pct);
   const networkType   = inferNetworkByASN(geo.isp_asn, metrics.dl);
-  const invalidReason = outlierReason(metrics.dl, metrics.ul, metrics.ping, lossRaw);
+  const jitterRaw     = parseFloat(body.jitter_ms) || null;
+  const invalidReason = outlierReason(metrics.dl, metrics.ul, metrics.ping, lossRaw, jitterRaw);
+  if (invalidReason) log.warn('invalid_sample', { code: invalidReason.code, dl: metrics.dl, ul: metrics.ul, ping: metrics.ping, loss: lossRaw });
+  if (!revGeo.kecamatan && finalLat != null) log.warn('nominatim_miss', { lat: finalLat, lon: finalLon });
 
   // 10. Supabase insert (non-blocking)
   const sampleId = crypto.randomUUID();
@@ -234,7 +243,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     http_protocol:           geo.http_protocol,
     edge_colo:               geo.edge_colo,
     idle_ping_ms:            metrics.ping,
-    jitter_ms:               parseFloat(body.jitter_ms) || null,
+    jitter_ms:               jitterRaw,
     download_loaded_ping_ms: parseFloat(body.download_loaded_ping_ms) || null,
     upload_loaded_ping_ms:   parseFloat(body.upload_loaded_ping_ms)   || null,
     download_mbps:           metrics.dl,
@@ -245,12 +254,19 @@ export async function onRequestPost({ request, env, waitUntil }) {
     hardware_concurrency:    parseInt(body.hardware_concurrency) || null,
     device_memory_gb:        parseFloat(body.device_memory_gb)   || null,
     is_valid_sample:         invalidReason === null,
+    invalid_reason:          invalidReason?.code ?? null,
   };
 
   if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
-    waitUntil(saveToSupabase(row, env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY));
+    const t0 = Date.now();
+    waitUntil(
+      saveToSupabase(row, env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY)
+        .then(() => log.info('insert_ok', { ms: Date.now() - t0 }))
+        .catch(e  => log.error('insert_fail', { reason: e.message }))
+    );
   }
 
+  log.info('ok', { dl: metrics.dl, ul: metrics.ul, ping: metrics.ping, network: networkType, valid: invalidReason === null });
   return new Response(JSON.stringify({
     ok: true,
     geo: { ...geo, ...revGeo },

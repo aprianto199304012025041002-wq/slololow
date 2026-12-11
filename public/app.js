@@ -72,9 +72,13 @@ const ERROR_MESSAGES = {
   bad_upload:         ['Data pengukuran tidak valid', 'Hasil unggahan di luar rentang wajar. Coba lagi.'],
   bad_ping:           ['Data pengukuran tidak valid', 'Hasil ping di luar rentang wajar. Coba lagi.'],
   bad_json:           ['Permintaan tidak valid', 'Terjadi kesalahan internal saat mengirim data. Coba lagi.'],
-  timeout:            ['Koneksi terlalu lambat', 'Permintaan memakan waktu terlalu lama dan dihentikan. Periksa koneksi internet kamu dan coba lagi.'],
-  no_connection:      ['Tidak dapat terhubung ke server', 'Periksa koneksi internet kamu, lalu coba lagi.'],
-  default:            ['Terjadi kesalahan', 'Sesuatu tidak berjalan sebagaimana mestinya. Coba lagi dalam beberapa saat.'],
+  timeout:            ['Koneksi timeout', 'Server tidak merespons tepat waktu — kemungkinan koneksi kamu sangat lambat atau server sedang sibuk. Periksa sinyal/WiFi, lalu coba lagi.'],
+  no_connection:      ['Tidak ada koneksi internet', 'Pastikan WiFi atau data seluler aktif dan stabil, lalu coba lagi. Jika sudah aktif, coba matikan dan hidupkan kembali koneksi.'],
+  network_offline:    ['Perangkat offline', 'Browser mendeteksi perangkat tidak terhubung ke internet. Aktifkan koneksi terlebih dahulu, lalu muat ulang halaman.'],
+  dns_fail:           ['Gagal menghubungi server', 'Tidak dapat menemukan server tes — DNS mungkin bermasalah. Coba ganti DNS ke 1.1.1.1 atau 8.8.8.8, atau hubungi penyedia internet kamu.'],
+  download_timeout:   ['Timeout saat unduhan', 'Koneksi terputus di tengah pengukuran unduhan. Pastikan sinyal stabil, lalu coba lagi.'],
+  upload_timeout:     ['Timeout saat unggahan', 'Koneksi terputus di tengah pengukuran unggahan. Pastikan sinyal stabil, lalu coba lagi.'],
+  default:            ['Terjadi kesalahan', 'Sesuatu tidak berjalan sebagaimana mestinya. Coba lagi dalam beberapa saat — jika terus berulang, muat ulang halaman.'],
 };
 
 function showError(code, detailOverride) {
@@ -635,7 +639,9 @@ async function startTest() {
 
     let code = err?.code;
     if (!code) {
-      if (err?.name === 'AbortError') code = 'timeout';
+      if (!navigator.onLine)           code = 'network_offline';
+      else if (err?.name === 'AbortError') code = 'timeout';
+      else if (err instanceof TypeError && /dns|resolve|network/i.test(err.message)) code = 'dns_fail';
       else if (err instanceof TypeError) code = 'no_connection';
     }
     let detailOverride = null;
