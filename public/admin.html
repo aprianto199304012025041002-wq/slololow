@@ -609,21 +609,21 @@
         const w = barW - gap;
         const isDay = h.hour >= 7 && h.hour <= 22;
         const alpha = 0.3 + (h.count / maxH) * 0.7;
-        const fill = h.count === 0 ? '#1f2937' : isDay ? \`rgba(129,140,248,\${alpha})\` : \`rgba(99,102,241,\${alpha * 0.6})\`;
-        svg += \`<rect x="\${x}" y="\${y}" width="\${w}" height="\${bh}" rx="2" fill="\${fill}"/>\`;
-        if (h.count > 0 && bh > 14) svg += \`<text x="\${x + w/2}" y="\${y - 2}" text-anchor="middle" font-size="7" fill="#9ca3af">\${h.count}</text>\`;
+        const fill = h.count === 0 ? '#1f2937' : isDay ? `rgba(129,140,248,${alpha})` : `rgba(99,102,241,${alpha * 0.6})`;
+        svg += `<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="2" fill="${fill}"/>`;
+        if (h.count > 0 && bh > 14) svg += `<text x="${x + w/2}" y="${y - 2}" text-anchor="middle" font-size="7" fill="#9ca3af">${h.count}</text>`;
         const lbl = h.hour % 3 === 0 ? String(h.hour).padStart(2,'0') : '';
-        if (lbl) svg += \`<text x="\${x + w/2}" y="\${PAD_T + BAR_MAX_H + 14}" text-anchor="middle" font-size="8" fill="#4b5563">\${lbl}</text>\`;
+        if (lbl) svg += `<text x="${x + w/2}" y="${PAD_T + BAR_MAX_H + 14}" text-anchor="middle" font-size="8" fill="#4b5563">${lbl}</text>`;
       });
       svg += '</svg>';
 
       const total = hours.reduce((s,h) => s + h.count, 0);
       const peakHour = hours.reduce((mx,h) => h.count > mx.count ? h : mx, {count:0,hour:0});
-      wrap.innerHTML = \`\${svg}
+      wrap.innerHTML = `${svg}
         <div class="flex gap-4 text-xs text-gray-500 mt-1">
-          <span>Total: <span class="text-gray-300">\${total.toLocaleString()}</span></span>
-          \${peakHour.count ? \`<span>Peak: <span class="text-indigo-400">\${String(peakHour.hour).padStart(2,'0')}:00–\${String(peakHour.hour+1).padStart(2,'0')}:00</span> (\${peakHour.count} tes)</span>\` : ''}
-        </div>\`;
+          <span>Total: <span class="text-gray-300">${total.toLocaleString()}</span></span>
+          ${peakHour.count ? `<span>Peak: <span class="text-indigo-400">${String(peakHour.hour).padStart(2,'0')}:00–${String(peakHour.hour+1).padStart(2,'0')}:00</span> (${peakHour.count} tes)</span>` : ''}
+        </div>`;
     }
 
     // ── 3. Data quality ───────────────────────────────────────────────────
@@ -638,31 +638,31 @@
       const validArc = circumference * (validPct / 100);
       const arcColor = validPct >= 80 ? '#34d399' : validPct >= 60 ? '#fbbf24' : '#ef4444';
       const textColor = validPct >= 80 ? 'text-green-400' : validPct >= 60 ? 'text-yellow-400' : 'text-red-400';
-      const panel1 = \`<div class="text-center">
+      const panel1 = `<div class="text-center">
         <p class="text-xs text-gray-500 mb-3">Valid vs Invalid</p>
         <svg viewBox="0 0 60 60" class="w-24 h-24 mx-auto -rotate-90">
           <circle cx="30" cy="30" r="22" fill="none" stroke="#1f2937" stroke-width="8"/>
-          <circle cx="30" cy="30" r="22" fill="none" stroke="\${arcColor}"
-            stroke-width="8" stroke-dasharray="\${validArc.toFixed(1)} \${circumference.toFixed(1)}" stroke-linecap="round"/>
+          <circle cx="30" cy="30" r="22" fill="none" stroke="${arcColor}"
+            stroke-width="8" stroke-dasharray="${validArc.toFixed(1)} ${circumference.toFixed(1)}" stroke-linecap="round"/>
         </svg>
-        <div class="mt-2 text-2xl font-bold \${textColor}">\${validPct}%</div>
-        <div class="text-xs text-gray-500 mt-0.5">\${q.valid.toLocaleString()} valid · \${q.invalid.toLocaleString()} invalid</div>
-      </div>\`;
+        <div class="mt-2 text-2xl font-bold ${textColor}">${validPct}%</div>
+        <div class="text-xs text-gray-500 mt-0.5">${q.valid.toLocaleString()} valid · ${q.invalid.toLocaleString()} invalid</div>
+      </div>`;
 
       const reasons = Object.entries(q.reasons || {}).sort((a,b)=>b[1]-a[1]);
       const maxR = reasons[0]?.[1] || 1;
-      const panel2 = \`<div>
+      const panel2 = `<div>
         <p class="text-xs text-gray-500 mb-3">Alasan Invalid</p>
-        \${reasons.length ? reasons.map(([r,n]) => hBar(r.replace(/_/g,' '), n, maxR, '#f87171', null)).join('') : '<p class="text-xs text-gray-600">Tidak ada.</p>'}
-      </div>\`;
+        ${reasons.length ? reasons.map(([r,n]) => hBar(r.replace(/_/g,' '), n, maxR, '#f87171', null)).join('') : '<p class="text-xs text-gray-600">Tidak ada.</p>'}
+      </div>`;
 
       const locs = Object.entries(q.location || {}).sort((a,b)=>b[1]-a[1]);
       const maxL = locs[0]?.[1] || 1;
       const LOC_COLORS = { gps: '#34d399', cf: '#818cf8', none: '#4b5563' };
-      const panel3 = \`<div>
+      const panel3 = `<div>
         <p class="text-xs text-gray-500 mb-3">Sumber Lokasi</p>
-        \${locs.map(([loc,n]) => hBar(loc, n, maxL, LOC_COLORS[loc]||'#6b7280', Math.round(n/(total||1)*100))).join('')}
-      </div>\`;
+        ${locs.map(([loc,n]) => hBar(loc, n, maxL, LOC_COLORS[loc]||'#6b7280', Math.round(n/(total||1)*100))).join('')}
+      </div>`;
 
       wrap.innerHTML = panel1 + panel2 + panel3;
     }
@@ -682,9 +682,9 @@
       if (!rows.length) { wrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; return; }
 
       let html = '<div class="space-y-2">';
-      html += \`<div class="flex gap-3 mb-3 text-xs">\${BLOAT_GRADES.map(g =>
-        \`<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:\${BLOAT_COLORS[g]}"></span>\${g}</span>\`
-      ).join('')}</div>\`;
+      html += `<div class="flex gap-3 mb-3 text-xs">${BLOAT_GRADES.map(g =>
+        `<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${BLOAT_COLORS[g]}"></span>${g}</span>`
+      ).join('')}</div>`;
 
       for (const r of rows) {
         const dist = r.bloat_dist;
@@ -694,15 +694,15 @@
           const n = dist[g] || 0;
           const pct = (n / total * 100).toFixed(1);
           if (!n) return '';
-          return \`<div title="\${g}: \${n} (\${pct}%)" class="h-full" style="width:\${pct}%;background:\${BLOAT_COLORS[g]};min-width:2px"></div>\`;
+          return `<div title="${g}: ${n} (${pct}%)" class="h-full" style="width:${pct}%;background:${BLOAT_COLORS[g]};min-width:2px"></div>`;
         }).join('');
         const dominantGrade = BLOAT_GRADES.find(g => dist[g]) || '-';
-        html += \`<div class="flex items-center gap-2">
-          <span class="w-32 text-xs text-gray-400 truncate shrink-0">\${r.isp_name}</span>
-          <div class="flex-1 flex h-3 rounded overflow-hidden bg-[#1f2937]">\${bars}</div>
-          <span class="w-6 text-xs font-bold shrink-0" style="color:\${BLOAT_COLORS[dominantGrade]||'#6b7280'}">\${dominantGrade}</span>
-          <span class="text-xs text-gray-600 w-12 text-right shrink-0">\${total} tes</span>
-        </div>\`;
+        html += `<div class="flex items-center gap-2">
+          <span class="w-32 text-xs text-gray-400 truncate shrink-0">${r.isp_name}</span>
+          <div class="flex-1 flex h-3 rounded overflow-hidden bg-[#1f2937]">${bars}</div>
+          <span class="w-6 text-xs font-bold shrink-0" style="color:${BLOAT_COLORS[dominantGrade]||'#6b7280'}">${dominantGrade}</span>
+          <span class="text-xs text-gray-600 w-12 text-right shrink-0">${total} tes</span>
+        </div>`;
       }
       html += '</div>';
       wrap.innerHTML = html;
@@ -715,7 +715,7 @@
 
       const maxCount = kabupaten[0].count;
 
-      let html = \`<table class="w-full text-xs">
+      let html = `<table class="w-full text-xs">
         <thead><tr class="text-left text-gray-500 border-b border-[#1f2937]">
           <th class="pb-2 pr-3 font-normal">#</th>
           <th class="pb-2 pr-3 font-normal">Kabupaten/Kota</th>
@@ -723,23 +723,23 @@
           <th class="pb-2 pr-6 font-normal text-right">Tes</th>
           <th class="pb-2 font-normal">Volume</th>
           <th class="pb-2 pl-4 font-normal text-right">Avg DL</th>
-        </tr></thead><tbody>\`;
+        </tr></thead><tbody>`;
 
       kabupaten.forEach((k, i) => {
         const barW = Math.round(k.count / maxCount * 100);
         const dlColor = !k.avg_dl ? '#4b5563' : k.avg_dl >= 20 ? '#34d399' : k.avg_dl >= 5 ? '#fbbf24' : '#f87171';
-        html += \`<tr class="border-b border-[#0d1521] hover:bg-[#0d1521]">
-          <td class="py-2 pr-3 text-gray-600">\${i+1}</td>
-          <td class="py-2 pr-3 text-gray-200 font-medium">\${k.kabupaten}</td>
-          <td class="py-2 pr-3 text-gray-500 capitalize">\${k.region||'-'}</td>
-          <td class="py-2 pr-6 text-right font-mono text-gray-300">\${k.count.toLocaleString()}</td>
+        html += `<tr class="border-b border-[#0d1521] hover:bg-[#0d1521]">
+          <td class="py-2 pr-3 text-gray-600">${i+1}</td>
+          <td class="py-2 pr-3 text-gray-200 font-medium">${k.kabupaten}</td>
+          <td class="py-2 pr-3 text-gray-500 capitalize">${k.region||'-'}</td>
+          <td class="py-2 pr-6 text-right font-mono text-gray-300">${k.count.toLocaleString()}</td>
           <td class="py-2 w-32">
             <div class="bg-[#1f2937] rounded-full h-1.5 overflow-hidden">
-              <div class="h-1.5 rounded-full bg-indigo-500" style="width:\${barW}%"></div>
+              <div class="h-1.5 rounded-full bg-indigo-500" style="width:${barW}%"></div>
             </div>
           </td>
-          <td class="py-2 pl-4 text-right font-mono font-semibold" style="color:\${dlColor}">\${k.avg_dl!=null?k.avg_dl.toFixed(1)+' Mbps':'-'}</td>
-        </tr>\`;
+          <td class="py-2 pl-4 text-right font-mono font-semibold" style="color:${dlColor}">${k.avg_dl!=null?k.avg_dl.toFixed(1)+' Mbps':'-'}</td>
+        </tr>`;
       });
       html += '</tbody></table>';
       wrap.innerHTML = html;
