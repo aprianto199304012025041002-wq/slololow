@@ -23,7 +23,7 @@ SlololoW adalah web app **pengukuran kecepatan internet** yang berjalan 100% di 
 ```
 Browser (public/)
   ├── index.html       — UI utama (Tailwind CDN, SVG gauge, Turnstile invisible)
-  ├── app.js           — Logika tes: idle ping → GPS → download → upload → packet loss → AI
+  ├── app.js           — Logika tes: idle ping → GPS → download → upload → packet loss
   ├── manifest.json    — PWA manifest
   ├── sw.js            — Service worker (network-first, tidak pernah cache /api/*)
   ├── stats.html       — Statistik wilayah: provinsi, kota, choropleth
@@ -33,7 +33,7 @@ Cloudflare Functions (functions/api/)
   ├── ping.js          — Baseline ping + HMAC nonce + seluruh CF geo metadata
   ├── download.js      — Stream download (max 25 MB, 4s budget, pseudo-random fill)
   ├── upload.js        — Drain upload body (max 2 MB)
-  ├── analyze.js       — Pipeline utama: Turnstile → HMAC → rate limit → GPS → Nominatim → AI cache → Gemini Flash → Supabase
+  ├── analyze.js       — Pipeline utama: Turnstile → HMAC → rate limit → GPS → Nominatim → fixRegion → inferNetworkByASN → Supabase
   └── stats.js         — Leaderboard ISP (CF cache 5 menit → Supabase view)
 
 Supabase
@@ -965,7 +965,7 @@ CF Pages GitHub integration terputus sejak commit `8506d3d` ("fix: page overflow
 - [x] **Test end-to-end berhasil** — diagnosis AI, ISP pill, data Supabase semua terverifikasi (9 Des 2026)
 - [x] **PWA icons** — icon-192.png/icon-512.png dibuat, manifest.json 404 hilang
 - [x] **Error state UI** — 16 error code dipetakan ke pesan Bahasa Indonesia, banner merah actionable, bukan lagi "Terjadi kesalahan" generik
-- [x] **Gemini Flash budget cap dicek** — project dikonfirmasi masih **Free tier** (Google AI Studio → Usage), jadi tidak ada risiko tagihan tak terduga. Kalau kuota harian habis, `fallbackDiagnosis()` otomatis ambil alih tanpa error ke user. Perlu di-cek ulang kalau nanti upgrade ke paid tier.
+- [x] **AI engine dihapus (v3.4)** — semua fitur Gemini Flash dihapus, tidak ada dependency eksternal berbayar
 - [x] **Privacy Policy** — `public/privacy.html`, mencakup data yang dikumpulkan, pihak ketiga (termasuk Turnstile Privacy Addendum), retensi 30 hari, hak UU PDP + GDPR
 - [x] **Terms of Service** — `public/terms.html`, disclaimer akurasi pengukuran, batas penggunaan wajar, batasan tanggung jawab
 - [x] **Footer link** — index.html sekarang punya footer mengarah ke /privacy.html dan /terms.html
@@ -978,7 +978,7 @@ CF Pages GitHub integration terputus sejak commit `8506d3d` ("fix: page overflow
 *(semua selesai — lihat Sudah Selesai di bawah)*
 
 ### Prioritas Rendah / Nice-to-have
-- [x] **Sentry server-side (Cloudflare Functions)** — `reportToSentry()` di `analyze.js`: parse `SENTRY_DSN` env var → kirim ke Sentry HTTP API langsung tanpa library. Opsional: jika `SENTRY_DSN` tidak diisi, tidak error. Aktif di titik: Gemini Flash timeout/error.
+- [x] **Sentry server-side (Cloudflare Functions)** — `reportToSentry()` di `analyze.js`: parse `SENTRY_DSN` env var → kirim ke Sentry HTTP API langsung tanpa library. Opsional: jika `SENTRY_DSN` tidak diisi, tidak error. Dihapus di v3.4 (dead code setelah AI dihapus).
 - [x] **API publik** — `GET /api/public/isp`: sebelumnya filter `city`/`isp`/`limit` dan return `isp_name`. Direfactor sesuai kebijakan netralitas data PBS Komdigi: filter `isp` dan field `isp_name` dihapus, response kini agregat per kota (weighted average lintas ISP). Dokumentasi + playground di `public/api-docs.html` diupdate.
 - [x] **Peta choropleth** — section baru di `stats.html`: peta SVG Indonesia 38 provinsi (equirectangular projection, vanilla JS, GeoJSON dari CDN jsdelivr). Provinsi diwarnai berdasarkan rata-rata kecepatan unduh 30 hari. Tooltip hover menampilkan DL/UL/ping/sampel. Ramp warna indigo: abu (no data) → biru tua → indigo cerah. CF region name di-map ke GeoJSON via `PROV_MAP` + normalisasi lowercase. Fetch `stats-trend` hanya sekali, hasilnya dibagi ke trend chart dan choropleth.
 - [x] **Alert otomatis** — `GET /api/alert-check`: deteksi degradasi ISP (DL turun >30% atau ping naik >50%), kirim notifikasi Telegram, cooldown 2 jam per ISP via CF Cache. SQL function `check_isp_degradation()` di Supabase. Setup via external cron gratis (cron-job.org).
@@ -1034,7 +1034,7 @@ Proyeksi awal: **puluhan tes/hari** dari lingkaran teman/komunitas kecil. Free t
 | Supabase DB | 500 MB | ~2–5 juta baris (dengan rollup 30 hari) |
 | Supabase koneksi | 60 koneksi | Bottleneck pertama jika spike |
 | Supabase bandwidth | 5 GB/bulan | Aman untuk skala kecil-menengah |
-| Gemini Flash | Quota harian | Dilindungi quantized cache (1 jam) |
+| Nominatim | 1 req/detik | Aman (dual zoom call per tes, paralel) |
 | Nominatim | 1 req/detik | Aman (1 call per tes) |
 
 ### Tahapan scale-up
@@ -1044,7 +1044,6 @@ Free tier semua layanan. Tidak ada yang perlu diubah.
 
 **Fase 2 — Komunitas (1.000–20.000 tes/hari):**
 - Monitor Supabase connection pool — jika mulai bottleneck, aktifkan **PgBouncer** (tersedia di Supabase free)
-- Set Gemini Flash budget alert di Google AI Studio
 - Pertimbangkan Cloudflare Workers Paid ($5/bulan) untuk headroom
 
 **Fase 3 — Skala nasional (>20.000 tes/hari):**
@@ -1062,7 +1061,6 @@ test_samples (Supabase) → dipecah →
 Perubahan hanya di `analyze.js` (insert ke D1) dan rollup function (export D1 → Supabase).
 
 ### Yang sudah dibangun untuk mendukung scale
-- **Quantized AI cache** — profil jaringan identik tidak panggil Gemini Flash ulang (hemat kuota drastis)
 - **CF Cache untuk stats** — TTL 5 menit, Supabase tidak kena query setiap load leaderboard
 - **Non-blocking Supabase insert** via `context.waitUntil()` — response tetap cepat walau DB lambat
 - **Rollup + prune pg_cron** — raw data 30 hari, arsip selamanya di `daily_isp_summary`
@@ -1081,8 +1079,7 @@ Perubahan hanya di `analyze.js` (insert ke D1) dan rollup function (export D1 �
 ### Observability (produksi yang sehat)
 - **Sentry** (free tier) — error tracking di `app.js` dan Functions
 - **Cloudflare Analytics** — sudah built-in, pantau req/error rate per endpoint
-- **Gemini Flash budget alert** — set di Google AI Studio, cegah tagihan tak terduga
-- Logging minimal di `analyze.js` untuk track: % cache hit, % Gemini Flash fallback, % tes gagal
+- Logging minimal di `analyze.js` untuk track: % tes valid, % rate limited, % outlier
 
 ### Pipeline deployment yang aman
 - **Branch `dev`** untuk development dan testing
