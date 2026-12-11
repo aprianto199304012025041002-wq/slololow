@@ -29,7 +29,7 @@ const ui = {
   phase:  s  => { $('gPhase').textContent = s; },
   conf:   s  => { const el = $('gConf'); el.textContent = s; el.style.opacity = s ? '1' : '0'; },
   status: s  => { $('statusMsg').textContent = s; },
-  think:  s  => { $('thinkBox').classList.toggle('hidden', !s); $('thinkText').textContent = s || ''; },
+  think:  s  => { const tb=$('thinkBox'); if(tb){tb.classList.toggle('hidden',!s);$('thinkText').textContent=s||'';} },
   color:  id => { gFill.setAttribute('stroke', `url(#${id})`); },
   arc:    (val, max) => {
     gFill.style.strokeDashoffset = ARC * (1 - Math.min(val / max, 1));
@@ -422,7 +422,7 @@ async function startTest() {
 
   // Reset UI
   hideError();
-  $('cacheHit').classList.add('hidden');
+  $('cacheHit')?.classList.add('hidden');
   $('bloatBadge').classList.add('hidden');
   $('bloatBadge').classList.remove('flex');
   $('ispPill').style.opacity = '0';
