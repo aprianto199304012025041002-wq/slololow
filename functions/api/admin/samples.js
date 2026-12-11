@@ -26,7 +26,7 @@ export async function onRequestGet({ request, env }) {
     'packet_loss_pct','bufferbloat_grade',
     'inferred_network','edge_colo','http_protocol',
     'hardware_concurrency','device_memory_gb',
-    'ai_diagnosis','is_valid_sample',
+    'is_valid_sample',
   ].join(',');
 
   const qs = new URLSearchParams({
