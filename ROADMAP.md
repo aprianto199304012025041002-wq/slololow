@@ -9,28 +9,28 @@
 
 > Urutan ini mempertimbangkan: dampak langsung ke kualitas/keandalan, effort implementasi, dan constraint infra (CF Pages + Supabase free tier 500 MB). Item yang bergantung satu sama lain dikelompokkan bersama.
 
-| Fase | Item | Effort | Constraint | Detail |
-|------|------|--------|------------|--------|
-| **1 — Segera** | Anomali detection real-time (`isValidSample` diperluas) | S | Nol | Logika di `analyze.js`, tidak butuh DB schema baru. Cegah data garbage masuk dari awal. |
-| **1 — Segera** | Deduplication unique index per menit | S | Nol | Satu `CREATE UNIQUE INDEX` di Supabase. Cegah spam/bot tanpa rate limit tambahan. |
-| **1 — Segera** | Minimum sample threshold konsisten di views | S | Nol | Ubah SQL view `HAVING COUNT(*) >= 5`. Data publik jadi lebih valid statistis. |
-| **2 — Jangka Pendek** | Logging JSON terstruktur (`_lib/logger.js`) | S | Nol | CF Workers Logs sudah capture output. Format JSON memudahkan debug insiden. |
-| **2 — Jangka Pendek** | Alerting threshold sistem (error rate, Nominatim miss, zero insert) | M | Nol | Extend `alert-check.js` yang sudah ada. Pakai pattern Telegram yang sudah jalan. |
-| **2 — Jangka Pendek** | Data retention verification di `keepalive.js` | S | Nol | Tambah satu query COUNT di job yang sudah jalan tiap jam. |
-| **3 — Kualitas Kode** | Unit test Vitest untuk fungsi kritis (`_lib/*.test.js`) | M | Nol (GitHub Actions free) | `fixRegion`, `inferNetworkByASN`, `reverseGeocode` parsing. Cegah regresi saat refactor. |
-| **3 — Kualitas Kode** | Subresource Integrity (SRI) untuk CDN links | S | Nol | Tambah `integrity="sha384-..."` ke Tailwind, Turnstile di HTML. Supply chain protection. |
-| **3 — Kualitas Kode** | CLAUDE.md / onboarding engineer | S | Nol | Dokumen 1 halaman setup lokal + konvensi. Kurangi learning curve agent/engineer baru. |
-| **4 — Compliance** | Hak hapus data (soft delete, `POST /api/request-delete`) | M | Nol | UU PDP pasal 33. Null-kan field PII, row tetap untuk agregat. |
-| **4 — Compliance** | Audit trail akses admin | S | ~1 MB/bulan DB | Tabel `admin_audit_log`, insert non-blocking tiap request admin. Hati-hati DB size. |
-| **5 — UX** | WCAG 2.1 AA audit + fix (`aria-label`, `role="status"`, kontras) | M | Nol | Gunakan axe DevTools. Target 0 violation critical/serious. |
-| **5 — UX** | Error messages actionable (offline, DNS fail, timeout) | S | Nol | Edit `app.js`. Setiap error punya satu aksi konkret. |
-| **6 — Monitoring** | Supabase DB size alert di `keepalive.js` | S | Nol | Query `pg_database_size`. Alert Telegram jika > 400 MB sebelum kena limit 500 MB. |
-| **6 — Monitoring** | `geo_source` kolom (nominatim/postgis/manual) | S | Nol | Satu ALTER TABLE. Berguna setelah PostGIS (v3.6) live untuk audit kualitas geo. |
-| **7 — Backlog** | `endpoint_metrics` tabel + metrics per endpoint | M | ~1 MB/hari DB | Tunda sampai DB < 300 MB atau ada kebutuhan debug spesifik. |
-| **7 — Backlog** | Core Web Vitals baseline + optimasi | M | Nol | Ukur dulu dengan PageSpeed Insights, baru optimasi. |
-| **7 — Backlog** | Disaster recovery documentation + export script | M | Nol | Penting tapi tidak urgent — kerjakan setelah fase 1–4 selesai. |
-| **Tidak diprioritaskan** | Distributed tracing (OTEL collector) | L | Butuh server persistent | CF Workers stateless — CF-Ray header di log sudah cukup sebagai workaround. |
-| **Tidak diprioritaskan** | Chaos engineering tooling | L | Tidak bisa di CF/Supabase | Simulasi manual (cabut env var sementara) sebagai pengganti. |
+| Fase | Item | Effort | Constraint | Status | Detail |
+|------|------|--------|------------|--------|--------|
+| **1 — Segera** | Anomali detection real-time (`isValidSample` diperluas) | S | Nol | ✅ Done | Logika di `analyze.js`. 4 validasi baru: dl > 1000 Mbps, ping < 2ms, ul/dl < 1%, loss > 50%. |
+| **1 — Segera** | Deduplication unique index per menit | S | Nol | ⏭ Skip | Data duplikat legitimate sudah ada — user bisa tes berkali-kali. Rate limit 60 detik sudah cukup. |
+| **1 — Segera** | Minimum sample threshold konsisten di views | S | Nol | ✅ Done | `HAVING COUNT(*) >= 5` di `public_isp_stats`, `>= 3` di `public_province_trend`. |
+| **2 — Jangka Pendek** | Logging JSON terstruktur (`_lib/logger.js`) | S | Nol | ✅ Done | `makeLogger()` dipakai di analyze.js, alert-check.js, keepalive.js, admin-auth.js. |
+| **2 — Jangka Pendek** | Alerting threshold sistem (error rate, Nominatim miss, zero insert) | M | Nol | ✅ Done | Zero insert 2 jam (jam kerja), cooldown 4 jam via CF Cache. |
+| **2 — Jangka Pendek** | Data retention verification di `keepalive.js` | S | Nol | ✅ Done | COUNT > 31 hari + DB size alert via RPC `get_db_size_mb()`. |
+| **3 — Kualitas Kode** | Unit test Vitest untuk fungsi kritis (`_lib/*.test.js`) | M | Nol | ✅ Done | 24 test cases: geo, supabase, nominatim — semua passed. |
+| **3 — Kualitas Kode** | Subresource Integrity (SRI) untuk CDN links | S | Nol | ⏭ Skip | Tailwind Play CDN: hash tidak fixed. Turnstile: CF larang SRI. Tidak applicable. |
+| **3 — Kualitas Kode** | CLAUDE.md / onboarding engineer | S | Nol | ✅ Done | Stack, env vars, handler signature CF Pages, konvensi, cara test, hal yang dilarang. |
+| **4 — Compliance** | Hak hapus data (soft delete, `POST /api/request-delete`) | M | Nol | ✅ Done | UU PDP pasal 33. Soft delete null-kan PII, `deleted_at` timestamp, agregat tetap utuh. |
+| **4 — Compliance** | Audit trail akses admin | S | ~1 MB/bulan DB | ✅ Done | Log via `makeLogger` di CF Workers Logs (bukan DB) — zero DB cost. |
+| **5 — UX** | WCAG 2.1 AA audit + fix (`aria-label`, `role="status"`, kontras) | M | Nol | ✅ Done | 15+ fix: skip link, aria-live, role, aria-expanded, gauge title/desc. |
+| **5 — UX** | Error messages actionable (offline, DNS fail, timeout) | S | Nol | ✅ Done | 6 error types dengan pesan + aksi konkret. Deteksi `navigator.onLine` + DNS fail. |
+| **6 — Monitoring** | Supabase DB size alert di `keepalive.js` | S | Nol | ✅ Done | Warn > 350 MB, alert Telegram > 400 MB via RPC `get_db_size_mb()`. |
+| **6 — Monitoring** | `geo_source` kolom (nominatim/postgis/manual/cf_fallback) | S | Nol | ✅ Done | ALTER TABLE + set saat INSERT di analyze.js. |
+| **7 — Backlog** | `endpoint_metrics` tabel + metrics per endpoint | M | ~1 MB/hari DB | ⏸ Tunda | Tunda sampai DB < 300 MB atau ada kebutuhan debug spesifik. |
+| **7 — Backlog** | Core Web Vitals baseline + optimasi | M | Nol | ✅ Done | `<link rel="preconnect">` ke fonts.gstatic.com, CDN Tailwind, Turnstile di 4 HTML. |
+| **7 — Backlog** | Disaster recovery documentation + export script | M | Nol | ✅ Done | `scripts/export-daily.mjs` — export 30 hari test_samples + daily_isp_summary ke JSON. |
+| **Tidak diprioritaskan** | Distributed tracing (OTEL collector) | L | Butuh server persistent | — | CF Workers stateless — CF-Ray header di log sudah cukup sebagai workaround. |
+| **Tidak diprioritaskan** | Chaos engineering tooling | L | Tidak bisa di CF/Supabase | — | Simulasi manual (cabut env var sementara) sebagai pengganti. |
 
 **Effort:** S = < 1 hari, M = 1–3 hari, L = > 3 hari
 
