@@ -72,7 +72,10 @@
         <button id="themeBtn" onclick="toggleTheme()"
           class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-200 hover:bg-muted/40 transition-colors text-sm"
           aria-label="Ganti tema">🌙</button>
-        <a href="/" class="text-xs text-indigo-400 hover:text-indigo-300 transition-colors border border-indigo-900/50 px-2.5 py-1 rounded-lg">← Tes Baru</a>
+        <button id="langBtn" onclick="toggleLang()"
+          class="h-7 px-2 flex items-center rounded-lg text-xs font-mono text-gray-400 hover:text-gray-200 hover:bg-muted/40 transition-colors"
+          aria-label="Ganti bahasa">EN</button>
+        <a href="/" id="backBtn" class="text-xs text-indigo-400 hover:text-indigo-300 transition-colors border border-indigo-900/50 px-2.5 py-1 rounded-lg">← Tes Baru</a>
       </div>
     </div>
   </header>
@@ -83,14 +86,14 @@
     <!-- Loading -->
     <div id="loading" class="bg-card border border-border rounded-2xl p-10 flex flex-col items-center gap-3">
       <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-      <p class="text-sm text-gray-500">Memuat hasil tes…</p>
+      <p class="text-sm text-gray-500" id="loadingText" data-i18n="loading">Memuat hasil tes…</p>
     </div>
 
     <!-- Error -->
     <div id="errorBox" class="bg-card border border-border rounded-2xl p-10 text-center hidden">
       <div class="text-3xl mb-3">🔍</div>
       <p class="text-sm text-gray-300 font-semibold" id="errorText">Hasil tidak ditemukan.</p>
-      <a href="/" class="mt-4 inline-block text-xs text-indigo-400 hover:underline">Lakukan tes sendiri →</a>
+      <a href="/" class="mt-4 inline-block text-xs text-indigo-400 hover:underline" data-i18n="run_own">Lakukan tes sendiri →</a>
     </div>
 
     <!-- Result -->
@@ -100,7 +103,7 @@
       <div class="bg-card border border-border rounded-2xl p-5">
         <div class="flex items-start justify-between gap-2 flex-wrap">
           <div>
-            <div class="text-xs text-gray-500 mb-1.5">Lokasi &amp; ISP</div>
+            <div class="text-xs text-gray-500 mb-1.5" data-i18n="loc_isp">Lokasi &amp; ISP</div>
             <div class="text-sm font-semibold text-gray-200" id="rLocation">—</div>
             <div class="flex items-center gap-2 mt-1.5 flex-wrap">
               <span class="text-xs px-2 py-0.5 rounded bg-gray-800 text-gray-400 font-mono" id="rIsp">—</span>
@@ -115,7 +118,7 @@
 
       <!-- Metric cards utama -->
       <div class="bg-card border border-border rounded-2xl p-5">
-        <div class="text-xs text-gray-500 mb-4">Hasil Pengukuran</div>
+        <div class="text-xs text-gray-500 mb-4" data-i18n="measurements">Hasil Pengukuran</div>
         <div class="grid grid-cols-3 gap-3 mb-4">
           <!-- Download -->
           <div class="text-center">
@@ -146,15 +149,15 @@
         <div class="border-t border-border pt-3 grid grid-cols-4 gap-2">
           <div class="text-center">
             <div class="text-sm font-mono text-gray-300" id="rJitter">—</div>
-            <div class="text-[10px] text-gray-600 mt-1">Jitter (ms)</div>
+            <div class="text-[10px] text-gray-600 mt-1" data-i18n="jitter_ms">Jitter (ms)</div>
           </div>
           <div class="text-center">
             <div class="text-sm font-mono text-gray-300" id="rLoadedPing">—</div>
-            <div class="text-[10px] text-gray-600 mt-1">Loaded ping</div>
+            <div class="text-[10px] text-gray-600 mt-1" data-i18n="loaded_ping">Loaded ping</div>
           </div>
           <div class="text-center">
             <div class="text-sm font-mono text-gray-300" id="rLoss">—</div>
-            <div class="text-[10px] text-gray-600 mt-1">Pkt loss (%)</div>
+            <div class="text-[10px] text-gray-600 mt-1" data-i18n="pkt_loss">Pkt loss (%)</div>
           </div>
           <div class="text-center">
             <div class="text-sm font-mono font-semibold" id="rBloat">—</div>
@@ -168,37 +171,107 @@
         <div class="flex-1 text-xs text-gray-500 font-mono truncate min-w-0" id="shareUrl"></div>
         <div class="flex items-center gap-2 shrink-0">
           <button id="shareNativeBtn" onclick="shareNative()" class="hidden text-xs text-gray-400 hover:text-gray-200 border border-border px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap">
-            📤 Bagikan
+            <span data-i18n="share_native">📤 Bagikan</span>
           </button>
           <button onclick="copyLink()" id="copyBtn"
             class="text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap">
-            Salin Link
+            <span data-i18n="copy_link">Salin Link</span>
           </button>
         </div>
       </div>
 
       <!-- Tes Lagi -->
       <a href="/" class="block w-full text-center text-sm font-semibold text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 hover:border-indigo-700 py-3 rounded-2xl transition-colors">
-        Tes Lagi →
+        <span data-i18n="test_again">Tes Lagi →</span>
       </a>
 
       <!-- Footer note -->
       <p class="text-xs text-gray-700 text-center px-2">
-        Dibagikan anonim oleh pengguna SlololoW. Tidak ada data pribadi yang tersimpan.
+        <span data-i18n="disclaimer">Dibagikan anonim oleh pengguna SlololoW. Tidak ada data pribadi yang tersimpan.</span>
       </p>
     </div>
   </main>
 
   <footer class="max-w-lg mx-auto w-full px-4 py-5 text-center text-xs text-gray-700 space-x-3">
-    <a href="/stats.html" class="hover:text-gray-400 transition-colors">Statistik</a>
+    <a href="/stats.html" class="hover:text-gray-400 transition-colors" data-i18n="footer_stats">Statistik</a>
     <span>·</span>
-    <a href="/privacy.html" class="hover:text-gray-400 transition-colors">Privasi</a>
+    <a href="/privacy.html" class="hover:text-gray-400 transition-colors" data-i18n="footer_privacy">Privasi</a>
   </footer>
 
 <script>
   const $ = id => document.getElementById(id);
 
+  // ── i18n ─────────────────────────────────────────────────────
+  const LANG = {
+    id: {
+      back:         '← Tes Baru',
+      loading:      'Memuat hasil tes…',
+      run_own:      'Lakukan tes sendiri →',
+      loc_isp:      'Lokasi & ISP',
+      measurements: 'Hasil Pengukuran',
+      jitter_ms:    'Jitter (ms)',
+      loaded_ping:  'Loaded ping',
+      pkt_loss:     'Pkt loss (%)',
+      share_native: '📤 Bagikan',
+      copy_link:    'Salin Link',
+      copied:       'Tersalin!',
+      test_again:   'Tes Lagi →',
+      disclaimer:   'Dibagikan anonim oleh pengguna SlololoW. Tidak ada data pribadi yang tersimpan.',
+      footer_stats:   'Statistik',
+      footer_privacy: 'Privasi',
+      share_title:  'Hasil Tes SlololoW',
+      share_text:   (dl, loc) => `Kecepatan internet saya: ${dl} Mbps download — ${loc}`,
+      national:     'Nasional',
+      err_invalid:  'ID hasil tes tidak valid.',
+      err_notfound: 'Hasil tes tidak ditemukan.',
+      err_failed:   'Gagal memuat hasil. Coba lagi.',
+      date_locale:  'id-ID',
+    },
+    en: {
+      back:         '← New Test',
+      loading:      'Loading results…',
+      run_own:      'Run your own test →',
+      loc_isp:      'Location & ISP',
+      measurements: 'Measurements',
+      jitter_ms:    'Jitter (ms)',
+      loaded_ping:  'Loaded ping',
+      pkt_loss:     'Pkt loss (%)',
+      share_native: '📤 Share',
+      copy_link:    'Copy Link',
+      copied:       'Copied!',
+      test_again:   'Test Again →',
+      disclaimer:   'Shared anonymously by a SlololoW user. No personal data is stored.',
+      footer_stats:   'Stats',
+      footer_privacy: 'Privacy',
+      share_title:  'SlololoW Speed Test',
+      share_text:   (dl, loc) => `My internet speed: ${dl} Mbps download — ${loc}`,
+      national:     'National',
+      err_invalid:  'Invalid test result ID.',
+      err_notfound: 'Test result not found.',
+      err_failed:   'Failed to load result. Try again.',
+      date_locale:  'en-GB',
+    }
+  };
+
+  let _lang  = localStorage.getItem('lang')  || 'id';
   let _theme = localStorage.getItem('theme') || 'dark';
+
+  const t = k => (LANG[_lang]?.[k] ?? LANG.id[k] ?? k);
+
+  function applyLang() {
+    document.documentElement.lang = _lang;
+    $('langBtn').textContent = _lang === 'id' ? 'EN' : 'ID';
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const v = t(el.dataset.i18n);
+      if (typeof v === 'string') el.textContent = v;
+    });
+  }
+
+  window.toggleLang = () => {
+    _lang = _lang === 'id' ? 'en' : 'id';
+    localStorage.setItem('lang', _lang);
+    applyLang();
+  };
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', _theme);
@@ -213,6 +286,7 @@
   };
 
   applyTheme();
+  document.addEventListener('DOMContentLoaded', applyLang);
 
   function fmt(v, dec=1) { return v != null ? (+v).toFixed(dec) : '—'; }
   function fmtPing(v)    { return v != null ? Math.round(v) : '—'; }
@@ -234,8 +308,8 @@
 
   function copyLink() {
     navigator.clipboard.writeText(location.href).then(() => {
-      $('copyBtn').textContent = 'Tersalin!';
-      setTimeout(() => $('copyBtn').textContent = 'Salin Link', 2000);
+      $('copyBtn').querySelector('[data-i18n]').textContent = t('copied');
+      setTimeout(() => { $('copyBtn').querySelector('[data-i18n]').textContent = t('copy_link'); }, 2000);
     });
   }
 
@@ -243,8 +317,8 @@
     const dl = $('rDl').textContent;
     const loc = $('rLocation').textContent;
     navigator.share({
-      title: 'Hasil Tes SlololoW',
-      text: `Kecepatan internet saya: ${dl} Mbps download — ${loc}`,
+      title: t('share_title'),
+      text: t('share_text')(dl, loc),
       url: location.href,
     }).catch(() => {});
   };
@@ -272,7 +346,7 @@
     const diff = _dlVal - natAvg;
     const arrow = diff >= 0 ? '↑' : '↓';
     const color = diff >= 0 ? '#34d399' : '#f87171';
-    el.innerHTML = `<span style="color:${color}">${arrow}</span> <span style="color:#9ca3af">Nasional: ${natAvg.toFixed(1)} Mbps</span>`;
+    el.innerHTML = `<span style="color:${color}">${arrow}</span> <span style="color:#9ca3af">${t('national')}: ${natAvg.toFixed(1)} Mbps</span>`;
   }
 
   async function load() {
@@ -280,7 +354,7 @@
     if (!/^[0-9a-f-]{36}$/i.test(id)) {
       $('loading').classList.add('hidden');
       $('errorBox').classList.remove('hidden');
-      $('errorText').textContent = 'ID hasil tes tidak valid.';
+      $('errorText').textContent = t('err_invalid');
       return;
     }
 
@@ -294,7 +368,7 @@
     } catch (e) {
       $('loading').classList.add('hidden');
       $('errorBox').classList.remove('hidden');
-      $('errorText').textContent = e.message === 'not_found' ? 'Hasil tes tidak ditemukan.' : 'Gagal memuat hasil. Coba lagi.';
+      $('errorText').textContent = e.message === 'not_found' ? t('err_notfound') : t('err_failed');
     }
   }
 
@@ -304,7 +378,7 @@
 
     if (r.created_at) {
       const d = new Date(r.created_at);
-      $('createdAt').textContent = d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+      $('createdAt').textContent = d.toLocaleString(t('date_locale'), { dateStyle: 'medium', timeStyle: 'short' });
     }
 
     const loc = [r.kelurahan, r.kecamatan, r.kabupaten || r.city, r.region].filter(Boolean).join(', ');
