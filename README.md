@@ -402,7 +402,7 @@ Jika performa ISP turun signifikan, sistem otomatis mengirim notifikasi:
 - Ping naik >50% dibanding baseline
 - Cooldown 2 jam per ISP via Cloudflare Cache — mencegah spam notifikasi
 - Dipanggil via cron eksternal (cron-job.org) setiap 15 menit
-- **AI narasi**: `generateDegradationNarrative()` memanggil Gemini Flash sebelum kirim alert — menghasilkan analisis penyebab potensial + rekomendasi aksi tim teknis. Jika Gemini Flash gagal, alert tetap terkirim tanpa blok narasi.
+- Alert Telegram berisi ISP, % penurunan DL, dan % kenaikan ping
 
 #### 9. Service Worker — Tidak Cache `/api/*`
 
@@ -473,7 +473,6 @@ bufferbloat_ms = loaded_ping_ms − idle_ping_ms
 |---|---|---|
 | **Frontend** | HTML + Tailwind CDN + Vanilla JS | Gauge SVG animasi, PWA manifest, Service Worker |
 | **Edge Functions** | Cloudflare Pages Functions | Serverless per-request, zero cold start, gratis |
-| **AI** | Gemini Flash 2.5 Flash | Diagnosis bahasa Indonesia/Inggris, timeout 4.5s |
 | **Database** | Supabase PostgreSQL | RLS, view publik, SECURITY DEFINER RPC, pg_cron |
 | **Enkripsi** | AES-256-GCM (Web Crypto API) | IP tidak pernah disimpan plain text |
 | **Bot protection** | Cloudflare Turnstile (Invisible) | Zero-friction CAPTCHA, hard-fail jika tidak dikonfigurasi |
@@ -545,23 +544,15 @@ POST /api/analyze
   │   ├── Enkripsi: AES-256-GCM(ip, AES_KEY) → ip_encrypted (tidak dapat dibaca tanpa key)
   │   └── Hash: HMAC-SHA256(ip, salt_harian) → ip_hash (rate limit saja, bukan identifikasi)
   │
-  ├── 4. Kuantisasi & AI Cache
-  │   ├── Kuantisasi: download/upload dibulatkan ke 10 Mbps bucket, ping ke 10 ms bucket
-  │   ├── Cache key: SHA256(asn + city + quantized_metrics + bufferbloat + lang)
-  │   └── Jika cache hit → kembalikan hasil AI tanpa panggil Gemini Flash
+  ├── 4. Kuantisasi
+  │   └── Kuantisasi: download/upload dibulatkan ke 10 Mbps bucket, ping ke 10 ms bucket
   │
-  ├── 5. AI Diagnosis Kontekstual (Gemini Flash 2.5 Flash)
-  │   ├── fetchRegionalContext(): query Supabase avg DL/ping kota + ISP yang sama (24h, min 3 sampel)
-  │   ├── Prompt: metrik + ISP + lokasi + data regional (above/below average kota) + bahasa (ID/EN)
-  │   ├── Output JSON: diagnosis, tip, streaming_4k, video_call, gaming, score (0-100)
-  │   └── Timeout 4.5 detik → fallback deterministik jika Gemini Flash tidak merespons
-  │
-  ├── 6. Outlier Detection + Explanation
+  ├── 5. Outlier Detection + Explanation
   │   ├── is_valid_sample = false jika upload=0 / loss≥100% / dl<0.5 Mbps / ping>5000 ms
   │   └── outlierReason() → invalid_reason (pesan spesifik per kasus) dikembalikan ke client
   │
-  └── 7. Insert ke Supabase (non-blocking, via waitUntil)
-      └── 35 kolom: metrik, lokasi, ISP, ip_encrypted, ip_hash, ai_result, is_valid_sample, dll.
+  └── 6. Insert ke Supabase (non-blocking, via waitUntil)
+      └── 34 kolom: metrik, lokasi, ISP, ip_encrypted, ip_hash, is_valid_sample, dll.
           UUID di-generate di edge sebelum waitUntil → user langsung dapat sample_id
 ```
 
@@ -583,8 +574,6 @@ git push origin main
 2. Masuk ke **SQL Editor** → paste dan jalankan seluruh isi `supabase_schema.sql` (aman di-run ulang kapan saja, semua statement idempotent)
 3. Jalankan migration berikut satu per satu di **SQL Editor**:
    - `supabase/migrations/20241210_get_test_result_public.sql` — RPC share link
-   - `supabase/migrations/20241210_get_regional_context.sql` — RPC diagnosis kontekstual AI
-   - `supabase/migrations/20241210_get_map_summary_data.sql` — RPC peta AI per provinsi
    - `supabase/migrations/20241210_backfill_region_jawa.sql` — koreksi region historis seluruh Jawa
    - `supabase/migrations/20241210_backfill_inferred_network.sql` — koreksi inferred_network historis
 4. Aktifkan **pg_cron** di Dashboard → Extensions (untuk auto-rollup harian)
@@ -594,19 +583,14 @@ git push origin main
    - **service_role key** (untuk write dari server — analyze.js)
    - **anon key** (untuk read stats publik + share link)
 
-### 3. Siapkan Gemini Flash
-
-1. Buka [aistudio.google.com](https://aistudio.google.com) → **Get API key**
-2. Klik **Create API key** → catat key-nya
-
-### 4. Siapkan Cloudflare Turnstile
+### 3. Siapkan Cloudflare Turnstile
 
 1. Login ke [aistudio.google.com](https://aistudio.google.com) → **Turnstile**
 2. Klik **Add widget** → Hostname: domain kamu → Widget mode: **Invisible**
 3. Catat **Site Key** dan **Secret Key**
 4. Ganti `data-sitekey` di `public/index.html` dengan Site Key kamu
 
-### 5. Deploy ke Cloudflare Pages
+### 4. Deploy ke Cloudflare Pages
 
 1. Login ke [aistudio.google.com](https://aistudio.google.com) → **Compute → Workers & Pages**
 2. **Connect to Git** → pilih repo `slololow`
@@ -665,7 +649,7 @@ ADMIN_TOKEN=local_dev_token
 ```
 slololow/
 ├── public/
-│   ├── index.html            # UI utama: gauge, bufferbloat badge, AI diagnosis, share link, history
+│   ├── index.html            # UI utama: gauge, bufferbloat badge, share link, history
 │   ├── result.html           # Halaman share per hasil tes (noindex, field aman saja)
 │   ├── stats.html            # Statistik wilayah: tree kabupaten/kecamatan/kelurahan, peta choropleth
 │   ├── admin.html            # Dashboard internal Komdigi — auth token, ISP chart, head-to-head, alert, peta choropleth+ISP tooltip, tree wilayah (noindex)
@@ -681,7 +665,7 @@ slololow/
 │       ├── ping.js           # RTT endpoint + full CF geo metadata + HMAC nonce issuer
 │       ├── download.js       # Streaming payload (max 25 MB / 4s)
 │       ├── upload.js         # Upload sinkhole (max 2 MB, buang bytes)
-│       ├── analyze.js        # Pipeline utama: Turnstile → HMAC → rate limit → geocode → fixRegion → inferNetworkByASN → cache → Gemini Flash → Supabase
+│       ├── analyze.js        # Pipeline utama: Turnstile → HMAC → rate limit → geocode → fixRegion → inferNetworkByASN → Supabase
 │       ├── result.js         # GET /api/result?id=UUID — public share endpoint (field aman saja)
 │       ├── stats.js          # Leaderboard ISP per kota (edge-cached 5 min, 24 jam)
 │       ├── stats-national.js # Leaderboard ISP nasional (edge-cached 10 min, 7 hari)

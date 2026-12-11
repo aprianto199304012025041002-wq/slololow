@@ -1,7 +1,7 @@
 {
-  "name": "SlololoW AI Speed Test",
+  "name": "SlololoW Speed Test",
   "short_name": "SlololoW",
-  "description": "Tes kecepatan internet berbasis AI — diagnosa jaringan profesional dengan Gemini",
+  "description": "Tes kecepatan internet — ukur download, upload, ping, bufferbloat, dan kualitas jaringan",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
