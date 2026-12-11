@@ -66,8 +66,9 @@
         refresh_title: 'Refresh',
         // Summary
         card_total: 'Total Tes', card_isp_active: 'ISP Aktif',
-        card_prov: 'Provinsi Aktif', card_period: 'Periode',
-        card_avg_dl: 'Avg Download', card_avg_ping: 'Avg Ping',
+        card_prov: 'Provinsi Aktif', card_valid_pct: 'Sampel Valid',
+        card_avg_dl: 'Avg Download', card_avg_ul: 'Avg Upload',
+        card_avg_ping: 'Avg Ping', card_avg_jitter: 'Avg Jitter',
         // Trend
         trend_title: 'Tren Kecepatan per Provinsi',
         trend_sub: pl => `Rata-rata download ${pl} terakhir - top 5 provinsi aktif`,
@@ -139,8 +140,9 @@
         refresh_title: 'Refresh',
         // Summary
         card_total: 'Total Tests', card_isp_active: 'Active ISPs',
-        card_prov: 'Active Provinces', card_period: 'Period',
-        card_avg_dl: 'Avg Download', card_avg_ping: 'Avg Ping',
+        card_prov: 'Active Provinces', card_valid_pct: 'Valid Samples',
+        card_avg_dl: 'Avg Download', card_avg_ul: 'Avg Upload',
+        card_avg_ping: 'Avg Ping', card_avg_jitter: 'Avg Jitter',
         // Trend
         trend_title: 'Speed Trend by Province',
         trend_sub: pl => `Average download over ${pl} - top 5 active provinces`,
@@ -539,15 +541,27 @@
       const m = data.meta || {};
       const rows = data.national || [];
       const pl = periodLabel(m.period || _period);
-      const avgDl = rows.length ? (rows.reduce((s,r)=>s+(r.avg_download_mbps||0),0)/rows.length).toFixed(1) : '-';
-      const avgPing = rows.length ? Math.round(rows.reduce((s,r)=>s+(r.avg_idle_ping_ms||0),0)/rows.length) : '-';
+      const wAvg = (field) => {
+        const valid = rows.filter(r => r[field] != null);
+        if (!valid.length) return null;
+        const wSum = valid.reduce((s,r) => s + r[field] * r.total_samples, 0);
+        const nSum = valid.reduce((s,r) => s + r.total_samples, 0);
+        return nSum ? wSum / nSum : null;
+      };
+      const avgDl   = wAvg('avg_download_mbps');
+      const avgUl   = wAvg('avg_upload_mbps');
+      const avgPing = wAvg('avg_idle_ping_ms');
+      const avgJitter = wAvg('avg_jitter_ms');
+      const validPct = m.total_samples ? Math.round((m.valid_samples ?? m.total_samples) / m.total_samples * 100) : null;
       const cards = [
         { label: `${t('card_total')} (${pl})`, value: m.total_samples ?? '-', color: 'text-indigo-400' },
         { label: t('card_isp_active'), value: m.active_isps ?? '-', color: 'text-green-400' },
         { label: t('card_prov'), value: m.active_provinces ?? '-', color: 'text-teal-400' },
-        { label: t('card_period'), value: pl, color: 'text-violet-400' },
-        { label: t('card_avg_dl'), value: avgDl !== '-' ? avgDl+' Mbps' : '-', color: 'text-indigo-300' },
-        { label: t('card_avg_ping'), value: avgPing !== '-' ? avgPing+' ms' : '-', color: 'text-teal-300' },
+        { label: t('card_valid_pct'), value: validPct != null ? validPct+'%' : '-', color: validPct != null && validPct < 80 ? 'text-red-400' : 'text-teal-400' },
+        { label: t('card_avg_dl'), value: avgDl != null ? avgDl.toFixed(1)+' Mbps' : '-', color: 'text-indigo-300' },
+        { label: t('card_avg_ul'), value: avgUl != null ? avgUl.toFixed(1)+' Mbps' : '-', color: 'text-violet-300' },
+        { label: t('card_avg_ping'), value: avgPing != null ? Math.round(avgPing)+' ms' : '-', color: 'text-teal-300' },
+        { label: t('card_avg_jitter'), value: avgJitter != null ? Math.round(avgJitter)+' ms' : '-', color: 'text-orange-300' },
       ];
       $('summaryCards').innerHTML = cards.map(c => `
         <div class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl px-4 py-4">
@@ -863,6 +877,8 @@
         {key:'avg_download_mbps',label:t('th_dl'),sortable:true,right:true},
         {key:'avg_upload_mbps',label:t('th_ul'),sortable:true,right:true},
         {key:'avg_idle_ping_ms',label:t('th_ping'),sortable:true,right:true},
+        {key:'avg_loaded_ping_ms',label:'Loaded',sortable:true,right:true},
+        {key:'avg_jitter_ms',label:'Jitter',sortable:true,right:true},
         {key:'avg_packet_loss_pct',label:t('th_loss'),sortable:true,right:true},
         {key:'common_bloat_grade',label:t('th_bb'),sortable:true,right:true},
         {key:'total_samples',label:t('th_samples'),sortable:true,right:true},
@@ -887,6 +903,8 @@
               <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${fmtDl(r.avg_download_mbps)}</td>
               <td class="px-4 py-2.5 text-right font-mono text-violet-400">${fmtDl(r.avg_upload_mbps)}</td>
               <td class="px-4 py-2.5 text-right font-mono text-teal-400">${fmtPing(r.avg_idle_ping_ms)}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-orange-400">${fmtPing(r.avg_loaded_ping_ms)}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-yellow-500">${fmtPing(r.avg_jitter_ms)}</td>
               <td class="px-4 py-2.5 text-right text-gray-400">${r.avg_packet_loss_pct!=null?r.avg_packet_loss_pct+'%':'-'}</td>
               <td class="px-4 py-2.5 text-right font-bold ${bloatColor(r.common_bloat_grade)}">${r.common_bloat_grade||'-'}</td>
               <td class="px-4 py-2.5 text-right text-gray-500">${r.total_samples}</td>
@@ -1135,7 +1153,9 @@
             <div class="text-gray-500 mb-1 font-medium">${t('exp_isp_loc')}</div>
             <div>${t('exp_asn')}: <span class="text-gray-300">${r.isp_asn||'-'}</span></div>
             <div>${t('exp_country')}: <span class="text-gray-300">${r.country||'-'}</span></div>
-            <div>ID: <span class="text-gray-400 font-mono text-[10px]">${r.id||'-'}</span></div>
+            <div>Geo source: <span class="text-gray-400">${r.geo_source||'-'}</span></div>
+            ${r.invalid_reason?`<div class="mt-1 text-xs px-2 py-0.5 rounded bg-red-900/30 text-red-400 inline-block">❌ ${r.invalid_reason}</div>`:''}
+            <div class="mt-1 text-[10px] text-gray-600 font-mono">${r.id||'-'}</div>
           </div>
         </div>
       </td>`;

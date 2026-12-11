@@ -21,7 +21,7 @@ export async function onRequestGet({ request, env }) {
   const headers = sbHeaders(env.SUPABASE_SERVICE_KEY);
 
   const ispQs = new URLSearchParams({
-    select: 'isp_name,region,kabupaten,city,download_mbps,upload_mbps,idle_ping_ms,packet_loss_pct,bufferbloat_grade',
+    select: 'isp_name,region,kabupaten,city,download_mbps,upload_mbps,idle_ping_ms,jitter_ms,packet_loss_pct,bufferbloat_grade',
     created_at: `gte.${since}`,
     is_valid_sample: 'eq.true',
     deleted_at: 'is.null',
@@ -47,11 +47,12 @@ export async function onRequestGet({ request, env }) {
     if (correctedRegion) activeProvSet.add(correctedRegion);
 
     const key = r.isp_name || 'Unknown';
-    if (!ispMap[key]) ispMap[key] = { isp_name: key, region: correctedRegion, city: r.city, dl: [], ul: [], ping: [], loss: [], bloat: {} };
+    if (!ispMap[key]) ispMap[key] = { isp_name: key, region: correctedRegion, city: r.city, dl: [], ul: [], ping: [], jitter: [], loss: [], bloat: {} };
     const m = ispMap[key];
     if (r.download_mbps)              m.dl.push(r.download_mbps);
     if (r.upload_mbps)                m.ul.push(r.upload_mbps);
     if (r.idle_ping_ms)               m.ping.push(r.idle_ping_ms);
+    if (r.jitter_ms != null)          m.jitter.push(r.jitter_ms);
     if (r.packet_loss_pct != null)    m.loss.push(r.packet_loss_pct);
     if (r.bufferbloat_grade)          m.bloat[r.bufferbloat_grade] = (m.bloat[r.bufferbloat_grade] || 0) + 1;
   }
@@ -67,6 +68,7 @@ export async function onRequestGet({ request, env }) {
       avg_download_mbps:   avg(m.dl),
       avg_upload_mbps:     avg(m.ul),
       avg_idle_ping_ms:    avg(m.ping),
+      avg_jitter_ms:       avg(m.jitter),
       avg_packet_loss_pct: avg(m.loss),
       common_bloat_grade:  topBloat(m.bloat),
       total_samples:       m.dl.length,
