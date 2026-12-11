@@ -50,7 +50,7 @@ GRANT EXECUTE ON FUNCTION grafana_national_summary(int) TO anon, authenticated;
 -- Kolom `time` wajib untuk Grafana time series
 CREATE OR REPLACE FUNCTION grafana_hourly_trend(p_hours int DEFAULT 24)
 RETURNS TABLE(
-  time        timestamptz,
+  "time"      timestamptz,
   avg_dl      numeric,
   avg_ul      numeric,
   avg_ping    numeric,
@@ -58,7 +58,7 @@ RETURNS TABLE(
 )
 LANGUAGE sql STABLE SECURITY DEFINER AS $$
   SELECT
-    DATE_TRUNC('hour', created_at) AS time,
+    DATE_TRUNC('hour', created_at) AS "time",
     ROUND(AVG(download_mbps)::numeric, 1),
     ROUND(AVG(upload_mbps)::numeric,   1),
     ROUND(AVG(idle_ping_ms)::numeric,  0),
@@ -79,7 +79,7 @@ CREATE OR REPLACE FUNCTION grafana_province_hourly(
   p_top_n  int DEFAULT 5
 )
 RETURNS TABLE(
-  time        timestamptz,
+  "time"      timestamptz,
   region      text,
   avg_dl      numeric,
   total_tests bigint
@@ -102,7 +102,7 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
     LIMIT p_top_n
   )
   SELECT
-    DATE_TRUNC('hour', ts.created_at) AS time,
+    DATE_TRUNC('hour', ts.created_at) AS "time",
     CASE
       WHEN ts.kabupaten IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta')
         THEN 'Yogyakarta'
