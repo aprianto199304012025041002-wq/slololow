@@ -1397,6 +1397,347 @@ Rencana:
 - `activate` event: hapus cache dengan nama berbeda (versi lama)
 - Tambah `postMessage` dari SW ke client untuk tampilkan banner "Versi baru tersedia — Muat ulang"
 
+---
+
+### Planned — Observability
+
+#### 1. Logging terstruktur
+**Prioritas:** Tinggi
+
+Saat ini logging hanya `console.error()` ad-hoc tanpa format konsisten — tidak bisa di-query, tidak bisa di-aggregate, tidak bisa di-alert.
+
+Rencana:
+- Buat `_lib/logger.js` — wrapper tipis yang emit JSON ke `console.log` dengan format standar:
+  ```json
+  { "level": "error", "fn": "analyze", "event": "supabase_timeout", "ms": 5012, "ray": "abc123-SIN" }
+  ```
+- Setiap CF Function log: `fn` (nama endpoint), `event` (apa yang terjadi), `ms` (durasi), `ray` (CF-Ray untuk korelasi)
+- Level: `info` (normal flow), `warn` (degraded but ok), `error` (failure), `debug` (hanya di dev)
+- CF Workers Logs (Cloudflare dashboard) otomatis capture output — tidak perlu layanan eksternal
+- Opsional: forward ke Sentry (sudah ada DSN) atau Logflare (gratis, native CF integration)
+
+#### 2. Metrics per endpoint
+**Prioritas:** Tinggi
+
+Tidak ada visibilitas berapa persen request analyze sukses, berapa yang timeout Nominatim, berapa yang reject Turnstile.
+
+Rencana:
+- Tabel `endpoint_metrics(endpoint TEXT, event TEXT, count INT, hour TIMESTAMPTZ)` di Supabase
+- `analyze.js`: setelah setiap request, increment counter event (`ok`, `turnstile_fail`, `rate_limited`, `supabase_timeout`, `nominatim_miss`) via Supabase RPC non-blocking
+- `keepalive.js` (sudah ada, jalan tiap jam): rollup metrics ke `daily_metrics` dan prune data > 7 hari
+- Admin dashboard: section baru "Health Metrics" — bar chart error rate per endpoint per jam
+
+#### 3. Alerting threshold otomatis
+**Prioritas:** Medium
+
+Saat ini hanya ada alert degradasi ISP (via check_isp_degradation). Tidak ada alert jika aplikasi itu sendiri bermasalah.
+
+Rencana:
+- `alert-check.js`: selain cek degradasi ISP, tambah cek kesehatan sistem:
+  - Error rate analyze > 10% dalam 1 jam terakhir → Telegram alert "Sistem: error rate tinggi"
+  - Nominatim miss rate > 30% → Telegram alert "Nominatim: banyak kecamatan null"
+  - Zero insert dalam 2 jam (jam kerja) → Telegram alert "Sistem: tidak ada data masuk"
+  - Supabase DB size > 400 MB (mendekati free tier limit 500 MB) → Telegram alert
+- Semua alert punya cooldown 4 jam tersendiri (tabel `alert_cooldowns` yang sama)
+
+#### 4. Distributed tracing (request correlation)
+**Prioritas:** Low
+
+Satu tes kecepatan melibatkan: ping.js → download.js → upload.js → analyze.js → Nominatim → Supabase. Jika ada yang gagal, tidak bisa trace alur lengkapnya.
+
+Rencana:
+- `app.js`: generate `session_id` UUID saat tes dimulai, kirim sebagai header `X-Session-ID` ke semua request
+- Semua CF Functions: baca dan forward `X-Session-ID` di setiap log entry
+- Memungkinkan filter log by session di CF Workers Logs untuk debug satu sesi tes end-to-end
+
+---
+
+### Planned — Maintainability
+
+#### 1. Unit test untuk fungsi kritis
+**Prioritas:** Tinggi
+
+Fungsi-fungsi dengan logika kompleks tidak punya test — bug di `fixRegion()`, `inferNetworkByASN()`, `periodToHours()`, atau `reverseGeocode()` parsing bisa lolos ke produksi tanpa terdeteksi.
+
+Rencana:
+- Framework: **Vitest** (zero config, ESM native, cocok untuk CF Workers environment)
+- File test: `functions/_lib/*.test.js`
+- Fungsi yang wajib di-cover:
+  - `fixRegion()` — 10+ test case: DIY kabupaten, DIY city, non-DIY, edge case null
+  - `inferNetworkByASN()` — test per kategori ASN (mobile, fiber, cable, ISP unknown)
+  - `periodToHours()` — `'1d'`, `'7d'`, `'30d'`, unknown → default
+  - `isValidSample()` — threshold boundary (upload=0, loss=100%, dl=0.49 vs 0.51)
+  - `reverseGeocode()` parsing — mock Nominatim response, verifikasi field extraction
+- CI: GitHub Actions run `vitest` pada setiap push ke `main`
+
+#### 2. Dependency audit otomatis
+**Prioritas:** Medium
+
+Tidak ada package.json dependencies (zero npm) — tapi CDN links di HTML (Tailwind, Turnstile) tidak di-audit.
+
+Rencana:
+- Daftar semua CDN URLs di `DEPENDENCIES.md` dengan versi dan hash integrity
+- Tambah `integrity="sha384-..."` ke semua `<script>` dan `<link>` CDN (Subresource Integrity)
+- GitHub Actions: cek mingguan apakah CDN URLs masih resolve dan versi masih terbaru
+- Turnstile: versi dikontrol CF sendiri, tidak perlu pin versi
+
+#### 3. CLAUDE.md / onboarding engineer baru
+**Prioritas:** Medium
+
+ROADMAP.md sudah baik untuk konteks pengembangan. Tapi onboarding engineer baru masih butuh baca banyak file untuk paham alur deploy dan setup lokal.
+
+Rencana:
+- `CLAUDE.md` (sudah ada pattern di CF ecosystem): dokumen 1 halaman berisi:
+  - Cara setup environment lokal (wrangler dev + supabase local)
+  - Env vars wajib untuk dev vs prod
+  - Workflow: branch dev → test → merge main → auto-deploy CF Pages
+  - Konvensi penamaan: snake_case DB, camelCase JS, kebab-case file
+  - Hal yang tidak boleh dilakukan (mirror Catatan Teknis Penting)
+
+#### 4. Technical debt register
+**Prioritas:** Low
+
+Hutang teknis yang ada belum terdokumentasi secara eksplisit — tersebar di komentar `TODO` dan ingatan.
+
+Rencana:
+- Tambah section `## Technical Debt` di ROADMAP.md, format tabel:
+  | Item | File | Dampak | Effort | Priority |
+  - Contoh entry saat ini: quantized cache key AI masih ada di catatan teknis tapi AI sudah dihapus
+  - Review dan update setiap minor version
+
+---
+
+### Planned — Compliance & Data Governance
+
+#### 1. Data retention policy enforcement
+**Prioritas:** Tinggi
+
+Policy ada (pg_cron hapus raw data > 30 hari, arsip ke daily_isp_summary), tapi tidak pernah diverifikasi berjalan dengan benar.
+
+Rencana:
+- `keepalive.js`: selain anti-pause, tambah cek:
+  ```sql
+  SELECT COUNT(*) FROM test_samples WHERE created_at < NOW() - INTERVAL '31 days'
+  ```
+  Jika > 0: log warning, kirim Telegram alert "Data retention: ada baris > 30 hari belum terhapus"
+- Tambah Supabase scheduled job log ke tabel `cron_audit(job_name, ran_at, rows_affected)`
+- Verifikasi pg_cron aktif dan berhasil setiap minggu
+
+#### 2. Hak hapus data (UU PDP)
+**Prioritas:** Tinggi
+
+UU PDP Indonesia pasal 33: subjek data berhak minta penghapusan data pribadi. Saat ini tidak ada mekanisme untuk ini.
+
+Rencana:
+- Endpoint `POST /api/request-delete` — terima `sample_id` yang user punya (dari share link/history)
+- Verifikasi kepemilikan: bandingkan `ip_daily_hash` dari request dengan yang tersimpan (tanpa expose IP)
+- Jika match: set `deleted_at = NOW()` dan null-kan field sensitif (`ip_encrypted`, `latitude`, `longitude`, `gps_accuracy_m`)
+- Soft delete: row tetap ada untuk statistik agregat, tapi field PII dihapus
+- Privacy page: tambah section "Hapus Data Saya" dengan form input sample_id
+
+#### 3. Audit trail akses admin
+**Prioritas:** Medium
+
+Tidak ada log siapa yang akses admin dashboard, endpoint mana, kapan — jika terjadi kebocoran data internal tidak bisa diinvestigasi.
+
+Rencana:
+- Tabel `admin_audit_log(endpoint TEXT, token_hash TEXT, ip_hash TEXT, accessed_at TIMESTAMPTZ, response_status INT)`
+- Setiap request ke `/api/admin/*` yang lolos `checkToken()`: insert 1 baris ke audit log (non-blocking)
+- Token tidak disimpan plain — hash SHA-256 dari token sebagai identifier
+- Retensi audit log: 90 hari
+- Hanya bisa dibaca via Supabase dashboard langsung (tidak ada API endpoint untuk audit log)
+
+#### 4. Data processing transparency
+**Prioritas:** Low
+
+Privacy page menjelaskan data apa yang dikumpulkan, tapi tidak menjelaskan bagaimana data diproses dan siapa yang punya akses.
+
+Rencana:
+- `privacy.html`: tambah section "Pemrosesan Data":
+  - Diagram alur data: browser → CF Edge → Supabase (dengan enkripsi di tiap tahap)
+  - Daftar pihak yang punya akses: PBS Komdigi internal, Cloudflare (infrastructure), Supabase (storage)
+  - Retensi per kategori data: raw 30 hari, agregat harian permanen, audit log 90 hari
+- Versi dan tanggal update kebijakan privasi di footer privacy.html
+
+---
+
+### Planned — Usability & Accessibility
+
+#### 1. WCAG 2.1 AA compliance
+**Prioritas:** Tinggi
+
+Aplikasi belum pernah diaudit aksesibilitas — kemungkinan ada isu kontras warna (Tailwind indigo di dark mode), keyboard navigation (gauge SVG), dan screen reader (progress update dinamis).
+
+Rencana:
+- Audit dengan axe DevTools (Chrome extension, gratis)
+- Fix prioritas:
+  - Semua elemen interaktif punya `aria-label` yang deskriptif
+  - `role="status"` + `aria-live="polite"` di area status tes (screen reader announce progress)
+  - Kontras warna minimum 4.5:1 untuk teks normal, 3:1 untuk teks besar — cek semua kombinasi dark/light
+  - Gauge SVG: tambah `<title>` dan `aria-labelledby` agar screen reader baca nilai
+  - Tombol hanya ikon (↺, ⏱): tambah `aria-label` eksplisit
+- Target: 0 violation critical/serious di axe scan
+
+#### 2. Core Web Vitals optimization
+**Prioritas:** Medium
+
+Belum ada pengukuran LCP, INP, CLS — tidak tahu apakah halaman terasa cepat atau lambat di device low-end.
+
+Rencana:
+- Ukur baseline dengan PageSpeed Insights dan Chrome DevTools
+- Target: LCP < 2.5s, INP < 200ms, CLS < 0.1
+- Quick wins yang mungkin:
+  - `<link rel="preconnect">` ke CDN Tailwind dan Turnstile
+  - Gauge SVG inline di HTML (tidak perlu fetch terpisah)
+  - `loading="lazy"` untuk konten below-the-fold
+  - `font-display: swap` jika ada web font
+- Monitoring: tambah Web Vitals reporting ke analytics (atau log ke Supabase via beacon)
+
+#### 3. Error messages yang actionable
+**Prioritas:** Medium
+
+Error codes dari backend (`turnstile_failed`, `rate_limited`, dll.) sudah dipetakan ke pesan Indonesia di `app.js`, tapi pesan untuk error jaringan umum (koneksi putus, DNS fail) masih generik.
+
+Rencana:
+- Perbaiki pesan untuk: offline, DNS fail, timeout download, timeout upload
+- Setiap pesan error punya **satu aksi konkret** yang bisa dilakukan user
+- Contoh: "Koneksi terputus saat download. Pastikan WiFi/data aktif, lalu coba lagi." bukan "Network error"
+- Pesan support i18n ID/EN
+
+---
+
+### Planned — Data Quality
+
+#### 1. Anomali detection real-time
+**Prioritas:** Tinggi
+
+`isValidSample()` ada tapi threshold-nya kasar. Banyak anomali yang lolos: download 9999 Mbps (tidak realistis), ping 1ms (lebih cepat dari fisika), upload 0 tapi download 1000 Mbps.
+
+Rencana:
+- `analyze.js`: perluas `isValidSample()`:
+  - `dl > 1000 Mbps` → `is_valid_sample = false`, `invalid_reason = 'dl_unrealistic'`
+  - `ping < 2ms` → `is_valid_sample = false`, `invalid_reason = 'ping_unrealistic'`
+  - `ul / dl < 0.01` (upload kurang dari 1% download) → suspect
+  - `jitter > ping * 2` → suspect high jitter
+  - `packet_loss > 50%` → `is_valid_sample = false`, `invalid_reason = 'high_loss'`
+- Simpan `invalid_reason` di DB (kolom sudah ada pattern-nya via v2.34)
+- Admin: filter "Tampilkan invalid samples" di tabel recent tests
+
+#### 2. Deduplication
+**Prioritas:** Medium
+
+User bisa submit ratusan tes dalam satu menit (bypass Turnstile/rate limit via scripting). Rate limit 60 detik per IP sudah ada, tapi tidak cukup jika IP di-rotate.
+
+Rencana:
+- Supabase: partial unique index:
+  ```sql
+  CREATE UNIQUE INDEX uniq_sample_per_minute
+  ON test_samples (ip_daily_hash, DATE_TRUNC('minute', created_at))
+  WHERE is_valid_sample = true;
+  ```
+- `analyze.js`: tangkap unique constraint violation → return 429 dengan pesan "Sudah ada tes dalam 1 menit terakhir"
+- Tidak terlalu ketat (batas per menit, bukan per jam) agar legitimate re-test tetap bisa
+
+#### 3. Data lineage tracking
+**Prioritas:** Low
+
+Tidak bisa tahu apakah sebuah baris sudah di-backfill, dikoreksi manual, atau datang dari Nominatim vs PostGIS.
+
+Rencana:
+- Kolom baru `geo_source ENUM('nominatim', 'postgis', 'manual', 'cf_fallback')` di `test_samples`
+- `analyze.js`: set `geo_source = 'nominatim'` (saat ini) atau `'postgis'` (setelah v3.6)
+- SQL backfill manual: set `geo_source = 'manual'` untuk baris yang difix via SQL
+- Berguna untuk audit: "berapa persen data geo-nya dari sumber mana" dan debugging anomali lokasi
+
+---
+
+### Planned — Cost Efficiency & Vendor Independence
+
+#### 1. CF Workers invocation monitoring
+**Prioritas:** Medium
+
+Free tier CF Pages: 100.000 request/hari. Tidak ada monitoring apakah mendekati limit — jika terlampaui, semua endpoint down.
+
+Rencana:
+- CF Analytics: set alert di Cloudflare dashboard jika requests > 80.000/hari
+- Identifikasi endpoint terbesar: `/api/ping`, `/api/download`, `/api/upload` (3 request per tes)
+- Optimasi: download dan upload tidak perlu CF Worker — bisa serve langsung dari CF Pages static (workers bypass)
+
+#### 2. Supabase size monitoring
+**Prioritas:** Medium
+
+Free tier Supabase: 500 MB database. `test_samples` tumbuh ~1 KB/row × N tes/hari. Tidak ada monitoring.
+
+Rencana:
+- `keepalive.js`: tambah query:
+  ```sql
+  SELECT pg_database_size(current_database()) / 1024 / 1024 AS size_mb
+  ```
+  Jika > 400 MB → Telegram alert "Supabase: DB mendekati limit (XXX MB)"
+- Jika > 450 MB: jalankan purge agresif (hapus raw data > 14 hari, bukan 30 hari)
+- Dokumentasikan kapasitas: estimasi berapa tes per hari sebelum hit limit
+
+#### 3. Disaster recovery plan
+**Prioritas:** Medium
+
+Jika Supabase project dihapus atau CF Pages di-suspend, tidak ada prosedur recovery yang terdokumentasi.
+
+Rencana:
+- Supabase: aktifkan daily backup (ada di free tier tapi harus di-enable manual)
+- Export schema: `supabase_schema.sql` sudah ada di repo — pastikan selalu sinkron
+- Export data: script `scripts/export-daily.mjs` yang dump `test_samples` + `daily_isp_summary` ke JSON
+- Dokumentasikan di `CLAUDE.md`: langkah rebuild dari nol (CF Pages project baru + Supabase baru + env vars)
+- RTO target: < 4 jam, RPO target: < 24 jam (satu hari data boleh hilang)
+
+#### 4. Vendor lock-in assessment
+**Prioritas:** Low
+
+Cloudflare Pages/Functions dan Supabase punya API yang tidak standar. Penting untuk tahu seberapa susah migrasi jika diperlukan.
+
+Rencana:
+- Dokumentasikan di ROADMAP: fitur yang CF-specific (CF Cache API, `request.cf`, Turnstile, CF Ray)
+- Fitur yang Supabase-specific (RLS, pg_cron, `SECURITY DEFINER` RPC, PostGIS)
+- Estimasi effort migrasi: ke platform lain berapa hari engineer
+- Alternatif yang dipertimbangkan: Vercel + PlanetScale, Deno Deploy + Neon, self-hosted
+
+---
+
+### Planned — Ethical & Netralitas Data
+
+#### 1. Sampling bias documentation
+**Prioritas:** Tinggi
+
+Data SlololoW tidak representatif secara nasional — bias ke user yang sadar teknologi, punya smartphone, dan tahu app ini. Jika dipakai untuk kebijakan tanpa catatan ini, bisa misleading.
+
+Rencana:
+- `README.md` dan `stats.html`: tambah disclaimer eksplisit:
+  "Data dikumpulkan secara voluntary dari pengguna yang mengakses aplikasi — tidak mewakili populasi pengguna internet Indonesia secara keseluruhan. Area dengan sampel < 10 dalam 30 hari tidak ditampilkan."
+- Admin dashboard: tampilkan coverage map — provinsi mana yang undersampled (< threshold)
+- Filter otomatis: jika sampel < 5 untuk suatu wilayah, sembunyikan dari stats publik (sudah sebagian ada tapi belum konsisten)
+
+#### 2. Conflict of interest policy
+**Prioritas:** Medium
+
+Data granular per ISP tersedia di admin dashboard. Tidak ada policy tertulis tentang siapa yang boleh akses dan untuk apa.
+
+Rencana:
+- Tambah `GOVERNANCE.md`: policy penggunaan data internal:
+  - Siapa yang boleh punya ADMIN_TOKEN
+  - Data per ISP tidak boleh dibagikan ke ISP itu sendiri atau kompetitornya
+  - Penggunaan untuk kebijakan publik harus melalui review metodologi
+  - Proses jika ada ISP yang protes data mereka
+
+#### 3. Minimum sample threshold konsisten
+**Prioritas:** Medium
+
+Stats publik menampilkan data wilayah dengan 1–2 sampel — tidak statistically meaningful dan bisa misleading.
+
+Rencana:
+- `public_isp_stats` view: tambah `HAVING COUNT(*) >= 5` di aggregation
+- `public_province_trend` view: tambah `HAVING COUNT(*) >= 3` per data point trend
+- Admin: tampilkan angka sampel di semua visualisasi, highlight jika < threshold dengan warning
+- Dokumentasikan threshold ini di README sebagai bagian metodologi
+
 ## Catatan Teknis Penting untuk Agent AI
 
 1. **Jangan ubah arsitektur utama** (Cloudflare Pages/Functions + Supabase) tanpa alasan kuat dan tulis di bagian Perubahan Arah.
