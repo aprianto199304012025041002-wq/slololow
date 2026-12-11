@@ -24,7 +24,11 @@ function onTurnstile(token) { turnstileToken = token; }
 // ── UI helpers ────────────────────────────────────────────────────────────────
 const $  = id => document.getElementById(id);
 const ui = {
-  num:    n  => { $('gNum').textContent = Math.round(n); },
+  num:    n  => {
+    $('gNum').textContent = Math.round(n);
+    const desc = $('gaugeDesc');
+    if (desc) desc.textContent = `Nilai saat ini: ${Math.round(n)} ${$('gUnit').textContent}`;
+  },
   unit:   s  => { $('gUnit').textContent = s; },
   phase:  s  => { $('gPhase').textContent = s; },
   conf:   s  => { const el = $('gConf'); el.textContent = s; el.style.opacity = s ? '1' : '0'; },
@@ -40,6 +44,8 @@ const ui = {
     $('progLabel').textContent = label;
     $('progFill').style.width  = pct + '%';
     $('progPct').textContent   = Math.round(pct) + '%';
+    const bar = $('progBar');
+    if (bar) bar.setAttribute('aria-valuenow', Math.round(pct));
   },
   hideProg: () => { $('progBars').classList.add('hidden'); },
   lit:    id => { $(id).style.opacity = '1'; },
@@ -736,9 +742,11 @@ async function clearHistory() {
 function toggleHistory() {
   const list    = $('historyList');
   const chevron = $('historyChevron');
+  const btn     = $('historyToggleBtn');
   const isOpen  = !list.classList.contains('hidden');
   list.classList.toggle('hidden', isOpen);
   if (chevron) chevron.textContent = isOpen ? '▸' : '▾';
+  if (btn) btn.setAttribute('aria-expanded', String(!isOpen));
   if (!isOpen) loadAllHistory().then(renderHistory);
 }
 

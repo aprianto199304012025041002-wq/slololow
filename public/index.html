@@ -122,6 +122,7 @@
   </style>
 </head>
 <body class="min-h-screen text-gray-100 overflow-x-hidden">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-indigo-600 focus:text-white focus:px-3 focus:py-1.5 focus:rounded-lg focus:text-sm">Langsung ke konten utama</a>
 
   <header class="sticky top-0 z-50 border-b border-border/50 px-4 py-2.5 bg-card">
     <div class="max-w-3xl mx-auto flex items-center gap-2 flex-wrap py-1">
@@ -140,22 +141,24 @@
       <div class="flex items-center gap-1">
         <button id="themeBtn" onclick="toggleTheme()"
           class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-200 hover:bg-muted/40 transition-colors text-sm"
-          title="Toggle tema">🌙</button>
+          aria-label="Ganti tema terang/gelap">🌙</button>
         <button id="langBtn" onclick="toggleLang()"
           class="h-7 px-2 flex items-center rounded-lg text-xs font-mono text-gray-400 hover:text-gray-200 hover:bg-muted/40 transition-colors"
-          title="Toggle bahasa">EN</button>
+          aria-label="Ganti bahasa Indonesia/English">EN</button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-4 w-full">
+  <main class="max-w-3xl mx-auto px-4 w-full" id="main-content">
 
     <!-- ── STAGE HERO: gauge + controls (pre-test / active / done) ───────── -->
     <div id="stageHero" class="w-full flex flex-col items-center gap-3">
 
       <!-- Gauge -->
       <div id="gaugeWrap" class="relative w-56 h-56 sm:w-64 sm:h-64">
-        <svg viewBox="0 0 290 290" class="w-full h-full overflow-visible">
+        <svg viewBox="0 0 290 290" class="w-full h-full overflow-visible" role="img" aria-labelledby="gaugeTitle gaugeDesc">
+          <title id="gaugeTitle">Gauge kecepatan internet</title>
+          <desc id="gaugeDesc">Menampilkan nilai kecepatan saat ini</desc>
           <defs>
             <linearGradient id="gDl" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#7c3aed"/>
@@ -204,24 +207,24 @@
       <div id="progBars" class="hidden w-full space-y-1.5">
         <div class="flex items-center gap-2 text-xs">
           <span class="w-16 text-right text-gray-500 shrink-0" id="progLabel">—</span>
-          <div class="flex-1 h-1 bg-muted rounded-full overflow-hidden">
+          <div class="flex-1 h-1 bg-muted rounded-full overflow-hidden" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-labelledby="progLabel" id="progBar">
             <div id="progFill" class="prog-fill h-full bg-indigo-500 rounded-full"></div>
           </div>
-          <span id="progPct" class="w-8 text-gray-500 font-mono text-right">0%</span>
+          <span id="progPct" class="w-8 text-gray-500 font-mono text-right" aria-hidden="true">0%</span>
         </div>
       </div>
 
       <!-- Status + button -->
       <div class="flex flex-col items-center gap-2 w-full">
-        <p class="text-sm text-gray-400" id="statusMsg" data-i18n="status_idle">Siap</p>
+        <p class="text-sm text-gray-400" id="statusMsg" data-i18n="status_idle" role="status" aria-live="polite">Siap</p>
 
-        <div id="errorBanner" class="hidden w-full max-w-md gap-2 rounded-xl border border-red-900/50 bg-red-950/40 px-3 py-2.5 text-left">
-          <span class="text-red-400 text-sm">⚠</span>
+        <div id="errorBanner" class="hidden w-full max-w-md gap-2 rounded-xl border border-red-900/50 bg-red-950/40 px-3 py-2.5 text-left" role="alert" aria-live="assertive">
+          <span class="text-red-400 text-sm" aria-hidden="true">⚠</span>
           <div class="flex-1 min-w-0">
             <p id="errorTitle" class="text-sm font-medium text-red-300"></p>
             <p id="errorDetail" class="text-xs text-red-400/80 mt-0.5"></p>
           </div>
-          <button onclick="$('errorBanner').classList.add('hidden')" class="text-red-400/60 hover:text-red-300 text-sm leading-none cursor-pointer ml-auto">✕</button>
+          <button onclick="$('errorBanner').classList.add('hidden')" class="text-red-400/60 hover:text-red-300 text-sm leading-none cursor-pointer ml-auto" aria-label="Tutup pesan error">✕</button>
         </div>
 
         <button id="runBtn" onclick="startTest()"
@@ -238,21 +241,21 @@
     <!-- Metric cards -->
     <div class="results-panel" id="panelMetrics">
     <div class="grid grid-cols-3 gap-2">
-      <div id="cardDl" class="bg-card border border-border rounded-xl p-3 text-center opacity-25 transition-opacity duration-500">
-        <div class="text-2xl font-mono font-semibold text-indigo-400" id="vDl">—</div>
-        <div class="text-[10px] text-gray-500">Mbps</div>
+      <div id="cardDl" class="bg-card border border-border rounded-xl p-3 text-center opacity-25 transition-opacity duration-500" aria-label="Kecepatan unduh">
+        <div class="text-2xl font-mono font-semibold text-indigo-400" id="vDl" aria-live="polite">—</div>
+        <div class="text-[10px] text-gray-500" aria-hidden="true">Mbps</div>
         <div class="text-xs text-gray-400 mt-1.5" data-i18n="label_dl">Unduh</div>
         <div class="text-[10px] text-gray-600 font-mono mt-0.5" id="ciDl"></div>
       </div>
-      <div id="cardUl" class="bg-card border border-border rounded-xl p-3 text-center opacity-25 transition-opacity duration-500">
-        <div class="text-2xl font-mono font-semibold text-violet-400" id="vUl">—</div>
-        <div class="text-[10px] text-gray-500">Mbps</div>
+      <div id="cardUl" class="bg-card border border-border rounded-xl p-3 text-center opacity-25 transition-opacity duration-500" aria-label="Kecepatan unggah">
+        <div class="text-2xl font-mono font-semibold text-violet-400" id="vUl" aria-live="polite">—</div>
+        <div class="text-[10px] text-gray-500" aria-hidden="true">Mbps</div>
         <div class="text-xs text-gray-400 mt-1.5" data-i18n="label_ul">Unggah</div>
         <div class="text-[10px] text-gray-600 font-mono mt-0.5" id="ciUl"></div>
       </div>
-      <div id="cardPing" class="bg-card border border-border rounded-xl p-3 text-center opacity-25 transition-opacity duration-500">
-        <div class="text-2xl font-mono font-semibold text-teal-400" id="vPing">—</div>
-        <div class="text-[10px] text-gray-500">ms</div>
+      <div id="cardPing" class="bg-card border border-border rounded-xl p-3 text-center opacity-25 transition-opacity duration-500" aria-label="Latensi ping">
+        <div class="text-2xl font-mono font-semibold text-teal-400" id="vPing" aria-live="polite">—</div>
+        <div class="text-[10px] text-gray-500" aria-hidden="true">ms</div>
         <div class="text-xs text-gray-400 mt-1.5" data-i18n="label_ping">Ping</div>
         <div class="text-[10px] text-gray-600 font-mono mt-0.5" id="ciJitter"></div>
       </div>
@@ -285,7 +288,7 @@
       <span class="text-xs text-gray-600 font-mono truncate flex-1 min-w-0" id="shareUrlInline"></span>
       <button onclick="copyShareLink()" id="shareCopyBtn"
         class="shrink-0 text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
-        data-i18n="share_copy">Salin Link</button>
+        data-i18n="share_copy" aria-label="Salin link hasil tes">Salin Link</button>
       <a id="shareOpenBtn" href="#" target="_blank" rel="noopener"
         class="shrink-0 text-xs text-gray-500 hover:text-gray-300 border border-border px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
         data-i18n="share_open">Buka</a>
@@ -316,13 +319,13 @@
     <div id="panelHistory" class="results-panel mt-2">
       <div class="bg-card border border-border rounded-2xl overflow-hidden">
         <div class="px-4 py-3 border-b border-border flex items-center justify-between">
-          <button onclick="toggleHistory()" class="flex items-center gap-2 text-sm font-semibold hover:text-gray-300 transition-colors">
-            <span id="historyChevron" class="text-gray-500 text-xs">▸</span>
+          <button onclick="toggleHistory()" class="flex items-center gap-2 text-sm font-semibold hover:text-gray-300 transition-colors" aria-expanded="false" id="historyToggleBtn" aria-controls="historyList">
+            <span id="historyChevron" class="text-gray-500 text-xs" aria-hidden="true">▸</span>
             <span data-i18n="hist_title">Riwayat Tes</span>
             <span id="historyCount" class="text-xs text-gray-600 font-normal"></span>
           </button>
           <button onclick="clearHistory()" id="historyClearBtn"
-            class="hidden text-xs text-red-500/70 hover:text-red-400 transition-colors" data-i18n="hist_clear">Hapus Semua</button>
+            class="hidden text-xs text-red-500/70 hover:text-red-400 transition-colors" data-i18n="hist_clear" aria-label="Hapus semua riwayat tes">Hapus Semua</button>
         </div>
         <div id="historyList" class="hidden"></div>
       </div>
