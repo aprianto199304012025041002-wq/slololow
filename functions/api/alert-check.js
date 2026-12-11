@@ -18,44 +18,7 @@
  * Cooldown: 2 jam per ISP via CF Cache (tidak spam alert ISP yang sama)
  */
 
-async function generateDegradationNarrative(isp, geminiApiKey) {
-  if (!geminiApiKey) return null;
-  const prompt = `Kamu adalah analis jaringan internet PBS Komdigi Indonesia.
-Terdeteksi degradasi performa ISP berdasarkan data crowdsource speed test:
-
-ISP: ${isp.isp_name}
-${isp.dl_drop_pct > 0 ? `- Download turun ${isp.dl_drop_pct}%: dari ${isp.baseline_dl} Mbps → ${isp.recent_dl} Mbps` : ''}
-${isp.ping_increase_pct > 0 ? `- Ping naik ${isp.ping_increase_pct}%: dari ${isp.baseline_ping} ms → ${isp.recent_ping} ms` : ''}
-- Sampel terbaru: ${isp.recent_n}, baseline: ${isp.baseline_n}
-- Window terbaru: 1 jam terakhir vs baseline 1–7 jam sebelumnya
-
-Berikan dalam Bahasa Indonesia formal (maks 3 kalimat):
-1. Analisis penyebab paling mungkin (gangguan jaringan, maintenance, lonjakan trafik, dll)
-2. Potensi dampak ke pengguna
-3. Satu rekomendasi aksi tim teknis ISP/PBS
-
-Jawab langsung tanpa heading.`;
-
-  try {
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${geminiApiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 200, temperature: 0.3 },
-        }),
-        signal: AbortSignal.timeout(10000),
-      }
-    );
-    if (!r.ok) return null;
-    const data = await r.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
-  } catch { return null; }
-}
-
-async function sendTelegram(botToken, chatId, isp, narrative) {
+async function sendTelegram(botToken, chatId, isp) {
   const lines = [
     `🚨 <b>Degradasi ISP Terdeteksi</b>`,
     ``,
@@ -76,13 +39,6 @@ async function sendTelegram(botToken, chatId, isp, narrative) {
   }
 
   lines.push(`📊 Sampel: ${isp.recent_n} terbaru / ${isp.baseline_n} baseline`);
-
-  if (narrative) {
-    lines.push(``);
-    lines.push(`🤖 <b>Analisis AI:</b>`);
-    lines.push(narrative);
-  }
-
   lines.push(``);
   lines.push(`<a href="https://slololow.pages.dev/stats.html">Lihat statistik</a>`);
 
@@ -150,8 +106,7 @@ export async function onRequestGet({ request, env }) {
     }
 
     if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-      const narrative = await generateDegradationNarrative(isp, env.GEMINI_API_KEY);
-      await sendTelegram(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_CHAT_ID, isp, narrative).catch(() => {});
+      await sendTelegram(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_CHAT_ID, isp).catch(() => {});
     }
 
     // Cooldown 2 jam — jangan re-alert ISP yang sama terlalu cepat

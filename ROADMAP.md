@@ -1287,3 +1287,30 @@ Endpoint `/api/admin/backfill-geo` tetap ada tapi tidak diekspos ke UI.
   - Level kelurahan: titik indigo + avg download berwarna ungu
 - Search box real-time: filter semua level tree, auto-expand semua node saat ada query
 - Dipanggil saat login dan setiap period change (`onPeriodChange()`)
+
+### v3.4 — Hapus semua fitur AI
+**Tanggal:** 11 Des 2026
+
+#### Perubahan
+
+**Penghapusan lengkap semua fitur berbasis AI (Gemini Flash)**
+
+Fitur AI dihapus sepenuhnya dari codebase karena dianggap tidak esensial untuk misi utama aplikasi (pengumpulan data kecepatan internet untuk PBS Komdigi). Keputusan ini juga menghilangkan ketergantungan pada `GEMINI_API_KEY` dan mengurangi attack surface.
+
+**Files dihapus:**
+- `functions/api/chat.js` — AI follow-up tanya jawab pasca-tes
+- `functions/api/map-summary.js` — AI ringkasan kualitas per provinsi
+- `functions/api/admin/report.js` — Laporan eksekutif AI per ISP + region
+
+**Files dimodifikasi:**
+- `functions/api/analyze.js` — Dihapus: `callGemini()`, `fallbackDiagnosis()`, `fetchRegionalContext()`, `quantizedKey()`, AI cache logic, `ai_diagnosis` dari INSERT. Response sekarang hanya: `{ ok, geo, inferred_network, sample_id, invalid_reason }`
+- `functions/api/alert-check.js` — Dihapus: `generateDegradationNarrative()` dan blok "Analisis AI" dari Telegram message
+- `public/index.html` — Dihapus: diagCard, chatWrap, thinkBox, i18n keys AI
+- `public/app.js` — Dihapus: `renderDiag()` AI content, `sendChat()`, `panelDiag` stagger, `status_ai`
+- `public/result.html` — Dihapus: section Diagnosis AI
+- `public/admin.html` — Dihapus: AI Report section, expand row AI panel, kolom Score_AI dari CSV export, fungsi `generateReport()`
+- `public/stats.html` — Dihapus: AI Map Summary panel, dropdown pilih provinsi, `fetchMapAiSummary()`, `onMapProvSelect()`, `populateMapDropdown()`
+- `supabase_schema.sql` — Kolom `ai_diagnosis JSONB` dikomentari (data historis di DB tidak dihapus, hanya berhenti menulis)
+
+**Env var tidak lagi diperlukan:**
+- `GEMINI_API_KEY` bisa dihapus dari Cloudflare Pages settings

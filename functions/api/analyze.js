@@ -2,7 +2,6 @@
  * POST /api/analyze
  * Full pipeline:
  *   Turnstile → HMAC nonce → rate limit → reverse geocode (Nominatim) →
- *   quantized cache → Gemini 2.5 Flash → CF cache store →
  *   Supabase insert (non-blocking) → response
  */
 
@@ -105,7 +104,6 @@ async function checkRateLimit(ipHash) {
   const hit = await cache.match(key);
   const count = hit ? parseInt(await hit.text()) : 0;
   if (count >= 3) {
-    // Sisa waktu tunggu dari Cache-Control Age header (Cloudflare mengisinya)
     const age = parseInt(hit?.headers?.get('Age') || '0');
     const retryAfter = Math.max(1, 60 - age);
     const e = new Error('rate_limited');
@@ -122,27 +120,28 @@ function outlierReason(dl, ul, ping, loss) {
   if (loss != null && loss >= 100) return { id: 'Packet loss 100% — koneksi terputus selama tes berlangsung. Periksa kabel/WiFi lalu ulangi.', en: '100% packet loss — connection dropped during the test. Check your cable/WiFi and retry.' };
   if (dl != null && dl < 0.5)     return { id: `Download sangat rendah (${dl.toFixed(2)} Mbps) — sinyal lemah atau interferensi tinggi. Coba pindah lokasi atau hubungi ISP.`, en: `Download extremely low (${dl.toFixed(2)} Mbps) — weak signal or heavy interference. Try moving closer to your router or contact your ISP.` };
   if (ping != null && ping > 5000) return { id: `Ping timeout (${ping.toFixed(0)} ms) — server tidak terjangkau dengan baik. Periksa koneksi dan coba lagi.`, en: `Ping timeout (${ping.toFixed(0)} ms) — server unreachable. Check your connection and retry.` };
-  return null; // valid
+  return null;
 }
 function isValidSample(dl, ul, ping, loss) {
   return outlierReason(dl, ul, ping, loss) === null;
 }
-const MOBILE_ASN = new Set(['17974','132897','10021','135671','141833','23693',// Telkomsel
-  '24203','55836','138474','4761',                                      // Indosat Ooredoo / IOH B2B
-  '24278','138527','133798',                                            // XL Axiata / XLSMART
-  '10005','135773',                                                     // Tri Hutchison
-  '38783','138731',                                                     // Smartfren
+
+const MOBILE_ASN = new Set(['17974','132897','10021','135671','141833','23693',
+  '24203','55836','138474','4761',
+  '24278','138527','133798',
+  '10005','135773',
+  '38783','138731',
 ]);
-const FIXED_ASN = new Set(['7713','17451',                             // Telkom / IndiHome
-  '55699','134823',                                                    // Biznet
-  '45727',                                                             // MyRepublic
-  '9341',                                                              // First Media
-  '45292',                                                             // MNC Play
-  '139029','138589',                                                   // Iconnet (PLN)
-  '38193',                                                             // Moratel
-  '17553',                                                             // Linknet
-  '23671',                                                             // LIFEMEDIA
-  '131706',                                                            // Infrastruktur Terabit Jawa
+const FIXED_ASN = new Set(['7713','17451',
+  '55699','134823',
+  '45727',
+  '9341',
+  '45292',
+  '139029','138589',
+  '38193',
+  '17553',
+  '23671',
+  '131706',
 ]);
 
 function inferNetworkByASN(asn, dl) {
@@ -153,13 +152,13 @@ function inferNetworkByASN(asn, dl) {
     if (dl >= 50)  return 'Fiber';
     return 'Cable/HFC';
   }
-  // Fallback ke heuristik kecepatan untuk ASN tidak dikenal
   if (dl >= 500) return 'Fiber 10G';
   if (dl >= 100) return 'Fiber';
   if (dl >= 20)  return 'Cable/HFC';
   if (dl >= 5)   return 'DSL';
   return 'Unknown';
 }
+
 const DIY_KAB  = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta']);
 const DIY_CITY = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta',
   'kota yogyakarta','kabupaten bantul','kabupaten sleman',
@@ -170,34 +169,6 @@ function fixRegion(region, kabupaten, city) {
   if (DIY_CITY.has((city     || '').toLowerCase())) return 'Yogyakarta';
   return region;
 }
-async function fetchRegionalContext(city, ispAsn, supabaseUrl, anonKey) {
-  if (!supabaseUrl || !anonKey || !city) return null;
-  try {
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/get_regional_context`, {
-      method: 'POST',
-      headers: {
-        'apikey': anonKey,
-        'Authorization': `Bearer ${anonKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ p_city: city, p_asn: ispAsn, p_since: since }),
-      signal: AbortSignal.timeout(2000),
-    });
-    if (!res.ok) return null;
-    const d = await res.json();
-    if (!d || !d.city_n || d.city_n < 3) return null;
-    return {
-      city_avg_dl:   d.city_avg_dl,
-      city_avg_ping: d.city_avg_ping,
-      city_n:        d.city_n,
-      isp_avg_dl:    d.isp_n >= 3 ? d.isp_avg_dl : null,
-      isp_n:         d.isp_n,
-    };
-  } catch { return null; }
-}
-
-
 
 function sanitize(d) {
   const dl   = parseFloat(d.download_mbps);
@@ -209,14 +180,7 @@ function sanitize(d) {
   return { dl, ul, ping };
 }
 
-/** Reverse geocode via Nominatim — tiga zoom sekaligus untuk coverage max.
- *  zoom=16: detail kelurahan/kecamatan
- *  zoom=8 : kabupaten/kota (admin_level 6 Indonesia)
- *  zoom=12: fallback kecamatan jika zoom=16 kurang detail
- *  Jika kecamatan masih null setelah tiga zoom, coba sekali lagi
- *  dengan zoom=14 (1 detik setelah panggilan pertama gagal) supaya
- *  data GPS tidak pernah disimpan dengan geo kosong.
- */
+/** Reverse geocode via Nominatim — tiga zoom sekaligus untuk coverage max. */
 async function reverseGeocode(lat, lon) {
   if (lat == null || lon == null) return {};
   const headers = { 'User-Agent': 'SlololoW/3.1 (PBS-Komdigi speed test; github.com/slololow)' };
@@ -240,12 +204,7 @@ async function reverseGeocode(lat, lon) {
       ? rawKab.replace(/^(Kabupaten |Kota )\s*/i, '').trim() || rawKab
       : (a16.county || a16.city || null);
 
-    return {
-      kelurahan,
-      kecamatan,
-      kabupaten,
-      display_addr: d16.display_name || d8.display_name || null,
-    };
+    return { kelurahan, kecamatan, kabupaten, display_addr: d16.display_name || d8.display_name || null };
   };
 
   try {
@@ -260,7 +219,6 @@ async function reverseGeocode(lat, lon) {
 
     const result = parseGeo(d16, d8, d12);
 
-    // Jika kecamatan masih null, coba sekali lagi dengan zoom=14
     if (!result.kecamatan) {
       await new Promise(r => setTimeout(r, 1000));
       const r14 = await fetch(`${base}&zoom=14`, { headers, signal: AbortSignal.timeout(5000) }).catch(() => null);
@@ -278,71 +236,6 @@ async function reverseGeocode(lat, lon) {
   } catch {
     return {};
   }
-}
-
-function quantizedKey(asn, city, dl, ping, bloat) {
-  const dlB    = Math.round(dl   / 10) * 10;
-  const pingB  = Math.round(ping / 10) * 10;
-  return `ai_diag:${asn}:${city}:${dlB}:${pingB}:${bloat || 'X'}`;
-}
-
-async function callGemini(payload, apiKey) {
-  const schema = {
-    type: 'OBJECT',
-    properties: {
-      diagnosis:    { type: 'STRING' },
-      tip:          { type: 'STRING' },
-      streaming_4k: { type: 'STRING', enum: ['Excellent','Good','Fair','Poor'] },
-      video_call:   { type: 'STRING', enum: ['Excellent','Good','Fair','Poor'] },
-      gaming:       { type: 'STRING', enum: ['Excellent','Good','Fair','Poor'] },
-      score:        { type: 'NUMBER' },
-    },
-    required: ['diagnosis','tip','streaming_4k','video_call','gaming','score'],
-  };
-  const r = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: payload }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: schema,
-          temperature: 0.3,
-          maxOutputTokens: 400,
-        },
-      }),
-      signal: AbortSignal.timeout(8000),
-    }
-  );
-  if (!r.ok) { const eb = await r.text().catch(() => ''); throw new Error(`gemini_${r.status}: ${eb.slice(0,150)}`); }
-  const d = await r.json();
-  return JSON.parse(d.candidates[0].content.parts[0].text);
-}
-
-function fallbackDiagnosis(d, cf, lang) {
-  const dl = d.download_mbps;
-  const ping = d.idle_ping_ms;
-  const isEN = lang === 'en';
-  const grade = dl > 100
-    ? (isEN ? 'very good' : 'sangat baik')
-    : dl > 25 ? (isEN ? 'good' : 'baik')
-    : dl > 5  ? (isEN ? 'fair' : 'cukup')
-    : (isEN ? 'slow' : 'lambat');
-  const isp = cf.isp_name || (isEN ? 'Your ISP' : 'ISP Anda');
-  return {
-    diagnosis: isEN
-      ? `${isp} connection shows ${grade} performance with ${dl.toFixed(1)} Mbps download and ${ping.toFixed(0)} ms latency.`
-      : `Koneksi ${isp} menunjukkan performa ${grade} dengan unduhan ${dl.toFixed(1)} Mbps dan latensi ${ping.toFixed(0)} ms.`,
-    tip: ping > 100
-      ? (isEN ? 'High latency — try restarting your router or contact your ISP.' : 'Latensi tinggi — coba restart router atau hubungi ISP.')
-      : (isEN ? 'Connection stable. Make sure your router is not blocked by solid objects.' : 'Koneksi stabil. Pastikan router tidak terhalang benda padat.'),
-    streaming_4k: dl > 25 ? 'Good' : 'Poor',
-    video_call:   ping < 80 ? 'Good' : 'Fair',
-    gaming:       ping < 50 && d.bufferbloat_grade <= 'B' ? 'Good' : 'Fair',
-    score: Math.min(100, Math.round((dl / 100) * 50 + (1 - ping / 200) * 50)),
-  };
 }
 
 async function saveToSupabase(row, url, key) {
@@ -398,10 +291,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   try { metrics = sanitize(body); }
   catch (e) { return err(422, e.message); }
 
-  const lang = body.lang === 'en' ? 'en' : 'id';
-
-
-  // 5. CF geo (all available fields)
+  // 5. CF geo
   const geo = {
     isp_name:     cf.asOrganization ?? body.isp_name ?? null,
     isp_asn:      String(cf.asn ?? body.isp_asn ?? ''),
@@ -417,10 +307,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
     edge_colo:    cf.colo || coloFromRay || null,
   };
 
-  // 6. Encrypt IP (non-blocking on failure)
+  // 6. Encrypt IP
   const ip_encrypted = await encryptIP(clientIP, env.AES_KEY).catch(() => null);
 
-  // 7. Pilih koordinat terbaik: GPS user (akurat) → CF city-level (fallback)
+  // 7. Koordinat terbaik: GPS user → CF city-level fallback
   const gpsLat = parseFloat(body.gps_latitude);
   const gpsLon = parseFloat(body.gps_longitude);
   const hasGPS = !isNaN(gpsLat) && !isNaN(gpsLon);
@@ -429,98 +319,22 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const finalLon = hasGPS ? gpsLon : geo.longitude;
   const locationSource = body.location_source || (hasGPS ? 'gps' : 'cf');
 
-  // Override geo coords jika GPS tersedia
   if (hasGPS) {
     geo.latitude  = gpsLat;
     geo.longitude = gpsLon;
   }
 
-  // Reverse geocode (Nominatim) — zoom 8/12/16 parallel, retry zoom=14 jika kecamatan null
+  // 8. Reverse geocode (Nominatim)
   let revGeo = await reverseGeocode(finalLat, finalLon);
 
-  // GPS row tapi geo masih kosong total (Nominatim unreachable) → retry sekali lagi
-  // supaya tidak ada GPS row yang disimpan dengan semua geo field null
+  // Retry sekali jika semua geo field null (Nominatim unreachable)
   if ((finalLat != null) && !revGeo.kabupaten && !revGeo.kecamatan && !revGeo.kelurahan) {
     await new Promise(r => setTimeout(r, 2000));
     const retried = await reverseGeocode(finalLat, finalLon);
     if (retried.kabupaten || retried.kecamatan || retried.kelurahan) revGeo = retried;
   }
 
-  // 8. Quantized AI cache
-  const cacheKey = quantizedKey(geo.isp_asn, geo.city, metrics.dl, metrics.ping, body.bufferbloat_grade) + `:${lang}`;
-  const cache = caches.default;
-  const cachedResp = await cache.match(`https://cache/${cacheKey}`);
-  let diag, fromCache = false;
-
-  if (cachedResp) {
-    diag = await cachedResp.json();
-    fromCache = true;
-  } else {
-    // 9. Fetch konteks regional (parallel-safe, timeout 2s, fails gracefully)
-    const queryCity = revGeo.kabupaten || geo.city;
-    const ctx = await fetchRegionalContext(queryCity, geo.isp_asn, env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
-
-    // 10. Build Gemini prompt dengan konteks regional
-    const isEN = lang === 'en';
-    const ctxEN = ctx
-      ? `\nRegional comparison (last 24h, ${ctx.city_n} samples in ${queryCity}):
-- City avg download (all ISPs): ${ctx.city_avg_dl} Mbps
-- City avg ping: ${ctx.city_avg_ping} ms${ctx.isp_avg_dl ? `
-- Same ISP avg download in this city (${ctx.isp_n} samples): ${ctx.isp_avg_dl} Mbps` : ''}`
-      : '';
-    const ctxID = ctx
-      ? `\nPerbandingan regional (24 jam terakhir, ${ctx.city_n} sampel di ${queryCity}):
-- Rata-rata download kota ini (semua ISP): ${ctx.city_avg_dl} Mbps
-- Rata-rata ping kota ini: ${ctx.city_avg_ping} ms${ctx.isp_avg_dl ? `
-- Rata-rata download ISP yang sama di kota ini (${ctx.isp_n} sampel): ${ctx.isp_avg_dl} Mbps` : ''}`
-      : '';
-
-    const prompt = isEN
-      ? `You are a network quality analyst. Diagnose the following connection in English and give a short recommendation.
-
-Connection data:
-- ISP: ${geo.isp_name} (ASN ${geo.isp_asn})
-- Location: ${revGeo.kelurahan || ''} ${revGeo.kecamatan || ''} ${geo.city || ''} ${geo.region || ''}, ${geo.country || ''}
-- Download: ${metrics.dl.toFixed(1)} Mbps
-- Upload: ${metrics.ul.toFixed(1)} Mbps
-- Idle ping: ${metrics.ping.toFixed(0)} ms
-- Jitter: ${parseFloat(body.jitter_ms||0).toFixed(1)} ms
-- Packet loss: ${parseFloat(body.packet_loss_pct||0).toFixed(1)}%
-- Bufferbloat: Grade ${body.bufferbloat_grade || 'N/A'}
-- Protocol: ${geo.http_protocol || 'N/A'}
-- Network type: ${inferNetworkByASN(geo.isp_asn, metrics.dl)}${ctxEN}
-
-Provide a concise diagnosis (max 3 sentences), one practical tip, quality ratings for 4K streaming / video call / gaming, and a quality score 0–100. If regional comparison data is available, mention whether the connection is above or below average for the city.`
-      : `Kamu adalah analis jaringan internet. Diagnosis koneksi berikut dalam Bahasa Indonesia dan berikan saran singkat.
-
-Data koneksi:
-- ISP: ${geo.isp_name} (ASN ${geo.isp_asn})
-- Lokasi: ${revGeo.kelurahan || ''} ${revGeo.kecamatan || ''} ${geo.city || ''} ${geo.region || ''}, ${geo.country || ''}
-- Download: ${metrics.dl.toFixed(1)} Mbps
-- Upload: ${metrics.ul.toFixed(1)} Mbps
-- Ping idle: ${metrics.ping.toFixed(0)} ms
-- Jitter: ${parseFloat(body.jitter_ms||0).toFixed(1)} ms
-- Packet loss: ${parseFloat(body.packet_loss_pct||0).toFixed(1)}%
-- Bufferbloat: Grade ${body.bufferbloat_grade || 'N/A'}
-- Protokol: ${geo.http_protocol || 'N/A'}
-- Jenis jaringan: ${inferNetworkByASN(geo.isp_asn, metrics.dl)}${ctxID}
-
-Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas untuk 4K streaming / video call / gaming, dan skor kualitas 0–100. Jika tersedia data perbandingan regional, sebutkan apakah koneksi ini di atas atau di bawah rata-rata kota.`;
-
-    try {
-      diag = await callGemini(prompt, env.GEMINI_API_KEY);
-    } catch (geminiErr) {
-      reportToSentry(env.SENTRY_DSN, geminiErr, { endpoint: 'analyze', step: 'gemini' });
-      diag = fallbackDiagnosis({ ...body, download_mbps: metrics.dl, idle_ping_ms: metrics.ping }, geo, lang);
-    }
-
-    // Store in CF cache for 1 hour
-    await cache.put(`https://cache/${cacheKey}`, new Response(JSON.stringify(diag), {
-      headers: { 'Cache-Control': 'max-age=3600', 'Content-Type': 'application/json' }
-    }));
-  }
-
-  // 10. Supabase insert (non-blocking)
+  // 9. Supabase insert (non-blocking)
   const sampleId = crypto.randomUUID();
   const row = {
     id: sampleId,
@@ -556,7 +370,6 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
     hardware_concurrency:    parseInt(body.hardware_concurrency) || null,
     device_memory_gb:        parseFloat(body.device_memory_gb)   || null,
     is_valid_sample:         isValidSample(metrics.dl, metrics.ul, metrics.ping, parseFloat(body.packet_loss_pct)),
-    ai_diagnosis:            diag,
   };
 
   if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
@@ -566,17 +379,14 @@ Berikan diagnosis ringkas (maks 3 kalimat), satu tip praktis, rating kualitas un
   const invalidReason = outlierReason(metrics.dl, metrics.ul, metrics.ping, parseFloat(body.packet_loss_pct));
   return new Response(JSON.stringify({
     ok: true,
-    diagnosis: diag,
     geo: { ...geo, ...revGeo },
     inferred_network: inferNetworkByASN(geo.isp_asn, metrics.dl),
-    from_cache: fromCache,
     sample_id: sampleId,
-    invalid_reason: invalidReason ? (lang === 'en' ? invalidReason.en : invalidReason.id) : undefined,
+    invalid_reason: invalidReason ? (body.lang === 'en' ? invalidReason.en : invalidReason.id) : undefined,
   }), {
     headers: {
       'Content-Type': 'application/json',
       'Access-Control-Allow-Origin': '*',
-      'X-Cache': fromCache ? 'HIT' : 'MISS',
     }
   });
 }

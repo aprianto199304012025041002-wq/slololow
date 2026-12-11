@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS test_samples (
 
   -- Quality flag & AI output
   is_valid_sample          BOOLEAN       DEFAULT true,
-  ai_diagnosis             JSONB,                          -- {diagnosis, tip, streaming_4k, video_call, gaming, score}
+  -- ai_diagnosis kolom dihapus (fitur AI dihapus di v3.4)
 
   -- Physics constraints
   CONSTRAINT chk_download    CHECK (download_mbps    IS NULL OR (download_mbps    >= 0 AND download_mbps    <= 10000)),
@@ -193,8 +193,9 @@ $$;
 -- ── New env vars required ─────────────────────────────────────
 -- AES_KEY   = 32-byte random hex key for IP encryption
 --             Generate: openssl rand -hex 32
--- (existing: GEMINI_API_KEY, HMAC_SECRET, TURNSTILE_SECRET,
+-- (existing: HMAC_SECRET, TURNSTILE_SECRET,
 --            SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_ANON_KEY)
+-- GEMINI_API_KEY tidak lagi dibutuhkan sejak v3.4 (semua fitur AI dihapus)
 
 -- ============================================================
 -- v2.0 — Halaman statistik publik: leaderboard nasional + tren provinsi

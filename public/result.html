@@ -98,16 +98,6 @@
       </div>
     </div>
 
-    <!-- Diagnosis AI -->
-    <div class="card p-5" id="diagCard">
-      <div class="text-xs text-gray-500 mb-3">Diagnosis AI</div>
-      <div class="flex items-center gap-3 mb-3">
-        <div class="text-3xl font-bold font-mono" id="rScore">—</div>
-        <div class="text-sm font-semibold" id="rGrade">—</div>
-      </div>
-      <p class="text-sm text-gray-300 leading-relaxed" id="rDiag">—</p>
-    </div>
-
     <!-- Share -->
     <div class="card p-5 flex items-center gap-3">
       <div class="flex-1 text-xs text-gray-500 font-mono truncate" id="shareUrl"></div>
@@ -192,19 +182,6 @@
     const bloatEl = $('rBloat');
     bloatEl.textContent = r.bufferbloat_grade || '—';
     if (r.bufferbloat_grade) bloatEl.className = `text-2xl font-semibold font-mono ${gradeClass(r.bufferbloat_grade)}`;
-
-    // Diagnosis AI
-    const diag = r.ai_diagnosis || {};
-    if (diag.score != null || diag.diagnosis) {
-      $('rScore').textContent = diag.score != null ? diag.score : '—';
-      const gradeEl = $('rGrade');
-      const g = diag.grade || '';
-      gradeEl.textContent = g;
-      gradeEl.className = `text-sm font-semibold ${gradeClass(g)}`;
-      $('rDiag').textContent = diag.diagnosis || '—';
-    } else {
-      $('diagCard').classList.add('hidden');
-    }
 
     // Share URL
     $('shareUrl').textContent = location.href;

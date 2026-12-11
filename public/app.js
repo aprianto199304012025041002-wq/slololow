@@ -335,42 +335,6 @@ function showBloatBadge(grade) {
 
 // ── Render AI diagnosis card ──────────────────────────────────────────────────
 function renderDiag(result) {
-  const card = $('diagCard');
-  if (card) card.classList.remove('hidden');
-
-  const diag = result.diagnosis || {};
-
-  $('diagProse').textContent   = diag.diagnosis || '—';
-  $('diagTipText').textContent = diag.tip || '—';
-
-  if (result.from_cache) $('cacheHit').classList.remove('hidden');
-
-  // QoE ratings — field asli dari Gemini schema: streaming_4k, video_call, gaming
-  const labels = {
-    streaming_4k: t('qoe_4k'),
-    video_call:   t('qoe_call'),
-    gaming:       t('qoe_game'),
-  };
-  const colorMap = {
-    Excellent: 'text-green-400',
-    Good:      'text-blue-400',
-    Fair:      'text-amber-400',
-    Poor:      'text-red-400',
-  };
-  $('qoeList').innerHTML = Object.entries(labels).map(([k, label]) => {
-    const rating = diag[k] || '—';
-    const color  = colorMap[rating] || 'text-gray-400';
-    return `<div class="bg-surface border border-border rounded-lg px-4 py-3 flex items-center justify-between">
-      <span class="text-xs text-gray-300">${label}</span>
-      <span class="text-xs font-semibold ${color}">${rating}</span>
-    </div>`;
-  }).join('');
-
-  // Score — langsung dari Gemini (0-100), fallback 50 kalau tidak ada
-  const score = Math.round(diag.score ?? 50);
-  $('scoreNum').textContent = `${score}/100`;
-  setTimeout(() => { $('scoreFill').style.width = score + '%'; }, 100);
-
   // Share link
   if (result.sample_id) {
     const shareUrl = `${location.origin}/result?id=${result.sample_id}`;
@@ -390,7 +354,6 @@ function renderDiag(result) {
       upload_mbps:   result._ul ?? null,
       ping:          result._ping ?? null,
       bloat:         result._bloat ?? null,
-      score:         (result.diagnosis || {}).score ?? null,
       city:          geo.kabupaten || geo.city || null,
       region:        geo.region || null,
       isp:           geo.isp_name || null,
@@ -413,26 +376,6 @@ function renderDiag(result) {
     }
   }
 
-  // Chat follow-up — siapkan konteks tes
-  const chatWrap = $('chatWrap');
-  if (chatWrap && result.sample_id) {
-    const geo = result.geo || {};
-    window._chatCtx = {
-      dl:        (result._dl  ?? metrics?.dl)?.toFixed?.(1) ?? null,
-      ul:        (result._ul  ?? metrics?.ul)?.toFixed?.(1) ?? null,
-      ping:      (result._ping ?? metrics?.ping)?.toFixed?.(0) ?? null,
-      isp:       geo.isp_name || null,
-      city:      geo.kabupaten || geo.city || null,
-      score:     (result.diagnosis || {}).score ?? null,
-      diagnosis: (result.diagnosis || {}).diagnosis || null,
-    };
-    window._chatSampleId = result.sample_id;
-    // Update placeholder bahasa
-    const inp = $('chatInput');
-    if (inp) inp.placeholder = t('chat_placeholder');
-    chatWrap.classList.remove('hidden');
-    $('chatHistory').innerHTML = '';
-  }
 }
 
 function copyShareLink() {
@@ -585,11 +528,7 @@ async function startTest() {
     const pm = $('panelMetrics');
     if (pm) { pm.classList.add('show'); requestAnimationFrame(() => pm.classList.add('anim')); }
 
-    // ── 5. AI analysis ────────────────────────────────────────────────────────
-    ui.status(t('status_ai'));
-    ui.phase('analyzing');
-    ui.think(t('think_ai'));
-
+    // ── 5. Submit data ────────────────────────────────────────────────────────
     // Tunggu GPS (sudah diminta sejak idle ping selesai, jadi ada ~8s window)
     const loc = await gpsPromise;
 
@@ -626,7 +565,6 @@ async function startTest() {
     });
 
     const result = await analyzeRes.json();
-    ui.think(null);
 
     if (!result.ok) {
       const e = new Error(result.error || 'unknown');
@@ -675,16 +613,13 @@ async function startTest() {
       }
     }
 
-    // Render diagnosis card — sisipkan metrik lokal agar tersedia di renderDiag (history)
+    // Simpan metrik lokal ke result untuk history
     result._dl    = dl.speed;
     result._ul    = ul.speed;
     result._ping  = idle_ping_ms;
     result._bloat = finalBloatGrade;
     window._lastResult = result;
     renderDiag(result);
-    // Show diag panel with stagger
-    const pd = $('panelDiag');
-    if (pd) setTimeout(() => { pd.classList.add('show'); requestAnimationFrame(() => pd.classList.add('anim')); }, 150);
     // Hero → done: hide gauge
     if (hero) { hero.classList.remove('active'); hero.classList.add('done'); }
 
@@ -849,47 +784,3 @@ function renderHistory(entries) {
   if (panel) panel.classList.add('show');
 })();
 
-// ── Chat follow-up ──────────────────────────────────────────────────────────
-let _chatBusy = false;
-async function sendChat() {
-  if (_chatBusy) return;
-  const inp = $('chatInput');
-  const hist = $('chatHistory');
-  if (!inp || !hist) return;
-  const q = inp.value.trim();
-  if (!q) return;
-
-  inp.value = '';
-  hist.insertAdjacentHTML('beforeend',
-    `<div class="text-right"><span class="inline-block bg-indigo-900/40 border border-indigo-800/40 rounded-lg px-2 py-1 text-gray-200">${q.replace(/</g,'&lt;')}</span></div>`);
-
-  const thinking = document.createElement('div');
-  thinking.className = 'text-left';
-  thinking.innerHTML = '<span class="inline-block bg-surface border border-border rounded-lg px-2 py-1 text-gray-500 italic animate-pulse">…</span>';
-  hist.appendChild(thinking);
-  hist.scrollTop = hist.scrollHeight;
-
-  _chatBusy = true;
-  try {
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sample_id: window._chatSampleId,
-        question: q,
-        context: window._chatCtx || {},
-        lang: window._lang || 'id',
-      }),
-      signal: AbortSignal.timeout(20000),
-    });
-    const data = await res.json();
-    thinking.innerHTML = data.ok
-      ? `<span class="inline-block bg-surface border border-border rounded-lg px-2 py-1 text-gray-200">${(data.answer||'').replace(/</g,'&lt;')}</span>`
-      : `<span class="inline-block bg-red-950/40 border border-red-800/40 rounded-lg px-2 py-1 text-red-400">${t('chat_error')}</span>`;
-  } catch {
-    thinking.innerHTML = `<span class="inline-block bg-red-950/40 border border-red-800/40 rounded-lg px-2 py-1 text-red-400">${t('chat_error')}</span>`;
-  } finally {
-    _chatBusy = false;
-    hist.scrollTop = hist.scrollHeight;
-  }
-}

@@ -112,14 +112,13 @@
         // Samples table cols
         th_time:'Waktu', th_kota:'Kota / Kabupaten', th_kec:'Kecamatan',
         th_kel:'Kelurahan', th_jitter:'Jitter', th_bb_th:'BB',
-        th_score:'Score AI', th_loc:'Lokasi', th_net:'Network', th_edge:'Edge',
+        th_loc:'Lokasi', th_net:'Network', th_edge:'Edge',
         // Expand row
         exp_net: 'Jaringan', exp_hw: 'Hardware', exp_isp_loc: 'ISP / Lokasi',
-        exp_ai: 'Diagnosis AI',
         exp_dl_loaded: 'DL loaded ping', exp_ul_loaded: 'UL loaded ping',
         exp_cpu: 'CPU cores', exp_ram: 'RAM',
         exp_valid: 'Valid sample', exp_yes: 'Ya', exp_no: 'Tidak',
-        exp_asn: 'ASN', exp_country: 'Country', exp_no_ai: 'Tidak ada data AI',
+        exp_asn: 'ASN', exp_country: 'Country',
       },
       en: {
         // Auth
@@ -186,14 +185,13 @@
         // Samples table cols
         th_time:'Time', th_kota:'City / Regency', th_kec:'District',
         th_kel:'Village', th_jitter:'Jitter', th_bb_th:'BB',
-        th_score:'AI Score', th_loc:'Location', th_net:'Network', th_edge:'Edge',
+        th_loc:'Location', th_net:'Network', th_edge:'Edge',
         // Expand row
         exp_net: 'Network', exp_hw: 'Hardware', exp_isp_loc: 'ISP / Location',
-        exp_ai: 'AI Diagnosis',
         exp_dl_loaded: 'DL loaded ping', exp_ul_loaded: 'UL loaded ping',
         exp_cpu: 'CPU cores', exp_ram: 'RAM',
         exp_valid: 'Valid sample', exp_yes: 'Yes', exp_no: 'No',
-        exp_asn: 'ASN', exp_country: 'Country', exp_no_ai: 'No AI data',
+        exp_asn: 'ASN', exp_country: 'Country',
       }
     };
 
@@ -362,29 +360,7 @@
       <div id="h2hWrap" class="px-5 pb-5"></div>
     </section>
 
-    <!-- AI Report -->
-    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h2 class="text-sm font-semibold">Laporan AI Eksekutif</h2>
-          <p class="text-xs text-gray-500 mt-0.5">Narasi otomatis berbasis data — Gemini Flash</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <select id="reportRegionSel" class="text-xs bg-[#1f2937] border border-[#374151] text-gray-300 px-2 py-1 rounded-lg">
-            <option value="">Nasional</option>
-          </select>
-          <button onclick="generateReport()"
-            class="text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-1 rounded-lg transition-colors">
-            Generate Report
-          </button>
-        </div>
-      </div>
-      <div id="reportWrap" class="p-5">
-        <p class="text-xs text-gray-500">Klik "Generate Report" untuk membuat narasi eksekutif dari data periode aktif.</p>
-      </div>
-    </section>
-
-        <!-- Degradasi -->
+    <!-- Degradasi -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -1111,8 +1087,6 @@
 
     function rowHtml(r, i) {
       const ts=r.created_at?new Date(r.created_at).toLocaleString(_adminLang==='id'?'id-ID':'en-GB',{dateStyle:'short',timeStyle:'short'}):'-';
-      const score=r.ai_diagnosis?.score??'-';
-      const sc=score>=80?'text-green-400':score>=50?'text-yellow-400':score!=='-'?'text-red-400':'text-gray-500';
       const locBadge=r.location_source==='gps'
         ?`<span class="text-[10px] px-1 rounded bg-teal-900/50 text-teal-400">📍GPS${r.gps_accuracy_m?` ±${Math.round(r.gps_accuracy_m)}m`:''}</span>`
         :`<span class="text-[10px] px-1 rounded bg-gray-700/50 text-gray-500">🌐CF</span>`;
@@ -1130,7 +1104,6 @@
         <td class="px-3 py-2.5 text-right font-mono text-gray-400">${r.jitter_ms!=null?(+r.jitter_ms).toFixed(1):'-'}</td>
         <td class="px-3 py-2.5 text-right text-gray-400">${r.packet_loss_pct!=null?r.packet_loss_pct+'%':'-'}</td>
         <td class="px-3 py-2.5 text-right font-bold ${bloatColor(r.bufferbloat_grade)}">${r.bufferbloat_grade||'-'}</td>
-        <td class="px-3 py-2.5 text-right font-mono font-bold ${sc}">${score}</td>
         <td class="px-3 py-2.5">${locBadge}</td>
         <td class="px-3 py-2.5 text-gray-500 whitespace-nowrap">${r.inferred_network||'-'}</td>
         <td class="px-3 py-2.5 text-gray-500 font-mono">${r.edge_colo||'-'}</td>
@@ -1142,11 +1115,10 @@
       if (existing&&existing.classList.contains('row-expand')) { existing.remove(); return; }
       const rows=_samplesFiltered||_samples||[];
       const r=rows[i]; if(!r) return;
-      const diag=r.ai_diagnosis;
       const exp=document.createElement('tr');
       exp.className='row-expand';
-      exp.innerHTML=`<td colspan="16">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+      exp.innerHTML=`<td colspan="15">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
           <div>
             <div class="text-gray-500 mb-1 font-medium">${t('exp_net')}</div>
             <div>HTTP: <span class="text-gray-300">${r.http_protocol||'-'}</span></div>
@@ -1164,15 +1136,6 @@
             <div>${t('exp_asn')}: <span class="text-gray-300">${r.isp_asn||'-'}</span></div>
             <div>${t('exp_country')}: <span class="text-gray-300">${r.country||'-'}</span></div>
             <div>ID: <span class="text-gray-400 font-mono text-[10px]">${r.id||'-'}</span></div>
-          </div>
-          <div>
-            <div class="text-gray-500 mb-1 font-medium">${t('exp_ai')}</div>
-            ${diag
-              ?`<div>Score: <span class="font-bold ${diag.score>=80?'text-green-400':diag.score>=50?'text-yellow-400':'text-red-400'}">${diag.score}</span></div>
-                <div class="text-gray-400 mt-1">${diag.diagnosis||''}</div>
-                ${diag.tip?`<div class="text-indigo-300 mt-1 italic">${diag.tip}</div>`:''}
-                <div class="mt-1 flex gap-2 flex-wrap">${['streaming_4k','video_call','gaming'].filter(k=>diag[k]).map(k=>`<span class="px-1 rounded bg-indigo-900/40 text-indigo-300 text-[10px]">${k.replace('_',' ')}: ${diag[k]}</span>`).join('')}</div>`
-              :`<div class="text-gray-600">${t('exp_no_ai')}</div>`}
           </div>
         </div>
       </td>`;
@@ -1290,12 +1253,11 @@
         if (!src.length) return;
         headers=[t('th_time'),t('th_isp'),'ASN',t('th_prov'),t('th_kota'),t('th_kec'),t('th_kel'),
           'DL_Mbps','UL_Mbps','Ping_ms','Jitter_ms','Loss_pct','BB','Loaded_DL_ms','Loaded_UL_ms',
-          'Score_AI','Diagnosis','Location','GPS_accuracy_m','Network','Edge','HTTP','CPU','RAM','Valid'];
+          'Location','GPS_accuracy_m','Network','Edge','HTTP','CPU','RAM','Valid'];
         rows=src.map(r=>[
           r.created_at,r.isp_name,r.isp_asn,r.region,r.kabupaten||r.city,r.kecamatan,r.kelurahan,
           r.download_mbps,r.upload_mbps,r.idle_ping_ms,r.jitter_ms,r.packet_loss_pct,r.bufferbloat_grade,
           r.download_loaded_ping_ms,r.upload_loaded_ping_ms,
-          r.ai_diagnosis?.score??'',r.ai_diagnosis?.diagnosis??'',
           r.location_source,r.gps_accuracy_m,r.inferred_network,r.edge_colo,r.http_protocol,
           r.hardware_concurrency,r.device_memory_gb,r.is_valid_sample,
         ]);
@@ -1309,47 +1271,6 @@
     }
 
 
-    // ── AI Report ─────────────────────────────────────────────────────────────
-    async function generateReport() {
-      const wrap = document.getElementById('reportWrap');
-      const region = document.getElementById('reportRegionSel')?.value || '';
-      wrap.innerHTML = '<p class="text-xs text-gray-400 animate-pulse">Membuat laporan AI... mohon tunggu ~10 detik</p>';
-      try {
-        const qs = new URLSearchParams({ period: _period });
-        if (region) qs.set('region', region);
-        const res = await fetch(`/api/admin/report?${qs}`, {
-          headers: { Authorization: `Bearer ${_token}` },
-          signal: AbortSignal.timeout(30000),
-        });
-        const errData = await res.json().catch(() => ({}));
-        if (!res.ok) { const is503 = errData.error?.includes("503");
-        const msg503 = is503 ? " (server AI sedang sibuk, coba lagi dalam 30 detik)" : "";
-        wrap.innerHTML = `<p class="text-xs text-red-400">Gagal: ${res.status} — ${errData.error || "unknown"}${msg503}</p>${errData.detail ? `<p class="text-xs text-gray-500 mt-1">${errData.detail}</p>` : ""}`; return; }
-        const data = await res.json();
-        const m = data.meta || {};
-        wrap.innerHTML = `
-          <div class="text-xs text-gray-500 mb-3 flex flex-wrap gap-3">
-            <span>Periode: <b class="text-gray-300">${m.period}</b></span>
-            <span>Sampel: <b class="text-gray-300">${(m.n||0).toLocaleString()}</b></span>
-            ${m.region ? `<span>Region: <b class="text-gray-300">${m.region}</b></span>` : ''}
-            ${m.avg_dl ? `<span>Avg DL: <b class="text-gray-300">${m.avg_dl} Mbps</b></span>` : ''}
-            ${m.avg_ping ? `<span>Avg Ping: <b class="text-gray-300">${m.avg_ping} ms</b></span>` : ''}
-          </div>
-          <div class="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap border-t border-[#1f2937] pt-3">${data.report || '(tidak ada narasi)'}</div>`;
-      } catch (e) {
-        wrap.innerHTML = `<p class="text-xs text-red-400">Error: ${e.message}</p>`;
-      }
-    }
-
-    function populateReportRegions(regions) {
-      const sel = document.getElementById('reportRegionSel');
-      if (!sel || !regions) return;
-      regions.forEach(r => {
-        const o = document.createElement('option');
-        o.value = r; o.textContent = r;
-        sel.appendChild(o);
-      });
-    }
 
     // ── Auto-login ────────────────────────────────────────────────────────────
     (async()=>{

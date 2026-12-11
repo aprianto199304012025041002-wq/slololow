@@ -249,31 +249,13 @@
         <span class="w-2 h-2 rounded-full bg-violet-400 inline-block shrink-0"></span>
         <span class="text-sm font-semibold" data-i18n="sec_map">Peta Kecepatan</span>
         <span class="text-xs text-gray-500" data-i18n="sec_map_period">rata-rata 24 jam</span>
-        <select id="mapProvSel"
-          class="ml-auto text-xs bg-surface border border-border text-gray-300 px-2 py-1 rounded-lg focus:outline-none focus:border-indigo-700 max-w-[180px] truncate"
-          onchange="onMapProvSelect(this.value)">
-          <option value="">— Pilih provinsi —</option>
-        </select>
       </div>
       <div id="choroWrap" class="p-5">
         <div class="h-64 skeleton rounded-lg"></div>
       </div>
     </section>
 
-    <!-- AI Map Summary Panel -->
-    <div id="mapAiPanel" class="hidden bg-card border border-indigo-900/40 rounded-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-indigo-900/30 flex items-center gap-2.5">
-        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-xs font-bold text-white shrink-0">G</div>
-        <div class="min-w-0">
-          <div id="mapAiTitle" class="text-sm font-semibold truncate">Analisis Wilayah</div>
-          <div class="text-[10px] text-gray-500">Gemini Flash · klik provinsi di peta</div>
-        </div>
-        <button onclick="document.getElementById('mapAiPanel').classList.add('hidden')" class="ml-auto text-gray-600 hover:text-gray-400 text-lg leading-none shrink-0">×</button>
-      </div>
-      <div id="mapAiBody" class="p-5 text-sm text-gray-200 leading-relaxed"></div>
-    </div>
-
-    <p class="text-xs text-gray-600 text-center" data-i18n="footer_note">Semua data: 24 jam terakhir. Semua data anonim - nama ISP tidak ditampilkan.</p>
+<p class="text-xs text-gray-600 text-center" data-i18n="footer_note">Semua data: 24 jam terakhir. Semua data anonim - nama ISP tidak ditampilkan.</p>
 
   </main>
 
@@ -529,31 +511,6 @@
         if (engKey !== idKey && provData[idKey]) provData[engKey] = provData[idKey];
       }
 
-      // Populate dropdown segera dari data Supabase — tidak tunggu GeoJSON
-      {
-        const sel = document.getElementById('mapProvSel');
-        if (sel) {
-          // Kumpulkan nama display unik: pakai PROV_MAP display name atau region itu sendiri
-          const displayNames = new Map(); // displayName → { dl, ul, ping, n }
-          for (const r of rows) {
-            if (!r.region) continue;
-            const displayName = PROV_MAP[r.region] || r.region;
-            const key = normProv(displayName);
-            if (!displayNames.has(displayName) && provData[key]) {
-              displayNames.set(displayName, { ...provData[key], rawName: displayName });
-            }
-          }
-          const sorted = [...displayNames.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-          sel.innerHTML = '<option value="">— Pilih provinsi —</option>';
-          sorted.forEach(([name]) => {
-            const o = document.createElement('option');
-            o.value = name; o.textContent = name;
-            sel.appendChild(o);
-          });
-          // Simpan ke window untuk onMapProvSelect
-          window._mapProvDataFull = { normProv, provData, PROV_MAP };
-        }
-      }
 
       const speeds = Object.values(provData).map(d => d.dl);
       const maxDl = Math.max(50, ...speeds);
@@ -657,7 +614,6 @@ for (const feature of geo.features) {
 
             el.addEventListener('click', () => {
               tip.style.opacity = '0';
-              fetchMapAiSummary(rawName, d);
             });
 
             svg.appendChild(el);
@@ -902,114 +858,6 @@ for (const feature of geo.features) {
         console.error(e);
         $('cityWrap').innerHTML = emptyState(t('err_city'));
       });
-
-    // ── AI Map Summary ─────────────────────────────────────────────────────────
-    let _mapAiBusy = false;
-    // Populate dropdown saat peta selesai dirender
-    function populateMapDropdown(provDataMap) {
-      const sel = document.getElementById('mapProvSel');
-      if (!sel) return;
-      // Simpan mapping normKey → rawName untuk lookup
-      window._mapProvNames = window._mapProvNames || {};
-      // Ambil nama display (rawName dari GeoJSON) yang sudah disimpan
-      // provDataMap: { normKey: { dl, ul, ping, n, rawName } }
-      const names = Object.values(provDataMap)
-        .filter(d => d.rawName)
-        .sort((a, b) => a.rawName.localeCompare(b.rawName));
-      // Jaga option pertama
-      sel.innerHTML = '<option value="">— Pilih provinsi —</option>';
-      names.forEach(d => {
-        const o = document.createElement('option');
-        o.value = d.rawName;
-        o.textContent = d.rawName;
-        sel.appendChild(o);
-      });
-    }
-
-    function onMapProvSelect(rawName) {
-      if (!rawName || !window._mapProvDataFull) return;
-      const { normProv, provData, PROV_MAP } = window._mapProvDataFull;
-      // cari data provinsi
-      const lookupKey = normProv(PROV_MAP[rawName] || rawName);
-      let d = provData[lookupKey];
-      if (!d) {
-        for (const k of Object.keys(provData)) {
-          if (lookupKey.includes(k) || k.includes(lookupKey)) { d = provData[k]; break; }
-        }
-      }
-      fetchMapAiSummary(rawName, d || null);
-    }
-
-    async function fetchMapAiSummary(regionName, data) {
-      const panel = $('mapAiPanel');
-      const body  = $('mapAiBody');
-      const title = $('mapAiTitle');
-      if (!panel || !body || !title) return;
-      if (_mapAiBusy) return;
-
-      // Normalize nama untuk display (Bahasa Indonesia) dan untuk API query (English CF format)
-      const PROV_ID_DISPLAY = {
-        'aceh': 'Aceh', 'sumatera utara': 'Sumatera Utara', 'sumatera barat': 'Sumatera Barat',
-        'riau': 'Riau', 'kepulauan riau': 'Kepulauan Riau', 'jambi': 'Jambi',
-        'sumatera selatan': 'Sumatera Selatan', 'kepulauan bangka belitung': 'Bangka Belitung',
-        'bengkulu': 'Bengkulu', 'lampung': 'Lampung', 'banten': 'Banten',
-        'dki jakarta': 'DKI Jakarta', 'jawa barat': 'Jawa Barat', 'jawa tengah': 'Jawa Tengah',
-        'di yogyakarta': 'D.I. Yogyakarta', 'jawa timur': 'Jawa Timur', 'bali': 'Bali',
-        'nusa tenggara barat': 'NTB', 'nusa tenggara timur': 'NTT',
-        'kalimantan barat': 'Kalimantan Barat', 'kalimantan tengah': 'Kalimantan Tengah',
-        'kalimantan selatan': 'Kalimantan Selatan', 'kalimantan timur': 'Kalimantan Timur',
-        'kalimantan utara': 'Kalimantan Utara', 'sulawesi utara': 'Sulawesi Utara',
-        'gorontalo': 'Gorontalo', 'sulawesi tengah': 'Sulawesi Tengah',
-        'sulawesi barat': 'Sulawesi Barat', 'sulawesi selatan': 'Sulawesi Selatan',
-        'sulawesi tenggara': 'Sulawesi Tenggara', 'maluku': 'Maluku',
-        'maluku utara': 'Maluku Utara', 'papua barat': 'Papua Barat', 'papua': 'Papua',
-      };
-      // Mapping GeoJSON rawName → canonical CF English name (untuk query ke database)
-      const PROV_CF_CANON = {
-        'Central Jawa': 'Central Java', 'West Jawa': 'West Java', 'East Jawa': 'East Java',
-        'West Sumatera': 'West Sumatra', 'North Sumatera': 'North Sumatra',
-        'South Sumatera': 'South Sumatra', 'Special Region of Aceh': 'Aceh',
-        'Special Region of West Papua': 'West Papua',
-        'Jakarta Special Capital Region': 'Jakarta',
-      };
-      const canonRegion  = PROV_CF_CANON[regionName] || regionName;
-      const normKey      = normProv(PROV_MAP[canonRegion] || canonRegion);
-      const displayTitle = PROV_ID_DISPLAY[normKey] || canonRegion;
-
-      title.textContent = displayTitle;
-      body.innerHTML = '<span class="text-gray-500 italic animate-pulse">Menganalisis wilayah…</span>';
-      panel.classList.remove('hidden');
-      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-
-      _mapAiBusy = true;
-      try {
-        const qs = new URLSearchParams({ region: canonRegion });
-        if (data) {
-          if (data.dl)   qs.set('avg_dl',   data.dl.toFixed(1));
-          if (data.ul)   qs.set('avg_ul',   data.ul.toFixed(1));
-          if (data.ping) qs.set('avg_ping', data.ping.toFixed(0));
-          if (data.n)    qs.set('n',        data.n);
-        }
-        const res  = await fetch(`/api/map-summary?${qs}`, { signal: AbortSignal.timeout(20000) });
-        const json = await res.json();
-        if (json.ok && json.summary) {
-          body.textContent = json.summary;
-        } else if (!json.ok) {
-          const errCode = json.error || 'error';
-          let errMsg = 'Analisis tidak tersedia saat ini.';
-          if (errCode.includes('429')) errMsg = 'Kuota AI habis untuk hari ini. Coba lagi besok (reset jam 07.00 WIB).';
-          else if (errCode.includes('503')) errMsg = 'Server AI sedang sibuk. Coba klik provinsi lagi dalam 30 detik.';
-          else if (errCode.includes('404')) errMsg = 'Model AI tidak ditemukan. Hubungi admin.';
-          body.innerHTML = `<span class="text-yellow-400 text-xs">${errMsg}</span>`;
-        } else {
-          body.innerHTML = '<span class="text-gray-500 italic text-xs">Belum ada data cukup untuk wilayah ini.</span>';
-        }
-      } catch (e) {
-        body.innerHTML = '<span class="text-yellow-400 text-xs">Koneksi terputus. Coba klik provinsi lagi.</span>';
-      } finally {
-        _mapAiBusy = false;
-      }
-    }
 
     // ── Bootstrap: stats-trend difetch sekali, dibagi ke regional + trend + choropleth ──
     fetch('/api/stats-trend?hours=24', { signal: AbortSignal.timeout(8000) })

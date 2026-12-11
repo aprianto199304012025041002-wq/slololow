@@ -1,6 +1,6 @@
-# SlololoW — AI Internet Speed Test
+# SlololoW — Internet Speed Test
 
-Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost** untuk PBS Komdigi, dibangun di atas Cloudflare Pages/Functions + Gemini Flash + Supabase PostgreSQL.
+Aplikasi tes kecepatan internet dengan arsitektur **100% zero-cost** untuk PBS Komdigi, dibangun di atas Cloudflare Pages/Functions + Supabase PostgreSQL.
 
 🔗 Live: **slololow.pages.dev**
 
@@ -14,8 +14,6 @@ Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost**
 |---|---|
 | **Idle + Loaded Latency** | 10 baseline ping → concurrent ping saat download/upload → deteksi bufferbloat |
 | **Bufferbloat Grade A–F** | Grading ilmiah berdasarkan delta idle vs loaded ping (referensi IETF RFC 8290) |
-| **Gemini Flash** | Diagnosis akar masalah + rekomendasi dalam Bahasa Indonesia atau Inggris |
-| **Quantized AI Cache** | Profil jaringan identik reuse hasil AI → hemat kuota Gemini Flash |
 | **GPS + lokasi presisi** | Lokasi akurat dari GPS browser (opsional), fallback ke koordinat kota Cloudflare |
 | **Reverse geocoding** | Nominatim/OpenStreetMap — tiga call paralel: `zoom=16` + `zoom=12` + `zoom=8`, retry `zoom=14` jika kecamatan null, retry ulang jika semua kosong; berlaku untuk GPS maupun CF row; backfill otomatis via cron tiap 15-30 menit |
 | **IP terenkripsi** | AES-256-GCM, tidak pernah disimpan plain text di database |
@@ -31,16 +29,11 @@ Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost**
 | **Dashboard admin** | `/admin` untuk Komdigi: ISP nasional, alert degradasi, recent tests, export CSV, ISP head-to-head best vs worst otomatis, filter provinsi, period 24j/7h/30h, peta choropleth dengan tooltip ISP terbaik/terburuk per provinsi, tree wilayah (provinsi→kabupaten→kecamatan→kelurahan) dengan search dan avg download per kelurahan |
 | **Koreksi region DIY** | 4 lapis: SQL view/RPC → `fixRegion()` di admin API → SQL backfill historis → semua Bantul/Sleman/dll selalu masuk DIY |
 | **PWA** | Bisa di-install di Android/iOS home screen |
-| **Multi-bahasa ID/EN** | Toggle bahasa di semua halaman; prompt AI juga menyesuaikan bahasa aktif |
+| **Multi-bahasa ID/EN** | Toggle bahasa di semua halaman |
 | **Dark/Light theme** | Tersimpan di localStorage |
 | **Auto-rollup DB** | pg_cron pruning otomatis agar Supabase free tier tidak penuh |
 | **Telegram alert** | Notifikasi degradasi ISP otomatis ke Telegram jika download turun >30% atau ping naik >50% |
-| **AI narasi degradasi** | Gemini Flash analisis penyebab degradasi + rekomendasi aksi tim teknis, dikirim bersama alert Telegram |
 | **Outlier explanation** | Jika tes tidak valid, user mendapat pesan spesifik penyebab (upload=0, packet loss 100%, dll) |
-| **Chat follow-up AI** | Setelah hasil tes, user bisa tanya lanjut ke AI tentang koneksinya — dijawab berdasarkan data tes aktual |
-| **Diagnosis kontekstual** | AI membandingkan hasil tes dengan rata-rata kota + ISP yang sama (24 jam, dari Supabase) |
-| **AI Admin Report** | Laporan eksekutif otomatis — Gemini Flash generate narasi per ISP + region dari data agregat, tersedia di dashboard admin |
-| **Peta kualitas AI** | Klik provinsi di peta choropleth → AI generate ringkasan kualitas internet provinsi tersebut (cache 30 menit, data dari RPC `get_map_summary_data`) |
 
 ---
 
@@ -52,7 +45,7 @@ Browser (PWA)
   ├── /api/download         → streaming blob (max 25 MB / 4s)
   ├── /api/upload           → upload sinkhole (max 2 MB, buang bytes, ukur throughput)
   ├── /api/analyze          → Turnstile → HMAC verify → rate limit → reverse geocode
-  │                                     (zoom 8/12/16 parallel + retry zoom=14) → quantized cache → Gemini Flash
+  │                                     (zoom 8/12/16 parallel + retry zoom=14)
   │                                     → Supabase insert (non-blocking, via waitUntil)
   ├── /api/result           → GET per sample_id (field aman saja, tanpa IP/koordinat/hardware)
   ├── /api/stats            → edge-cached (5 min) leaderboard ISP per kota, 24 jam
@@ -60,13 +53,11 @@ Browser (PWA)
   ├── /api/stats-trend      → edge-cached (10 min) tren harian per provinsi, 30 hari
   ├── /api/alert-check      → deteksi degradasi ISP + notifikasi Telegram
   ├── /api/keepalive        → anti-pause Supabase (dipanggil cron tiap 3 hari)
-  ├── /api/chat             → AI follow-up tanya jawab pasca-tes (stateless, POST)
-  ├── /api/map-summary      → AI ringkasan kualitas internet per provinsi (GET, cache 30 min, anon key via RPC)
   └── /api/admin/*          → endpoint internal (auth token wajib)
       ├── stats             → ISP nasional + meta provinsi; region DIY dikoreksi
       ├── samples           → recent tests raw; region DIY dikoreksi sebelum dikirim
       ├── degradation       → status degradasi ISP real-time
-      └── report            → AI laporan eksekutif per ISP + region (Llama 3.3 generate narasi)
+      └── wilayah           → tree provinsi→kabupaten→kecamatan→kelurahan dengan avg download
 
 Halaman statis:
   index.html, stats.html, result.html, admin.html, api-docs.html, privacy.html, terms.html
@@ -130,7 +121,6 @@ Tidak ada satu pun API key atau secret yang di-commit ke repository:
 
 | Variable | Fungsi |
 |---|---|
-| `GEMINI_API_KEY` | Akses Llama 3.3 via Gemini Flash (aistudio.google.com) |
 | `SUPABASE_URL` | Endpoint Supabase |
 | `SUPABASE_SERVICE_KEY` | Write access ke database (tidak pernah dikirim ke client) |
 | `SUPABASE_ANON_KEY` | Read-only stats publik |
@@ -176,14 +166,7 @@ GRANT EXECUTE ON FUNCTION public.get_test_result_public(UUID) TO anon;
 - `result.js` memanggil RPC ini via `POST /rest/v1/rpc/get_test_result_public` dengan anon key
 - `SUPABASE_SERVICE_KEY` **tidak diperlukan** di `result.js`
 
-Pola yang sama diterapkan di dua endpoint AI lain:
-
-| RPC | Dipakai oleh | Fungsi |
-|---|---|---|
-| `get_regional_context(city, asn, since)` | `analyze.js` | Rata-rata DL + ping kota/ISP untuk diagnosis kontekstual AI |
-| `get_map_summary_data(region, since)` | `map-summary.js` | Rata-rata DL/UL/ping per provinsi untuk ringkasan peta AI |
-
-Semua tiga RPC menggunakan `SECURITY DEFINER` dan di-grant ke role `anon` — tidak ada endpoint publik yang membutuhkan `SUPABASE_SERVICE_KEY`.
+Semua RPC menggunakan `SECURITY DEFINER` dan di-grant ke role `anon` — tidak ada endpoint publik yang membutuhkan `SUPABASE_SERVICE_KEY`.
 
 #### 6. Endpoint `/api/result` — Field Filtering
 
@@ -194,7 +177,7 @@ Share link per tes hanya mengembalikan field yang aman (didefinisikan di level d
                   region, country, location_source, download_mbps, upload_mbps,
                   idle_ping_ms, jitter_ms, download_loaded_ping_ms, upload_loaded_ping_ms,
                   packet_loss_pct, bufferbloat_grade, inferred_network,
-                  is_valid_sample, ai_diagnosis
+                  is_valid_sample
 
 ❌ Tidak dikembalikan: ip_encrypted, ip_daily_hash, latitude, longitude,
                         gps_accuracy_m, hardware_concurrency, device_memory_gb
@@ -210,7 +193,7 @@ Share link per tes hanya mengembalikan field yang aman (didefinisikan di level d
 
 History tes disimpan sepenuhnya di browser user (IndexedDB), bukan di server:
 - Tidak ada data yang dikirim ke server saat membuka panel history
-- Konten: `sample_id`, waktu tes, metrik (DL/UL/ping/score), lokasi — tanpa IP
+- Konten: `sample_id`, waktu tes, metrik (DL/UL/ping), lokasi — tanpa IP
 - Auto-prune 20 entry — data lama dihapus otomatis
 - User bisa hapus manual dengan tombol "Hapus Semua"
 
@@ -392,36 +375,7 @@ stream      : adaptive multi-stream 2–8 koneksi paralel
 
 Upload endpoint (`/api/upload`) berfungsi sebagai sinkhole — server hanya membaca dan membuang bytes, tidak menyimpan ke disk, maksimum 2 MB per request.
 
-#### 3. AI Circuit Breaker — Timeout 8 Detik
-
-Jika Gemini Flash tidak merespons dalam 8 detik, aplikasi otomatis jatuh ke **fallback deterministik** — diagnosis berbasis rule tanpa AI:
-
-```js
-try {
-  diag = await callGemini Flash(prompt, env.GEMINI_API_KEY);
-} catch (aiErr) {
-  reportToSentry(env.SENTRY_DSN, aiErr, { endpoint: 'analyze', step: 'groq' });
-  diag = fallbackDiagnosis({ ...body, download_mbps: metrics.dl, idle_ping_ms: metrics.ping }, geo, lang);
-}
-```
-
-User tetap mendapat hasil tes + diagnosis meski Gemini Flash sedang down.
-
-#### 4. Quantized AI Cache — Hemat Kuota + Respons Lebih Cepat
-
-Profil jaringan yang identik (ISP + kota + download bucket + ping bucket + bufferbloat + bahasa) **reuse hasil AI** dari Cloudflare Cache selama 1 jam:
-
-```js
-function quantizedKey(asn, city, dl, ping, bloat) {
-  const dlB   = Math.round(dl   / 10) * 10;    // bucket per 10 Mbps
-  const pingB = Math.round(ping / 10) * 10;    // bucket per 10 ms
-  return `ai_diag:${asn}:${city}:${dlB}:${pingB}:${bloat || 'X'}`;
-}
-```
-
-Cache hit tidak memanggil Gemini Flash sama sekali → respons lebih cepat + tidak menguras kuota API.
-
-#### 5. Edge-Cached Stats Endpoints
+#### 3. Edge-Cached Stats Endpoints
 
 Endpoint statistik publik di-cache di edge Cloudflare:
 
@@ -433,7 +387,7 @@ Endpoint statistik publik di-cache di edge Cloudflare:
 
 Traffic tinggi ke halaman `/stats` tidak menyentuh Supabase setiap request.
 
-#### 6. Auto-Pruning Database — pg_cron
+#### 4. Auto-Pruning Database — pg_cron
 
 Baris mentah individual di tabel `test_samples` dihapus otomatis setelah 30 hari via pg_cron di Supabase. Hanya ringkasan statistik agregat (tanpa data individual) yang disimpan permanen. Ini mencegah Supabase free tier (500 MB) kehabisan ruang.
 
