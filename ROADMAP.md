@@ -56,7 +56,7 @@ Supabase
 | Jaringan | `http_protocol`, `edge_colo` |
 | Pengukuran | `download_mbps`, `upload_mbps`, `idle_ping_ms`, `jitter_ms`, `download_loaded_ping_ms`, `upload_loaded_ping_ms`, `bufferbloat_grade`, `packet_loss_pct` |
 | Hardware | `inferred_network`, `hardware_concurrency`, `device_memory_gb` |
-| AI | `is_valid_sample`, `ai_diagnosis` (JSONB) |
+| Validasi | `is_valid_sample` |
 
 ---
 
@@ -251,7 +251,7 @@ Perubahan:
 - `public/index.html`: dark/light theme toggle (☀️/🌙) — `data-theme="dark"` di `<html>`, CSS override `html[data-theme="light"]` untuk semua class Tailwind relevan. Tersimpan di `localStorage`.
 - `public/index.html`: toggle bahasa ID/EN — `LANG_DATA` object dengan semua key teks UI, `window.t(key)` global, tombol di header. Tersimpan di `localStorage`. Re-render diagnosis card otomatis saat ganti bahasa via `window._lastResult`.
 - `public/index.html`: kompak — spacing `py-6→py-5`, `gap-4→gap-3`, label dipersingkat (BB, ±Xm GPS, Mulai, dll). Header subtitle dan marketing text dihapus.
-- `public/app.js`: semua `ui.status()`, `ui.think()`, `ui.prog()`, `btn.textContent`, label QoE, badge lokasi, ringkasan aktivitas — semua pakai `t(key)` dari sistem i18n global.
+- `public/app.js`: semua `ui.status()`, `ui.prog()`, `btn.textContent`, badge lokasi, ringkasan aktivitas — semua pakai `t(key)` dari sistem i18n global.
 - `public/stats.html`: sticky header dengan theme + lang toggle. i18n ID/EN untuk header section, label kolom tabel, pesan error, catatan. Spacing kompak.
 - `public/admin.html`: dark/light theme toggle di dashboard header. Header dashboard satu baris (INTERNAL badge + judul + tombol). Spacing kompak.
 - `public/privacy.html`, `public/terms.html`, `public/api-docs.html`: dual language ID/EN + dark/light theme. Pola `data-lang="id/en"` dengan CSS swap — lebih clean untuk halaman prose panjang. Privacy: terjemahan 7 seksi (tabel data, hak UU PDP/GDPR). Terms: 8 seksi. API docs: dua blok konten + playground tetap satu (language-agnostic), teks tombol update dinamis.

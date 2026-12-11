@@ -194,8 +194,6 @@ $$;
 --             Generate: openssl rand -hex 32
 -- (existing: HMAC_SECRET, TURNSTILE_SECRET,
 --            SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_ANON_KEY)
--- GEMINI_API_KEY tidak lagi dibutuhkan sejak v3.4 (semua fitur AI dihapus)
-
 -- ============================================================
 -- v2.0 — Halaman statistik publik: leaderboard nasional + tren provinsi
 -- Aman untuk di-run ulang (idempotent): CREATE OR REPLACE / IF NOT EXISTS
@@ -382,9 +380,7 @@ $$;
 GRANT EXECUTE ON FUNCTION check_isp_degradation() TO service_role;
 
 -- ============================================================
--- v3.4 — Hapus kolom ai_diagnosis dari tabel existing
--- Jalankan sekali di Supabase SQL editor untuk database yang sudah ada
--- Catatan: DROP CASCADE diperlukan karena view public_isp_stats pakai SELECT *
+-- v3.4 — Hapus kolom ai_diagnosis (idempotent)
 -- ============================================================
 
 ALTER TABLE test_samples DROP COLUMN IF EXISTS ai_diagnosis CASCADE;
