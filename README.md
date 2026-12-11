@@ -585,14 +585,14 @@ git push origin main
 
 ### 3. Siapkan Cloudflare Turnstile
 
-1. Login ke [aistudio.google.com](https://aistudio.google.com) → **Turnstile**
+1. Login ke [dash.cloudflare.com](https://dash.cloudflare.com) → **Turnstile**
 2. Klik **Add widget** → Hostname: domain kamu → Widget mode: **Invisible**
 3. Catat **Site Key** dan **Secret Key**
 4. Ganti `data-sitekey` di `public/index.html` dengan Site Key kamu
 
 ### 4. Deploy ke Cloudflare Pages
 
-1. Login ke [aistudio.google.com](https://aistudio.google.com) → **Compute → Workers & Pages**
+1. Login ke [dash.cloudflare.com](https://dash.cloudflare.com) → **Compute → Workers & Pages**
 2. **Connect to Git** → pilih repo `slololow`
 3. Build settings:
    - Framework preset: `None`

@@ -29,7 +29,6 @@ const ui = {
   phase:  s  => { $('gPhase').textContent = s; },
   conf:   s  => { const el = $('gConf'); el.textContent = s; el.style.opacity = s ? '1' : '0'; },
   status: s  => { $('statusMsg').textContent = s; },
-  think:  s  => { const tb=$('thinkBox'); if(tb){tb.classList.toggle('hidden',!s);$('thinkText').textContent=s||'';} },
   color:  id => { gFill.setAttribute('stroke', `url(#${id})`); },
   arc:    (val, max) => {
     gFill.style.strokeDashoffset = ARC * (1 - Math.min(val / max, 1));
@@ -267,7 +266,7 @@ async function measureUpload() {
     const elapsed = performance.now() - t0;
     const pct = Math.min(elapsed / MAX_MS * 100, 95);
     const speedNow = totalBytes > 0 ? (totalBytes * 8 / 1e6) / (elapsed / 1000) : 0;
-    ui.prog(pct, 'Upload');
+    ui.prog(pct, t('prog_ul'));
     ui.arc(speedNow, 200);
     ui.num(speedNow);
   }, 150);
@@ -333,8 +332,8 @@ function showBloatBadge(grade) {
   $('bloatGrade').textContent = `Grade ${grade}`;
 }
 
-// ── Render AI diagnosis card ──────────────────────────────────────────────────
-function renderDiag(result) {
+// ── Render share link + outlier banner ───────────────────────────────────────
+function renderResult(result) {
   // Share link
   if (result.sample_id) {
     const shareUrl = `${location.origin}/result?id=${result.sample_id}`;
@@ -437,7 +436,7 @@ async function startTest() {
   // Transition hero to active (gauge shrinks, moves up)
   const hero = $('stageHero');
   if (hero) { hero.classList.remove('done'); hero.classList.add('active'); }
-  ui.resetArc(); ui.think(null); ui.hideProg();
+  ui.resetArc(); ui.hideProg();
 
   try {
     const hw = getHardwareTelemetry();
@@ -471,11 +470,9 @@ async function startTest() {
     ui.unit('Mbps');
     $('gMax').textContent = '500';
     ui.resetArc();
-    ui.think(t('think_dl'));
 
     const dl = await measureDownload();
     await animTo(dl.speed, 500, 400);
-    ui.think(null);
 
     $('vDl').textContent = dl.speed.toFixed(1);
     $('cardDl').style.opacity = '1';
@@ -491,11 +488,9 @@ async function startTest() {
     ui.unit('Mbps');
     $('gMax').textContent = '200';
     ui.resetArc();
-    ui.think(t('think_ul'));
 
     const ul = await measureUpload();
     await animTo(ul.speed, 200, 400);
-    ui.think(null);
 
     $('vUl').textContent = ul.speed.toFixed(1);
     $('cardUl').style.opacity = '1';
@@ -619,7 +614,7 @@ async function startTest() {
     result._ping  = idle_ping_ms;
     result._bloat = finalBloatGrade;
     window._lastResult = result;
-    renderDiag(result);
+    renderResult(result);
     // Hero → done: hide gauge
     if (hero) { hero.classList.remove('active'); hero.classList.add('done'); }
 
@@ -637,7 +632,6 @@ async function startTest() {
   } catch (err) {
     console.error(err);
     if (window.Sentry) window.Sentry.captureException(err);
-    ui.think(null);
 
     let code = err?.code;
     if (!code) {
@@ -767,7 +761,6 @@ function renderHistory(entries) {
           <span class="text-xs font-mono text-violet-400">${e.upload_mbps != null ? (+e.upload_mbps).toFixed(1) : '—'} ↑</span>
           <span class="text-xs font-mono text-teal-400">${e.ping != null ? Math.round(e.ping) : '—'} ms</span>
           ${e.bloat ? `<span class="text-xs font-bold ${gradeColor(e.bloat)}">${e.bloat}</span>` : ''}
-          ${e.score != null ? `<span class="text-xs text-gray-500">${e.score}/100</span>` : ''}
         </div>
         <div class="text-[11px] text-gray-600 mt-0.5 truncate">${[e.city, e.region].filter(Boolean).join(', ') || '—'} · ${e.isp || '—'}</div>
       </div>

@@ -40,7 +40,6 @@ export async function onRequest(context) {
     });
   }
 
-  let useHourlyGran = useHourly;
   try {
     const since = new Date(Date.now() - hours * 3600_000).toISOString();
     let data;
@@ -81,7 +80,7 @@ export async function onRequest(context) {
       data = await res.json();
     }
 
-    const body = JSON.stringify({ rows: data, granularity: useHourlyGran ? 'hour' : 'day' });
+    const body = JSON.stringify({ rows: data, granularity: useHourly ? 'hour' : 'day' });
 
     context.waitUntil(
       cache.put(cacheKey, new Response(body, {
@@ -99,7 +98,7 @@ export async function onRequest(context) {
     });
   } catch (err) {
     console.error('Stats trend error:', err.message);
-    return new Response(JSON.stringify({ rows: [], granularity: useHourlyGran ? 'hour' : 'day' }), {
+    return new Response(JSON.stringify({ rows: [], granularity: useHourly ? 'hour' : 'day' }), {
       headers: { 'Content-Type': 'application/json', ...SEC_HEADERS }
     });
   }

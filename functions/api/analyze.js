@@ -5,35 +5,7 @@
  *   Supabase insert (non-blocking) → response
  */
 
-/* ── Sentry server-side error reporting (optional SENTRY_DSN) ── */
-
-async function reportToSentry(dsn, error, tags = {}) {
-  if (!dsn) return;
-  try {
-    const u = new URL(dsn);
-    const publicKey = u.username;
-    const projectId = u.pathname.replace('/', '');
-    const endpoint  = `https://${u.host}/api/${projectId}/store/`;
-    await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Sentry-Auth': `Sentry sentry_version=7, sentry_client=slololow-cf/1.7, sentry_key=${publicKey}`,
-      },
-      body: JSON.stringify({
-        event_id:   crypto.randomUUID().replace(/-/g, ''),
-        timestamp:  new Date().toISOString(),
-        platform:   'javascript',
-        logger:     'cloudflare-functions',
-        level:      'error',
-        server_name:'cloudflare-edge',
-        exception:  { values: [{ type: error?.constructor?.name || 'Error', value: String(error?.message || error) }] },
-        tags,
-      }),
-      signal: AbortSignal.timeout(2000),
-    });
-  } catch {}
-}
+import { fixRegion, inferNetworkByASN } from '../../_lib/geo.js';
 
 /* ── Helpers ─────────────────────────────────────────────────── */
 
@@ -122,53 +94,6 @@ function outlierReason(dl, ul, ping, loss) {
   if (ping != null && ping > 5000) return { id: `Ping timeout (${ping.toFixed(0)} ms) — server tidak terjangkau dengan baik. Periksa koneksi dan coba lagi.`, en: `Ping timeout (${ping.toFixed(0)} ms) — server unreachable. Check your connection and retry.` };
   return null;
 }
-function isValidSample(dl, ul, ping, loss) {
-  return outlierReason(dl, ul, ping, loss) === null;
-}
-
-const MOBILE_ASN = new Set(['17974','132897','10021','135671','141833','23693',
-  '24203','55836','138474','4761',
-  '24278','138527','133798',
-  '10005','135773',
-  '38783','138731',
-]);
-const FIXED_ASN = new Set(['7713','17451',
-  '55699','134823',
-  '45727',
-  '9341',
-  '45292',
-  '139029','138589',
-  '38193',
-  '17553',
-  '23671',
-  '131706',
-]);
-
-function inferNetworkByASN(asn, dl) {
-  const a = String(asn || '');
-  if (MOBILE_ASN.has(a)) return '4G/LTE';
-  if (FIXED_ASN.has(a)) {
-    if (dl >= 500) return 'Fiber 10G';
-    if (dl >= 50)  return 'Fiber';
-    return 'Cable/HFC';
-  }
-  if (dl >= 500) return 'Fiber 10G';
-  if (dl >= 100) return 'Fiber';
-  if (dl >= 20)  return 'Cable/HFC';
-  if (dl >= 5)   return 'DSL';
-  return 'Unknown';
-}
-
-const DIY_KAB  = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta']);
-const DIY_CITY = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta',
-  'kota yogyakarta','kabupaten bantul','kabupaten sleman',
-  'kabupaten kulon progo','kabupaten gunungkidul']);
-
-function fixRegion(region, kabupaten, city) {
-  if (DIY_KAB.has((kabupaten || '').toLowerCase())) return 'Yogyakarta';
-  if (DIY_CITY.has((city     || '').toLowerCase())) return 'Yogyakarta';
-  return region;
-}
 
 function sanitize(d) {
   const dl   = parseFloat(d.download_mbps);
@@ -183,7 +108,7 @@ function sanitize(d) {
 /** Reverse geocode via Nominatim — tiga zoom sekaligus untuk coverage max. */
 async function reverseGeocode(lat, lon) {
   if (lat == null || lon == null) return {};
-  const headers = { 'User-Agent': 'SlololoW/3.1 (PBS-Komdigi speed test; github.com/slololow)' };
+  const headers = { 'User-Agent': 'SlololoW/3.4 (PBS-Komdigi speed test; github.com/slololow)' };
   const base = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=id&addressdetails=1`;
 
   const parseGeo = (d16, d8, d12 = {}) => {
@@ -217,22 +142,22 @@ async function reverseGeocode(lat, lon) {
     const d8  = r8.ok  ? await r8.json()  : {};
     const d12 = r12.ok ? await r12.json() : {};
 
-    const result = parseGeo(d16, d8, d12);
+    const geo = parseGeo(d16, d8, d12);
 
-    if (!result.kecamatan) {
+    if (!geo.kecamatan) {
       await new Promise(r => setTimeout(r, 1000));
       const r14 = await fetch(`${base}&zoom=14`, { headers, signal: AbortSignal.timeout(5000) }).catch(() => null);
       if (r14?.ok) {
         const d14 = await r14.json();
         const a14 = d14.address || {};
-        result.kecamatan = a14.city_district || a14.municipality || a14.town
-          || a14.district || a14.subdistrict || result.kecamatan;
-        if (!result.kelurahan) result.kelurahan = a14.village || a14.suburb || a14.quarter || a14.neighbourhood || a14.hamlet || null;
-        if (!result.display_addr) result.display_addr = d14.display_name || null;
+        geo.kecamatan = a14.city_district || a14.municipality || a14.town
+          || a14.district || a14.subdistrict || geo.kecamatan;
+        if (!geo.kelurahan) geo.kelurahan = a14.village || a14.suburb || a14.quarter || a14.neighbourhood || a14.hamlet || null;
+        if (!geo.display_addr) geo.display_addr = d14.display_name || null;
       }
     }
 
-    return result;
+    return geo;
   } catch {
     return {};
   }
@@ -254,7 +179,7 @@ async function saveToSupabase(row, url, key) {
 /* ── Main handler ─────────────────────────────────────────────── */
 
 export async function onRequestPost({ request, env, waitUntil }) {
-  const clientIP = request.headers.get('CF-Connecting-IP') || '0.0.0.0';
+  const clientIP = request.headers.get('CF-Connecting-IP');
   const cf = request.cf || {};
   const cfRay = request.headers.get("CF-Ray") || "";
   const coloFromRay = cfRay.includes("-") ? cfRay.split("-").pop() : null;
@@ -264,26 +189,28 @@ export async function onRequestPost({ request, env, waitUntil }) {
   catch { return err(400, 'bad_json'); }
 
   // 1. Turnstile
-  try { await verifyTurnstile(body.turnstile_token, env.TURNSTILE_SECRET, clientIP); }
+  try { await verifyTurnstile(body.turnstile_token, env.TURNSTILE_SECRET, clientIP || ''); }
   catch (e) { return err(403, e.message); }
 
   // 2. HMAC nonce
   try { await verifyNonce(body.nonce_token, env.HMAC_SECRET); }
   catch (e) { return err(403, e.message); }
 
-  // 3. Rate limit
-  const ipHash = await hashIP(clientIP, env.HMAC_SECRET || 'fallback');
-  try { await checkRateLimit(ipHash); }
-  catch (e) {
-    const ra = e.retryAfter || 60;
-    return new Response(JSON.stringify({ ok: false, error: 'rate_limited', retry_after: ra }), {
-      status: 429,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-        'Retry-After': String(ra),
-      },
-    });
+  // 3. Rate limit — skipped when CF-Connecting-IP is unavailable (local dev)
+  if (clientIP) {
+    const ipHash = await hashIP(clientIP, env.HMAC_SECRET || 'fallback');
+    try { await checkRateLimit(ipHash); }
+    catch (e) {
+      const ra = e.retryAfter || 60;
+      return new Response(JSON.stringify({ ok: false, error: 'rate_limited', retry_after: ra }), {
+        status: 429,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Retry-After': String(ra),
+        },
+      });
+    }
   }
 
   // 4. Sanitize
@@ -308,7 +235,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
   };
 
   // 6. Encrypt IP
-  const ip_encrypted = await encryptIP(clientIP, env.AES_KEY).catch(() => null);
+  const ip_encrypted = clientIP
+    ? await encryptIP(clientIP, env.AES_KEY).catch(() => null)
+    : null;
 
   // 7. Koordinat terbaik: GPS user → CF city-level fallback
   const gpsLat = parseFloat(body.gps_latitude);
@@ -328,13 +257,19 @@ export async function onRequestPost({ request, env, waitUntil }) {
   let revGeo = await reverseGeocode(finalLat, finalLon);
 
   // Retry sekali jika semua geo field null (Nominatim unreachable)
-  if ((finalLat != null) && !revGeo.kabupaten && !revGeo.kecamatan && !revGeo.kelurahan) {
+  if (finalLat != null && !revGeo.kabupaten && !revGeo.kecamatan && !revGeo.kelurahan) {
     await new Promise(r => setTimeout(r, 2000));
     const retried = await reverseGeocode(finalLat, finalLon);
     if (retried.kabupaten || retried.kecamatan || retried.kelurahan) revGeo = retried;
   }
 
-  // 9. Supabase insert (non-blocking)
+  // 9. Compute derived fields once
+  const ipHash        = clientIP ? await hashIP(clientIP, env.HMAC_SECRET || 'fallback') : null;
+  const lossRaw       = parseFloat(body.packet_loss_pct);
+  const networkType   = inferNetworkByASN(geo.isp_asn, metrics.dl);
+  const invalidReason = outlierReason(metrics.dl, metrics.ul, metrics.ping, lossRaw);
+
+  // 10. Supabase insert (non-blocking)
   const sampleId = crypto.randomUUID();
   const row = {
     id: sampleId,
@@ -365,22 +300,21 @@ export async function onRequestPost({ request, env, waitUntil }) {
     download_mbps:           metrics.dl,
     upload_mbps:             metrics.ul,
     bufferbloat_grade:       body.bufferbloat_grade || null,
-    packet_loss_pct:         parseFloat(body.packet_loss_pct) || null,
-    inferred_network:        inferNetworkByASN(geo.isp_asn, metrics.dl),
+    packet_loss_pct:         isNaN(lossRaw) ? null : lossRaw,
+    inferred_network:        networkType,
     hardware_concurrency:    parseInt(body.hardware_concurrency) || null,
     device_memory_gb:        parseFloat(body.device_memory_gb)   || null,
-    is_valid_sample:         isValidSample(metrics.dl, metrics.ul, metrics.ping, parseFloat(body.packet_loss_pct)),
+    is_valid_sample:         invalidReason === null,
   };
 
   if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
     waitUntil(saveToSupabase(row, env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY));
   }
 
-  const invalidReason = outlierReason(metrics.dl, metrics.ul, metrics.ping, parseFloat(body.packet_loss_pct));
   return new Response(JSON.stringify({
     ok: true,
     geo: { ...geo, ...revGeo },
-    inferred_network: inferNetworkByASN(geo.isp_asn, metrics.dl),
+    inferred_network: networkType,
     sample_id: sampleId,
     invalid_reason: invalidReason ? (body.lang === 'en' ? invalidReason.en : invalidReason.id) : undefined,
   }), {

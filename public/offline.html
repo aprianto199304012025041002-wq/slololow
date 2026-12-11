@@ -3,32 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offline - SlololoW</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { darkMode: ['attribute', '[data-theme="dark"]'] };
-  </script>
+  <meta name="theme-color" content="#0a0f1e">
+  <title>Tidak Ada Koneksi — SlololoW</title>
   <style>
-    body { background:#0a0f1e; color:#e5e7eb; font-family:system-ui,sans-serif; }
-    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
-    .pulse { animation:pulse 2s ease-in-out infinite; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0a0f1e;
+      color: #d1d5db;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 2rem;
+      text-align: center;
+    }
+    .icon { font-size: 3rem; }
+    h1 { font-size: 1.25rem; color: #f9fafb; }
+    p { font-size: 0.875rem; color: #9ca3af; max-width: 24rem; line-height: 1.6; }
+    a {
+      display: inline-block;
+      margin-top: 0.5rem;
+      padding: 0.5rem 1.25rem;
+      background: #4f46e5;
+      color: #fff;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      text-decoration: none;
+    }
   </style>
 </head>
-<body class="min-h-screen flex items-center justify-center px-4">
-  <div class="text-center max-w-sm space-y-5">
-    <div class="text-5xl pulse">📡</div>
-    <div>
-      <h1 class="text-xl font-bold text-white mb-1">Tidak ada koneksi</h1>
-      <p class="text-sm text-gray-400">SlololoW membutuhkan internet untuk mengukur kecepatan.<br>Periksa koneksi kamu dan coba lagi.</p>
-    </div>
-    <button onclick="location.reload()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors">
-      Coba Lagi
-    </button>
-    <p class="text-xs text-gray-600">SlololoW Speed Test - PBS Komdigi</p>
-  </div>
-  <script>
-    // Auto-retry when back online
-    window.addEventListener('online', () => location.reload());
-  </script>
+<body>
+  <div class="icon">📡</div>
+  <h1>Tidak ada koneksi internet</h1>
+  <p>Halaman ini membutuhkan koneksi aktif untuk melakukan pengukuran. Periksa WiFi atau data selulermu, lalu coba lagi.</p>
+  <a href="/">Coba lagi</a>
 </body>
 </html>

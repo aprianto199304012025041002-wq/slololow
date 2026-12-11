@@ -3,10 +3,13 @@
  * Protected: ?token= param or X-Admin-Token header
  * Query params: ?token=&hours=24&limit=500&search=&region=&loc=gps|cf
  */
+import { fixRegion } from '../../../_lib/geo.js';
+import { checkToken, unauth, adminJson } from '../../../_lib/admin-auth.js';
+
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
-    return json(503, { ok: false, error: 'supabase_not_configured' });
+    return adminJson(503, { ok: false, error: 'supabase_not_configured' });
 
   const url    = new URL(request.url);
   const hours  = Math.min(Math.max(parseInt(url.searchParams.get('hours') || '24', 10) || 24, 1), 2160);
@@ -35,7 +38,6 @@ export async function onRequestGet({ request, env }) {
     order: 'created_at.desc',
     limit: String(limit),
   });
-  // region filter dilakukan di JS setelah koreksi DIY (lihat bawah)
   if (loc === 'gps') qs.set('location_source', 'eq.gps');
   else if (loc === 'cf') qs.set('location_source', 'eq.cf');
 
@@ -48,55 +50,33 @@ export async function onRequestGet({ request, env }) {
       },
       signal: AbortSignal.timeout(12000),
     });
-    if (!res.ok) return json(502, { ok: false, error: 'supabase_error' });
+    if (!res.ok) return adminJson(502, { ok: false, error: 'supabase_error' });
     rows = await res.json();
-  } catch (err) {
-    return json(502, { ok: false, error: 'supabase_timeout' });
+  } catch {
+    return adminJson(502, { ok: false, error: 'supabase_timeout' });
   }
 
-  // Koreksi region DIY: kabupaten/kota DIY kadang masuk Central Java di raw data
-  const DIY_KAB  = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta']);
-  const DIY_CITY = new Set(['sleman','bantul','kulon progo','gunungkidul','yogyakarta',
-    'kota yogyakarta','kabupaten bantul','kabupaten sleman',
-    'kabupaten kulon progo','kabupaten gunungkidul']);
+  // Koreksi region DIY dan filter
   rows = rows.map(r => {
-    let corrected = r.region;
-    if (DIY_KAB.has((r.kabupaten || '').toLowerCase())) corrected = 'Yogyakarta';
-    else if (DIY_CITY.has((r.city || '').toLowerCase())) corrected = 'Yogyakarta';
+    const corrected = fixRegion(r.region, r.kabupaten, r.city);
     return corrected !== r.region ? { ...r, region: corrected } : r;
   });
 
-  // Filter region setelah koreksi (Supabase filter region=eq.X tidak bisa pakai raw value yang salah)
   if (region) {
     rows = rows.filter(r => (r.region || '') === region);
   }
 
-  // Client-side search filter (Supabase free tier tidak support OR ilike gabungan)
   if (search) {
     const q = search.toLowerCase();
     rows = rows.filter(r =>
-      (r.isp_name   || '').toLowerCase().includes(q) ||
-      (r.city       || '').toLowerCase().includes(q) ||
-      (r.kabupaten  || '').toLowerCase().includes(q) ||
-      (r.kecamatan  || '').toLowerCase().includes(q) ||
-      (r.kelurahan  || '').toLowerCase().includes(q) ||
-      (r.region     || '').toLowerCase().includes(q)
+      (r.isp_name  || '').toLowerCase().includes(q) ||
+      (r.city      || '').toLowerCase().includes(q) ||
+      (r.kabupaten || '').toLowerCase().includes(q) ||
+      (r.kecamatan || '').toLowerCase().includes(q) ||
+      (r.kelurahan || '').toLowerCase().includes(q) ||
+      (r.region    || '').toLowerCase().includes(q)
     );
   }
 
-  return json(200, { ok: true, rows, count: rows.length, since, hours });
-}
-
-function checkToken(request, env) {
-  if (!env.ADMIN_TOKEN) return false;
-  const url   = new URL(request.url);
-  const token = request.headers.get('X-Admin-Token') || url.searchParams.get('token');
-  return token === env.ADMIN_TOKEN;
-}
-function unauth() { return json(401, { ok: false, error: 'unauthorized' }); }
-function json(status, body) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' },
-  });
+  return adminJson(200, { ok: true, rows, count: rows.length, since, hours });
 }
