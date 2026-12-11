@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Hasil tes kecepatan internet - SlololoW">
-  <meta name="theme-color" content="#0a0f1e">
+  <meta name="theme-color" id="metaThemeColor" content="#0a0f1e">
   <meta name="robots" content="noindex">
   <title>Hasil Tes — SlololoW</title>
   <link rel="manifest" href="/manifest.json">
@@ -22,102 +22,171 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://cdn.tailwindcss.com">
-  <link rel="preconnect" href="https://challenges.cloudflare.com">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
-    body { background:#0a0f1e; color:#f9fafb; font-family:'JetBrains Mono',monospace; }
-    .card { background:#111827; border:1px solid #1f2937; border-radius:1rem; }
-    .grade-A { color:#34d399; } .grade-B { color:#818cf8; }
-    .grade-C { color:#fbbf24; } .grade-D,.grade-F { color:#f87171; }
+    body { background:#0a0f1e; color:#f9fafb; }
+    .bg-card { background:#111827; }
+    .border-border { border-color:#1f2937; }
+    .grade-A { color:#34d399; }
+    .grade-B { color:#818cf8; }
+    .grade-C { color:#fbbf24; }
+    .grade-D, .grade-F { color:#f87171; }
+    .dl-good  { color:#34d399; }
+    .dl-ok    { color:#fbbf24; }
+    .dl-bad   { color:#f87171; }
+
+    html[data-theme="light"] body              { background:#f1f5f9 !important; color:#1e293b !important; }
+    html[data-theme="light"] header            { background:#ffffff !important; border-color:#e2e8f0 !important; }
+    html[data-theme="light"] .bg-card          { background:#ffffff !important; }
+    html[data-theme="light"] .border-border    { border-color:#e2e8f0 !important; }
+    html[data-theme="light"] .text-gray-200    { color:#334155 !important; }
+    html[data-theme="light"] .text-gray-400    { color:#64748b !important; }
+    html[data-theme="light"] .text-gray-500    { color:#94a3b8 !important; }
+    html[data-theme="light"] .text-gray-600    { color:#cbd5e1 !important; }
+    html[data-theme="light"] .text-gray-700    { color:#cbd5e1 !important; }
+    html[data-theme="light"] .bg-gray-800      { background:#e2e8f0 !important; }
+    html[data-theme="light"] .bg-gray-700\/50  { background:rgba(226,232,240,.5) !important; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-start px-4 py-10 gap-6">
+<body class="min-h-screen flex flex-col">
 
   <!-- Header -->
-  <div class="w-full max-w-lg flex items-center justify-between">
-    <a href="/" class="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">← Tes Baru</a>
-    <span class="text-xs text-gray-600" id="createdAt"></span>
-  </div>
-
-  <!-- Loading -->
-  <div id="loading" class="card w-full max-w-lg p-8 flex flex-col items-center gap-3">
-    <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-    <p class="text-sm text-gray-500" id="loadingText">Memuat hasil tes...</p>
-  </div>
-
-  <!-- Error -->
-  <div id="errorBox" class="card w-full max-w-lg p-8 text-center hidden">
-    <p class="text-sm text-red-400" id="errorText">Hasil tidak ditemukan.</p>
-    <a href="/" class="mt-4 inline-block text-xs text-indigo-400 hover:underline">Lakukan tes sendiri →</a>
-  </div>
-
-  <!-- Result -->
-  <div id="resultBox" class="w-full max-w-lg flex flex-col gap-4 hidden">
-
-    <!-- Lokasi & ISP -->
-    <div class="card p-5">
-      <div class="text-xs text-gray-500 mb-3">Lokasi &amp; ISP</div>
-      <div class="flex flex-wrap gap-2 items-center">
-        <span class="text-sm font-semibold text-gray-200" id="rLocation">—</span>
-        <span class="text-xs px-2 py-0.5 rounded bg-gray-800 text-gray-400" id="rIsp">—</span>
-        <span class="text-[10px] px-1.5 py-0.5 rounded" id="rLocSrc"></span>
+  <header class="sticky top-0 z-50 border-b border-border bg-card px-4 py-2.5">
+    <div class="max-w-lg mx-auto flex items-center gap-2">
+      <a href="/" class="flex items-center gap-2 flex-1 min-w-0">
+        <div class="w-6 h-6 rounded-md bg-indigo-600 flex items-center justify-center shrink-0">
+          <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <span class="font-semibold text-sm tracking-tight">SlololoW</span>
+      </a>
+      <div class="flex items-center gap-2">
+        <button id="themeBtn" onclick="toggleTheme()"
+          class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-200 hover:bg-muted/40 transition-colors text-sm"
+          aria-label="Ganti tema">🌙</button>
+        <a href="/" class="text-xs text-indigo-400 hover:text-indigo-300 transition-colors border border-indigo-900/50 px-2.5 py-1 rounded-lg">← Tes Baru</a>
       </div>
     </div>
+  </header>
 
-    <!-- Metrik -->
-    <div class="card p-5">
-      <div class="text-xs text-gray-500 mb-4">Hasil Pengukuran</div>
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <div class="text-xs text-gray-600 mb-1">Download</div>
-          <div class="text-2xl font-semibold text-indigo-400 font-mono" id="rDl">—</div>
-          <div class="text-xs text-gray-600">Mbps</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-600 mb-1">Upload</div>
-          <div class="text-2xl font-semibold text-violet-400 font-mono" id="rUl">—</div>
-          <div class="text-xs text-gray-600">Mbps</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-600 mb-1">Ping</div>
-          <div class="text-2xl font-semibold text-teal-400 font-mono" id="rPing">—</div>
-          <div class="text-xs text-gray-600">ms</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-600 mb-1">Jitter</div>
-          <div class="text-2xl font-semibold text-cyan-400 font-mono" id="rJitter">—</div>
-          <div class="text-xs text-gray-600">ms</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-600 mb-1">Packet Loss</div>
-          <div class="text-2xl font-semibold text-orange-400 font-mono" id="rLoss">—</div>
-          <div class="text-xs text-gray-600">%</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-600 mb-1">Bufferbloat</div>
-          <div class="text-2xl font-semibold font-mono" id="rBloat">—</div>
+  <!-- Content -->
+  <main class="flex-1 max-w-lg mx-auto w-full px-4 py-6 flex flex-col gap-4">
+
+    <!-- Loading -->
+    <div id="loading" class="bg-card border border-border rounded-2xl p-10 flex flex-col items-center gap-3">
+      <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+      <p class="text-sm text-gray-500">Memuat hasil tes…</p>
+    </div>
+
+    <!-- Error -->
+    <div id="errorBox" class="bg-card border border-border rounded-2xl p-10 text-center hidden">
+      <div class="text-3xl mb-3">🔍</div>
+      <p class="text-sm text-gray-300 font-semibold" id="errorText">Hasil tidak ditemukan.</p>
+      <a href="/" class="mt-4 inline-block text-xs text-indigo-400 hover:underline">Lakukan tes sendiri →</a>
+    </div>
+
+    <!-- Result -->
+    <div id="resultBox" class="flex flex-col gap-4 hidden">
+
+      <!-- Waktu + lokasi -->
+      <div class="bg-card border border-border rounded-2xl p-5">
+        <div class="flex items-start justify-between gap-2 flex-wrap">
+          <div>
+            <div class="text-xs text-gray-500 mb-1.5">Lokasi &amp; ISP</div>
+            <div class="text-sm font-semibold text-gray-200" id="rLocation">—</div>
+            <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+              <span class="text-xs px-2 py-0.5 rounded bg-gray-800 text-gray-400 font-mono" id="rIsp">—</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded" id="rLocSrc"></span>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-gray-600" id="createdAt"></div>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Share -->
-    <div class="card p-5 flex items-center gap-3">
-      <div class="flex-1 text-xs text-gray-500 font-mono truncate" id="shareUrl"></div>
-      <button onclick="copyLink()" id="copyBtn"
-        class="shrink-0 text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-1.5 rounded-lg transition-colors">
-        Salin Link
-      </button>
-    </div>
+      <!-- Metric cards utama -->
+      <div class="bg-card border border-border rounded-2xl p-5">
+        <div class="text-xs text-gray-500 mb-4">Hasil Pengukuran</div>
+        <div class="grid grid-cols-3 gap-3 mb-4">
+          <div class="text-center">
+            <div class="text-[10px] text-gray-600 mb-1.5 uppercase tracking-wide">Download</div>
+            <div class="text-3xl font-semibold font-mono" id="rDl">—</div>
+            <div class="text-[10px] text-gray-600 mt-0.5">Mbps</div>
+          </div>
+          <div class="text-center">
+            <div class="text-[10px] text-gray-600 mb-1.5 uppercase tracking-wide">Upload</div>
+            <div class="text-3xl font-semibold font-mono text-violet-400" id="rUl">—</div>
+            <div class="text-[10px] text-gray-600 mt-0.5">Mbps</div>
+          </div>
+          <div class="text-center">
+            <div class="text-[10px] text-gray-600 mb-1.5 uppercase tracking-wide">Ping</div>
+            <div class="text-3xl font-semibold font-mono text-teal-400" id="rPing">—</div>
+            <div class="text-[10px] text-gray-600 mt-0.5">ms</div>
+          </div>
+        </div>
+        <!-- Extra metrics -->
+        <div class="border-t border-border pt-3 grid grid-cols-4 gap-2">
+          <div class="text-center">
+            <div class="text-sm font-mono text-gray-300" id="rJitter">—</div>
+            <div class="text-[10px] text-gray-600 mt-1">Jitter (ms)</div>
+          </div>
+          <div class="text-center">
+            <div class="text-sm font-mono text-gray-300" id="rLoadedPing">—</div>
+            <div class="text-[10px] text-gray-600 mt-1">Loaded ping</div>
+          </div>
+          <div class="text-center">
+            <div class="text-sm font-mono text-gray-300" id="rLoss">—</div>
+            <div class="text-[10px] text-gray-600 mt-1">Pkt loss (%)</div>
+          </div>
+          <div class="text-center">
+            <div class="text-sm font-mono font-semibold" id="rBloat">—</div>
+            <div class="text-[10px] text-gray-600 mt-1">Bufferbloat</div>
+          </div>
+        </div>
+      </div>
 
-    <!-- Footer -->
-    <p class="text-xs text-gray-700 text-center">
-      Hasil ini dibagikan oleh pengguna SlololoW. Data anonim — tidak ada informasi pribadi.
-    </p>
-  </div>
+      <!-- Share -->
+      <div class="bg-card border border-border rounded-2xl p-4 flex items-center gap-3">
+        <div class="flex-1 text-xs text-gray-500 font-mono truncate min-w-0" id="shareUrl"></div>
+        <button onclick="copyLink()" id="copyBtn"
+          class="shrink-0 text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap">
+          Salin Link
+        </button>
+      </div>
+
+      <!-- Footer note -->
+      <p class="text-xs text-gray-700 text-center px-2">
+        Dibagikan anonim oleh pengguna SlololoW. Tidak ada data pribadi yang tersimpan.
+      </p>
+    </div>
+  </main>
+
+  <footer class="max-w-lg mx-auto w-full px-4 py-5 text-center text-xs text-gray-700 space-x-3">
+    <a href="/stats.html" class="hover:text-gray-400 transition-colors">Statistik</a>
+    <span>·</span>
+    <a href="/privacy.html" class="hover:text-gray-400 transition-colors">Privasi</a>
+  </footer>
 
 <script>
   const $ = id => document.getElementById(id);
+
+  let _theme = localStorage.getItem('theme') || 'dark';
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', _theme);
+    document.getElementById('themeBtn').textContent = _theme === 'dark' ? '☀️' : '🌙';
+    document.getElementById('metaThemeColor').content = _theme === 'dark' ? '#0a0f1e' : '#f1f5f9';
+  }
+
+  window.toggleTheme = () => {
+    _theme = _theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', _theme);
+    applyTheme();
+  };
+
+  applyTheme();
 
   function fmt(v, dec=1) { return v != null ? (+v).toFixed(dec) : '—'; }
   function fmtPing(v) { return v != null ? Math.round(v) : '—'; }
@@ -125,6 +194,11 @@
   function gradeClass(g) {
     if (!g) return '';
     return { A: 'grade-A', B: 'grade-B', C: 'grade-C', D: 'grade-D', F: 'grade-F' }[g[0]] || '';
+  }
+
+  function dlClass(mbps) {
+    if (mbps == null) return 'text-gray-300';
+    return mbps >= 20 ? 'dl-good' : mbps >= 5 ? 'dl-ok' : 'dl-bad';
   }
 
   function copyLink() {
@@ -159,16 +233,15 @@
     $('loading').classList.add('hidden');
     $('resultBox').classList.remove('hidden');
 
-    // Waktu
     if (r.created_at) {
       const d = new Date(r.created_at);
       $('createdAt').textContent = d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
     }
 
-    // Lokasi
     const loc = [r.kelurahan, r.kecamatan, r.kabupaten || r.city, r.region].filter(Boolean).join(', ');
     $('rLocation').textContent = loc || '—';
     $('rIsp').textContent = r.isp_name || '—';
+
     const srcEl = $('rLocSrc');
     if (r.location_source === 'gps') {
       srcEl.textContent = 'GPS'; srcEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-teal-900/50 text-teal-400';
@@ -176,17 +249,21 @@
       srcEl.textContent = 'CF'; srcEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-gray-700/50 text-gray-500';
     }
 
-    // Metrik
-    $('rDl').textContent   = fmt(r.download_mbps);
+    const dlVal = r.download_mbps != null ? +r.download_mbps : null;
+    const dlEl = $('rDl');
+    dlEl.textContent = fmt(dlVal);
+    dlEl.className = `text-3xl font-semibold font-mono ${dlClass(dlVal)}`;
+
     $('rUl').textContent   = fmt(r.upload_mbps);
     $('rPing').textContent = fmtPing(r.idle_ping_ms);
     $('rJitter').textContent = fmtPing(r.jitter_ms);
+    $('rLoadedPing').textContent = fmtPing(r.loaded_ping_ms);
     $('rLoss').textContent = r.packet_loss_pct != null ? fmt(r.packet_loss_pct, 1) : '—';
+
     const bloatEl = $('rBloat');
     bloatEl.textContent = r.bufferbloat_grade || '—';
-    if (r.bufferbloat_grade) bloatEl.className = `text-2xl font-semibold font-mono ${gradeClass(r.bufferbloat_grade)}`;
+    bloatEl.className = `text-sm font-mono font-semibold ${gradeClass(r.bufferbloat_grade)}`;
 
-    // Share URL
     $('shareUrl').textContent = location.href;
   }
 
