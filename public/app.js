@@ -532,7 +532,7 @@ async function startTest() {
     // ── 4. Packet loss ────────────────────────────────────────────────────────
     ui.status(t('status_loss'));
     ui.phase('packet loss');
-    const pktLoss = await estimatePacketLoss(10);
+    const pktLoss = await estimatePacketLoss(10).catch(() => null);
 
     // Infer tipe jaringan dari kecepatan + effective_type
     const inferNetwork = (dl, ul, et) => {
@@ -550,7 +550,7 @@ async function startTest() {
     // Show extra row
     $('eLoadedPing').textContent = dl.download_loaded_ping_ms ? `${dl.download_loaded_ping_ms}ms` : '—';
     $('eJitter').textContent     = idle_jitter_ms;
-    $('ePktLoss').textContent    = `${pktLoss}%`;
+    $('ePktLoss').textContent    = pktLoss != null ? `${pktLoss}%` : '—';
     $('eNetwork').textContent    = finalNetwork;
     $('extraRow').style.opacity  = '1';
     // Show metrics panel now that all numbers are ready
