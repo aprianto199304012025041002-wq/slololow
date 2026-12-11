@@ -754,7 +754,7 @@
     // ── Auth ──────────────────────────────────────────────────────────────────
     async function doLogin() {
       const token = $('tokenInput').value.trim();
-      if (!token) return;
+      if (!token) { $('loginError').textContent = 'Isi token dulu'; $('loginError').classList.remove('hidden'); return; }
       $('loginBtn').textContent = t('login_checking'); $('loginBtn').disabled = true;
       $('loginError').classList.add('hidden');
       try {
