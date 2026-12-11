@@ -593,7 +593,7 @@ for (const feature of geo.features) {
             el.setAttribute('fill', dlColor(d?.dl));
             el.setAttribute('stroke', '#374151');
             el.setAttribute('stroke-width', '0.5');
-            el.style.cursor = 'pointer';
+            el.style.cursor = 'default';
             el.style.transition = 'filter 0.12s';
 
             el.addEventListener('mouseenter', () => { el.style.filter = 'brightness(1.5)'; });
@@ -609,10 +609,6 @@ for (const feature of geo.features) {
             });
             el.addEventListener('mouseleave', () => {
               el.style.filter = '';
-              tip.style.opacity = '0';
-            });
-
-            el.addEventListener('click', () => {
               tip.style.opacity = '0';
             });
 
