@@ -3,8 +3,8 @@
  * Protected: X-Admin-Token header atau ?token= param
  * Returns: agregasi sampel per provinsi > kabupaten > kecamatan > kelurahan
  */
-import { checkToken, unauth, adminJson, logAdminAccess } from '../../../_lib/admin-auth.js';
-import { sbHeaders, periodToHours } from '../../../_lib/supabase.js';
+import { checkToken, unauth, adminJson, logAdminAccess } from '../../_lib/admin-auth.js';
+import { sbHeaders, periodToHours } from '../../_lib/supabase.js';
 
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();

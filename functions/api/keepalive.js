@@ -5,9 +5,9 @@
  * Call every 3 days via cron-job.org.
  */
 
-import { sbHeaders }        from '../../_lib/supabase.js';
-import { makeLogger }       from '../../_lib/logger.js';
-import { sendTelegram }     from '../../_lib/telegram.js';
+import { sbHeaders }        from '../_lib/supabase.js';
+import { makeLogger }       from '../_lib/logger.js';
+import { sendTelegram }     from '../_lib/telegram.js';
 
 const SEC = {
   'Content-Type': 'application/json',

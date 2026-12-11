@@ -1,5 +1,5 @@
-import { SEC_HEADERS, publicJson } from '../../_lib/response.js';
-import { sbHeaders, sbJsonHeaders } from '../../_lib/supabase.js';
+import { SEC_HEADERS, publicJson } from '../_lib/response.js';
+import { sbHeaders, sbJsonHeaders } from '../_lib/supabase.js';
 
 export async function onRequest({ env, request, waitUntil }) {
 

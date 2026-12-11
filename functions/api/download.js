@@ -4,7 +4,7 @@
  * Zero npm dependencies
  */
 
-import { SEC_HEADERS } from '../../_lib/response.js';
+import { SEC_HEADERS } from '../_lib/response.js';
 
 export async function onRequest({ request }) {
   const url   = new URL(request.url);

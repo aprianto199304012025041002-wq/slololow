@@ -4,8 +4,8 @@
  * Menggunakan RPC get_test_result_public (SECURITY DEFINER) via anon key.
  * Field sensitif (IP, koordinat GPS, hardware) tidak dikembalikan.
  */
-import { SEC_HEADERS }    from '../../_lib/response.js';
-import { sbJsonHeaders }  from '../../_lib/supabase.js';
+import { SEC_HEADERS }    from '../_lib/response.js';
+import { sbJsonHeaders }  from '../_lib/supabase.js';
 
 const CORS_HEADERS = { ...SEC_HEADERS, 'Access-Control-Allow-Origin': '*' };
 

@@ -5,10 +5,10 @@
  *   Supabase insert (non-blocking) → response
  */
 
-import { fixRegion, inferNetworkByASN } from '../../_lib/geo.js';
-import { sbJsonHeaders }               from '../../_lib/supabase.js';
-import { reverseGeocode }              from '../../_lib/nominatim.js';
-import { makeLogger }                  from '../../_lib/logger.js';
+import { fixRegion, inferNetworkByASN } from '../_lib/geo.js';
+import { sbJsonHeaders }               from '../_lib/supabase.js';
+import { reverseGeocode }              from '../_lib/nominatim.js';
+import { makeLogger }                  from '../_lib/logger.js';
 
 /* ── Helpers ─────────────────────────────────────────────────── */
 

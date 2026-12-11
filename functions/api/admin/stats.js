@@ -3,9 +3,9 @@
  * Protected: X-Admin-Token header atau ?token= param
  * Query params: ?token=&period=1d (1d|7d|30d, default 1d)
  */
-import { fixRegion } from '../../../_lib/geo.js';
-import { checkToken, unauth, adminJson, logAdminAccess } from '../../../_lib/admin-auth.js';
-import { sbHeaders, periodToHours } from '../../../_lib/supabase.js';
+import { fixRegion } from '../../_lib/geo.js';
+import { checkToken, unauth, adminJson, logAdminAccess } from '../../_lib/admin-auth.js';
+import { sbHeaders, periodToHours } from '../../_lib/supabase.js';
 
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();

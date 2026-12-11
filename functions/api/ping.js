@@ -3,7 +3,7 @@
  * - Returns CF edge metadata (all available geo fields)
  * - On ?idle=1: generates a signed HMAC nonce token for the analyze endpoint
  */
-import { SEC_HEADERS } from '../../_lib/response.js';
+import { SEC_HEADERS } from '../_lib/response.js';
 
 export async function onRequestGet({ request, env }) {
   const cfRay = request.headers.get("CF-Ray") || "";

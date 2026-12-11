@@ -12,8 +12,8 @@
  * individual ISP rankings publicly per data neutrality policy.
  */
 
-import { SEC_HEADERS } from '../../../_lib/response.js';
-import { sbHeaders }   from '../../../_lib/supabase.js';
+import { SEC_HEADERS } from '../../_lib/response.js';
+import { sbHeaders }   from '../../_lib/supabase.js';
 
 export async function onRequest({ request, env, waitUntil }) {
   const url = new URL(request.url);

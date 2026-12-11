@@ -11,9 +11,9 @@
  * Row tetap ada untuk statistik agregat (download_mbps dll tetap).
  */
 
-import { sbHeaders, sbJsonHeaders } from '../../_lib/supabase.js';
-import { makeLogger }               from '../../_lib/logger.js';
-import { SEC_HEADERS }              from '../../_lib/response.js';
+import { sbHeaders, sbJsonHeaders } from '../_lib/supabase.js';
+import { makeLogger }               from '../_lib/logger.js';
+import { SEC_HEADERS }              from '../_lib/response.js';
 
 const CORS = { ...SEC_HEADERS, 'Access-Control-Allow-Origin': '*' };
 

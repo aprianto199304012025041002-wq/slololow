@@ -1,6 +1,6 @@
-import { sbHeaders, sbJsonHeaders }                from '../../../_lib/supabase.js';
-import { reverseGeocode }                          from '../../../_lib/nominatim.js';
-import { checkToken, unauth, logAdminAccess } from '../../../_lib/admin-auth.js';
+import { sbHeaders, sbJsonHeaders }                from '../../_lib/supabase.js';
+import { reverseGeocode }                          from '../../_lib/nominatim.js';
+import { checkToken, unauth, logAdminAccess } from '../../_lib/admin-auth.js';
 
 export async function onRequestPost({ request, env }) {
   if (!checkToken(request, env)) return unauth(request);
@@ -52,7 +52,7 @@ export async function onRequestPost({ request, env }) {
   return json(200, { ok: true, total: rows.length, updated, failed });
 }
 
-import { SEC_HEADERS } from '../../../_lib/response.js';
+import { SEC_HEADERS } from '../../_lib/response.js';
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {

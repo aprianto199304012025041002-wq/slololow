@@ -18,10 +18,10 @@
  * Cooldown: 2 jam per ISP via CF Cache (tidak spam alert ISP yang sama)
  */
 
-import { sbJsonHeaders, sbHeaders } from '../../_lib/supabase.js';
-import { reverseGeocode }             from '../../_lib/nominatim.js';
-import { makeLogger }                 from '../../_lib/logger.js';
-import { sendTelegram, formatIspAlert } from '../../_lib/telegram.js';
+import { sbJsonHeaders, sbHeaders } from '../_lib/supabase.js';
+import { reverseGeocode }             from '../_lib/nominatim.js';
+import { makeLogger }                 from '../_lib/logger.js';
+import { sendTelegram, formatIspAlert } from '../_lib/telegram.js';
 
 export async function onRequestGet({ request, env }) {
   // ── Auth ────────────────────────────────────────────────────────────────────
