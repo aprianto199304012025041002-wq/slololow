@@ -442,3 +442,15 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
   SELECT pg_database_size(current_database())::float8 / 1024 / 1024;
 $$;
 GRANT EXECUTE ON FUNCTION get_db_size_mb() TO service_role;
+
+-- ── Grafana Public Dashboard RPCs (20261211_grafana_rpcs.sql) ─
+-- Role: grafana_reader (NOLOGIN), grafana_user (login, password di Supabase)
+-- Fungsi (semua SECURITY DEFINER, bisa dipanggil grafana_reader & anon):
+--   grafana_national_summary(p_hours int)    → ringkasan nasional
+--   grafana_hourly_trend(p_hours int)        → time series nasional per jam
+--   grafana_province_hourly(p_hours, p_top_n)→ time series per provinsi (top N)
+--   grafana_province_stats(p_hours int)      → tabel per provinsi
+--   grafana_city_stats(p_hours int)          → tabel top-50 kota
+--   grafana_bufferbloat_dist(p_hours int)    → distribusi bufferbloat grade
+--   grafana_network_dist(p_hours int)        → distribusi tipe jaringan
+--   grafana_activity_pattern(p_days int)     → pola aktivitas per jam (WIB)
