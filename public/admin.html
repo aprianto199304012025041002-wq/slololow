@@ -980,7 +980,6 @@
       const cur = sel.value;
       sel.innerHTML = `<option value="">${t('filter_all_prov')}</option>` +
         regions.map(r=>`<option value="${r}"${r===cur?' selected':''}>${r}</option>`).join('');
-      populateReportRegions(regions);
     }
 
     function renderSamples(rows, search) {
