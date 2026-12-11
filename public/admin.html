@@ -340,7 +340,19 @@
       <div id="ispWrap" class="overflow-x-auto"><div class="h-32 skeleton m-4 rounded-xl"></div></div>
     </section>
 
-    <!-- ISP Head-to-Head: Best vs Worst otomatis -->
+    <!-- Peta Kecepatan per Provinsi -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center gap-2 flex-wrap">
+        <span class="w-2 h-2 rounded-full bg-violet-400 inline-block shrink-0"></span>
+        <h2 class="text-sm font-semibold">Peta Kecepatan per Provinsi</h2>
+        <span class="text-xs text-gray-500 ml-auto" id="mapAdminPeriod">24 jam</span>
+      </div>
+      <div id="choroAdminWrap" class="p-5">
+        <div class="h-48 skeleton rounded-lg"></div>
+      </div>
+    </section>
+
+        <!-- ISP Head-to-Head: Best vs Worst otomatis -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937]">
         <h2 id="h2hTitle" class="text-sm font-semibold">Perbandingan ISP</h2>
@@ -743,6 +755,7 @@
       $('ispSubtitle').textContent = tf('isp_sub', _ispRows.length, pl);
       filterIsp($('ispSearch')?.value||'');
       populateH2H(_ispRows);
+      buildAdminMap(_ispRows);
     }
 
     function filterIsp(q) {
@@ -1090,7 +1103,175 @@
       $('autoBtn').classList.remove('text-green-400'); $('autoBtn').classList.add('text-gray-400');
     }
 
-    // ── ISP Head-to-Head: best vs worst otomatis ─────────────────────────────
+    // ── Peta Choropleth Admin ────────────────────────────────────────────────
+    const ADMIN_PROV_MAP = {
+      'Aceh':'aceh','North Sumatra':'sumatera utara','West Sumatra':'sumatera barat',
+      'Riau':'riau','Riau Islands':'kepulauan riau','Jambi':'jambi',
+      'South Sumatra':'sumatera selatan','Bangka–Belitung Islands':'kepulauan bangka belitung',
+      'Bangka-Belitung Islands':'kepulauan bangka belitung','Bengkulu':'bengkulu',
+      'Lampung':'lampung','Banten':'banten','Jakarta':'dki jakarta',
+      'West Java':'jawa barat','Central Java':'jawa tengah',
+      'Special Region of Yogyakarta':'di yogyakarta','Yogyakarta':'di yogyakarta',
+      'East Java':'jawa timur','Bali':'bali',
+      'West Nusa Tenggara':'nusa tenggara barat','East Nusa Tenggara':'nusa tenggara timur',
+      'West Kalimantan':'kalimantan barat','Central Kalimantan':'kalimantan tengah',
+      'South Kalimantan':'kalimantan selatan','East Kalimantan':'kalimantan timur',
+      'North Kalimantan':'kalimantan utara','North Sulawesi':'sulawesi utara',
+      'Gorontalo':'gorontalo','Central Sulawesi':'sulawesi tengah',
+      'West Sulawesi':'sulawesi barat','South Sulawesi':'sulawesi selatan',
+      'Southeast Sulawesi':'sulawesi tenggara','Maluku':'maluku',
+      'North Maluku':'maluku utara','West Papua':'papua barat','Papua':'papua',
+      'Central Jawa':'jawa tengah','West Jawa':'jawa barat','East Jawa':'jawa timur',
+      'West Sumatera':'sumatera barat','North Sumatera':'sumatera utara',
+      'South Sumatera':'sumatera selatan','Jakarta Special Capital Region':'dki jakarta',
+      'Sumatera Utara':'sumatera utara','Sumatera Barat':'sumatera barat',
+      'Sumatera Selatan':'sumatera selatan','Kepulauan Riau':'kepulauan riau',
+      'Kepulauan Bangka Belitung':'kepulauan bangka belitung','Bangka Belitung':'kepulauan bangka belitung',
+      'DKI Jakarta':'dki jakarta','Jawa Barat':'jawa barat','Jawa Tengah':'jawa tengah',
+      'Daerah Istimewa Yogyakarta':'di yogyakarta','D.I. Yogyakarta':'di yogyakarta',
+      'DI Yogyakarta':'di yogyakarta','Jawa Timur':'jawa timur',
+      'Nusa Tenggara Barat':'nusa tenggara barat','Nusa Tenggara Timur':'nusa tenggara timur',
+      'Kalimantan Barat':'kalimantan barat','Kalimantan Tengah':'kalimantan tengah',
+      'Kalimantan Selatan':'kalimantan selatan','Kalimantan Timur':'kalimantan timur',
+      'Kalimantan Utara':'kalimantan utara','Sulawesi Utara':'sulawesi utara',
+      'Sulawesi Tengah':'sulawesi tengah','Sulawesi Barat':'sulawesi barat',
+      'Sulawesi Selatan':'sulawesi selatan','Sulawesi Tenggara':'sulawesi tenggara',
+      'Maluku Utara':'maluku utara','Papua Barat':'papua barat',
+    };
+
+    const PROV_ID_DISPLAY_ADMIN = {
+      'aceh':'Aceh','sumatera utara':'Sumatera Utara','sumatera barat':'Sumatera Barat',
+      'riau':'Riau','kepulauan riau':'Kepulauan Riau','jambi':'Jambi',
+      'sumatera selatan':'Sumatera Selatan','kepulauan bangka belitung':'Kep. Bangka Belitung',
+      'bengkulu':'Bengkulu','lampung':'Lampung','banten':'Banten','dki jakarta':'DKI Jakarta',
+      'jawa barat':'Jawa Barat','jawa tengah':'Jawa Tengah','di yogyakarta':'D.I. Yogyakarta',
+      'jawa timur':'Jawa Timur','bali':'Bali','nusa tenggara barat':'NTB',
+      'nusa tenggara timur':'NTT','kalimantan barat':'Kalimantan Barat',
+      'kalimantan tengah':'Kalimantan Tengah','kalimantan selatan':'Kalimantan Selatan',
+      'kalimantan timur':'Kalimantan Timur','kalimantan utara':'Kalimantan Utara',
+      'sulawesi utara':'Sulawesi Utara','gorontalo':'Gorontalo',
+      'sulawesi tengah':'Sulawesi Tengah','sulawesi barat':'Sulawesi Barat',
+      'sulawesi selatan':'Sulawesi Selatan','sulawesi tenggara':'Sulawesi Tenggara',
+      'maluku':'Maluku','maluku utara':'Maluku Utara','papua barat':'Papua Barat','papua':'Papua',
+    };
+
+    function normProvAdmin(s) { return (s||'').toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim(); }
+
+    function dlColorAdmin(v) {
+      if (v == null) return '#1f2937';
+      const pct = Math.min(v / 50, 1);
+      const r = Math.round(30 + pct * 20);
+      const g = Math.round(27 + pct * 50);
+      const b = Math.round(75 + pct * 100);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function buildAdminMap(nationalRows) {
+      const wrap = $('choroAdminWrap');
+      if (!wrap) return;
+
+      // Bangun lookup: region (normalized) → { dl, ul, ping, n, top_isp }
+      const provData = {};
+      for (const r of nationalRows) {
+        if (!r.region) continue;
+        const key = normProvAdmin(ADMIN_PROV_MAP[r.region] || r.region);
+        if (!provData[key]) provData[key] = { dl: 0, ul: 0, ping: 0, n: 0, isps: [] };
+        provData[key].isps.push({ name: r.isp_name, dl: +r.avg_download_mbps || 0, n: +r.sample_count || 0 });
+        provData[key].dl   = Math.max(provData[key].dl, +r.avg_download_mbps || 0);
+        provData[key].n   += +r.sample_count || 0;
+      }
+      // Ambil ISP terbaik (DL tertinggi) per provinsi
+      for (const k of Object.keys(provData)) {
+        const d = provData[k];
+        d.isps.sort((a,b) => b.dl - a.dl);
+        d.top_isp  = d.isps[0]?.name || '—';
+        d.top_dl   = d.isps[0]?.dl   || 0;
+        d.worst_isp = d.isps[d.isps.length-1]?.name || '—';
+        d.worst_dl  = d.isps[d.isps.length-1]?.dl   || 0;
+      }
+
+      const allDl = Object.values(provData).map(d => d.dl).filter(Boolean);
+      const maxDl = allDl.length ? Math.max(...allDl) : 50;
+
+      // Tooltip
+      const tip = document.createElement('div');
+      tip.style.cssText = 'position:fixed;z-index:60;pointer-events:none;opacity:0;transition:opacity 0.1s;background:#111827;border:1px solid #374151;border-radius:8px;padding:8px 12px;font-size:12px;color:#e5e7eb;box-shadow:0 4px 24px rgba(0,0,0,.5);min-width:180px;line-height:1.6';
+      document.body.appendChild(tip);
+
+      fetch('https://cdn.jsdelivr.net/gh/superpikar/indonesia-geojson@master/indonesia-en.geojson', {
+        signal: AbortSignal.timeout(10000),
+      })
+        .then(r => { if (!r.ok) throw new Error('geo_fetch'); return r.json(); })
+        .then(geo => {
+          const LON_MIN=94, LON_MAX=142, LAT_MIN=-12, LAT_MAX=7;
+          const W=900, H=400, PAD=12;
+          const sc = Math.min((W-PAD*2)/(LON_MAX-LON_MIN), (H-PAD*2)/(LAT_MAX-LAT_MIN));
+          const ox = PAD + ((W-PAD*2)-(LON_MAX-LON_MIN)*sc)/2;
+          const oy = PAD + ((H-PAD*2)-(LAT_MAX-LAT_MIN)*sc)/2;
+
+          const proj = ([lon,lat]) => [(ox+(lon-LON_MIN)*sc).toFixed(1),(oy+(LAT_MAX-lat)*sc).toFixed(1)];
+          const ringPath = c => c.map(([lo,la],i) => { const [x,y]=proj([lo,la]); return (i?'L':'M')+x+','+y; }).join('')+'Z';
+          const featPath = f => { const g=f.geometry; if(!g) return ''; const pp=g.type==='Polygon'?[g.coordinates]:g.coordinates; return pp.map(p=>ringPath(p[0])).join(' '); };
+
+          const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+          svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+          svg.setAttribute('class','w-full h-auto');
+
+          for (const feature of geo.features) {
+            const props = feature.properties||{};
+            const rawName = props.name||props.Propinsi||props.propinsi||props.NAME||props.NAME_1||props.shapeName||'';
+            const key = normProvAdmin(ADMIN_PROV_MAP[rawName]||rawName);
+            let d = provData[key];
+            if (!d && rawName) { for (const k of Object.keys(provData)) { if (key.includes(k)||k.includes(key)) { d=provData[k]; break; } } }
+            const pathD = featPath(feature);
+            if (!pathD) continue;
+
+            const el = document.createElementNS('http://www.w3.org/2000/svg','path');
+            el.setAttribute('d', pathD);
+            el.setAttribute('fill', dlColorAdmin(d?.dl));
+            el.setAttribute('stroke','#374151');
+            el.setAttribute('stroke-width','0.5');
+            el.style.cursor = 'pointer';
+            el.style.transition = 'filter 0.12s';
+
+            const dispName = PROV_ID_DISPLAY_ADMIN[key] || rawName;
+
+            el.addEventListener('mouseenter', () => { el.style.filter='brightness(1.6)'; });
+            el.addEventListener('mousemove', e => {
+              tip.style.opacity='1';
+              tip.style.left=(e.clientX+14)+'px';
+              tip.style.top=(e.clientY-10)+'px';
+              tip.innerHTML = d && d.n
+                ? `<div style="font-weight:600;color:#fff;margin-bottom:4px">${dispName}</div>
+                   <div>↓ Avg DL: <span style="color:#818cf8">${d.dl.toFixed(1)} Mbps</span></div>
+                   <div style="color:#6b7280;font-size:11px">${d.n} sampel</div>
+                   <div style="margin-top:4px;border-top:1px solid #374151;padding-top:4px">
+                     🏆 <span style="color:#34d399">${d.top_isp}</span> <span style="color:#6b7280">${d.top_dl.toFixed(1)} Mbps</span><br>
+                     ↓ <span style="color:#f87171">${d.worst_isp}</span> <span style="color:#6b7280">${d.worst_dl.toFixed(1)} Mbps</span>
+                   </div>`
+                : `<div style="font-weight:600;color:#fff;margin-bottom:2px">${dispName}</div><div style="color:#6b7280">Belum ada data</div>`;
+            });
+            el.addEventListener('mouseleave', () => { el.style.filter=''; tip.style.opacity='0'; });
+            svg.appendChild(el);
+          }
+
+          wrap.innerHTML = '';
+          wrap.appendChild(svg);
+
+          // Legend
+          const legend = document.createElement('div');
+          legend.style.cssText='display:flex;align-items:center;gap:10px;margin-top:10px;padding:0 2px;flex-wrap:wrap';
+          legend.innerHTML=`<span style="font-size:11px;color:#6b7280">0 Mbps</span><div style="flex:1;min-width:80px;height:8px;border-radius:4px;background:linear-gradient(to right,#1e1b4b,#3730a3,#4f46e5,#818cf8)"></div><span style="font-size:11px;color:#6b7280">${Math.round(maxDl)} Mbps</span><span style="font-size:11px;color:#374151">▪ abu = belum ada data</span>`;
+          wrap.appendChild(legend);
+          const note = document.createElement('p');
+          note.style.cssText='font-size:11px;color:#4b5563;margin-top:6px';
+          note.textContent='Hover provinsi untuk melihat ISP terbaik & terburuk. Data '+_period+'.';
+          wrap.appendChild(note);
+        })
+        .catch(() => { wrap.innerHTML='<p class="text-xs text-gray-600 p-4">Gagal memuat peta.</p>'; });
+    }
+
+        // ── ISP Head-to-Head: best vs worst otomatis ─────────────────────────────
     function populateH2H() { renderH2H(); }
 
     function renderH2H() {
