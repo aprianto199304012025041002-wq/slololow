@@ -18,6 +18,10 @@
  * Cooldown: 2 jam per ISP via CF Cache (tidak spam alert ISP yang sama)
  */
 
+import { publicJson }    from '../../_lib/response.js';
+import { sbJsonHeaders, sbHeaders } from '../../_lib/supabase.js';
+import { reverseGeocode } from '../../_lib/nominatim.js';
+
 async function sendTelegram(botToken, chatId, isp) {
   const lines = [
     `🚨 <b>Degradasi ISP Terdeteksi</b>`,
@@ -67,16 +71,11 @@ export async function onRequestGet({ request, env }) {
     return json(503, { ok: false, error: 'supabase_not_configured' });
   }
 
-  // ── Panggil Supabase RPC ────────────────────────────────────────────────────
   let degraded;
   try {
     const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/check_isp_degradation`, {
       method:  'POST',
-      headers: {
-        'Content-Type':  'application/json',
-        'apikey':        env.SUPABASE_SERVICE_KEY,
-        'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
-      },
+      headers: sbJsonHeaders(env.SUPABASE_SERVICE_KEY),
       body:   '{}',
       signal: AbortSignal.timeout(8000),
     });
@@ -133,23 +132,15 @@ export async function onRequestGet({ request, env }) {
 async function backfillGeoAuto(env) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return { done: 0 };
 
-  const sbHeaders = {
-    'Content-Type':  'application/json',
-    'apikey':        env.SUPABASE_SERVICE_KEY,
-    'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
-    'Prefer':        'return=minimal',
-  };
-
+  const patchHeaders = { ...sbJsonHeaders(env.SUPABASE_SERVICE_KEY), 'Prefer': 'return=minimal' };
   const selectUrl = `${env.SUPABASE_URL}/rest/v1/test_samples`
     + `?select=id,latitude,longitude`
-    + `&location_source=eq.gps`
-    + `&latitude=not.is.null`
-    + `&longitude=not.is.null`
+    + `&location_source=eq.gps&latitude=not.is.null&longitude=not.is.null`
     + `&or=(kecamatan.is.null,kelurahan.is.null,kabupaten.is.null,display_address.is.null)`
     + `&limit=5`;
 
   const listRes = await fetch(selectUrl, {
-    headers: { ...sbHeaders, 'Prefer': 'return=representation' },
+    headers: sbHeaders(env.SUPABASE_SERVICE_KEY),
     signal: AbortSignal.timeout(5000),
   });
   if (!listRes.ok) return { done: 0 };
@@ -157,57 +148,30 @@ async function backfillGeoAuto(env) {
   if (!Array.isArray(rows) || !rows.length) return { done: 0 };
 
   let done = 0;
-  const nomHeaders = { 'User-Agent': 'SlololoW/3.1 (PBS-Komdigi speed test; github.com/slololow)' };
-
   for (const row of rows) {
     try {
-      const lat = row.latitude, lon = row.longitude;
-      const base = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=id&addressdetails=1`;
-      const [r16, r8] = await Promise.all([
-        fetch(`${base}&zoom=16`, { headers: nomHeaders, signal: AbortSignal.timeout(5000) }),
-        fetch(`${base}&zoom=8`,  { headers: nomHeaders, signal: AbortSignal.timeout(5000) }),
-      ]);
-      const d16 = r16.ok ? await r16.json() : {};
-      const d8  = r8.ok  ? await r8.json()  : {};
-      const a16 = d16.address || {};
-      const a8  = d8.address  || {};
-
-      const kelurahan   = a16.village || a16.suburb || a16.quarter || a16.neighbourhood || a16.hamlet || null;
-      const kecamatan   = a16.city_district || a16.municipality || a16.town || a16.district || a16.subdistrict || null;
-      const rawKab      = d8.name || a8.county || a8.regency || a8.city || a8.state_district || null;
-      const kabupaten   = rawKab ? rawKab.replace(/^(Kabupaten |Kota )\s*/i, '').trim() || rawKab : (a16.county || a16.city || null);
-      const displayAddr = d16.display_name || d8.display_name || null;
-
-      if (!kelurahan && !kecamatan && !kabupaten) continue;
+      const geo = await reverseGeocode(row.latitude, row.longitude);
+      if (!geo.kelurahan && !geo.kecamatan && !geo.kabupaten) continue;
 
       const patch = {};
-      if (kelurahan)   patch.kelurahan       = kelurahan;
-      if (kecamatan)   patch.kecamatan       = kecamatan;
-      if (kabupaten)   patch.kabupaten       = kabupaten;
-      if (displayAddr) patch.display_address = displayAddr;
+      if (geo.kelurahan)      patch.kelurahan       = geo.kelurahan;
+      if (geo.kecamatan)      patch.kecamatan       = geo.kecamatan;
+      if (geo.kabupaten)      patch.kabupaten       = geo.kabupaten;
+      if (geo.displayAddress) patch.display_address = geo.displayAddress;
 
       await fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?id=eq.${row.id}`, {
-        method:  'PATCH',
-        headers: sbHeaders,
-        body:    JSON.stringify(patch),
-        signal:  AbortSignal.timeout(5000),
+        method: 'PATCH', headers: patchHeaders, body: JSON.stringify(patch), signal: AbortSignal.timeout(5000),
       });
-
       done++;
-    } catch { /* lanjut ke baris berikutnya */ }
-
+    } catch { /* continue */ }
     await new Promise(r => setTimeout(r, 1100));
   }
-
   return { done };
 }
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      'Content-Type':           'application/json',
-      'X-Content-Type-Options': 'nosniff',
-    },
+    headers: { 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' },
   });
 }

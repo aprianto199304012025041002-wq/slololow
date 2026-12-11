@@ -4,6 +4,7 @@
  * Returns: status degradasi ISP saat ini dari check_isp_degradation()
  */
 import { checkToken, unauth, adminJson } from '../../../_lib/admin-auth.js';
+import { sbJsonHeaders } from '../../../_lib/supabase.js';
 
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();
@@ -14,11 +15,7 @@ export async function onRequestGet({ request, env }) {
   try {
     res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/check_isp_degradation`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': env.SUPABASE_SERVICE_KEY,
-        'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
-      },
+      headers: sbJsonHeaders(env.SUPABASE_SERVICE_KEY),
       body: '{}',
       signal: AbortSignal.timeout(8000),
     });

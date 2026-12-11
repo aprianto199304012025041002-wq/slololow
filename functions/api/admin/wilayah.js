@@ -4,6 +4,7 @@
  * Returns: agregasi sampel per provinsi > kabupaten > kecamatan > kelurahan
  */
 import { checkToken, unauth, adminJson } from '../../../_lib/admin-auth.js';
+import { sbHeaders, periodToHours } from '../../../_lib/supabase.js';
 
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();
@@ -12,7 +13,7 @@ export async function onRequestGet({ request, env }) {
 
   const url    = new URL(request.url);
   const period = url.searchParams.get('period') || '30d';
-  const hours  = period === '7d' ? 168 : period === '1d' ? 24 : 720;
+  const hours  = periodToHours(period);
   const since  = new Date(Date.now() - hours * 3600_000).toISOString();
 
   const qs = new URLSearchParams({
@@ -25,10 +26,7 @@ export async function onRequestGet({ request, env }) {
   let rows;
   try {
     const res = await fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?${qs}`, {
-      headers: {
-        'apikey': env.SUPABASE_SERVICE_KEY,
-        'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
-      },
+      headers: sbHeaders(env.SUPABASE_SERVICE_KEY),
       signal: AbortSignal.timeout(12000),
     });
     if (!res.ok) return adminJson(502, { ok: false, error: 'supabase_error' });

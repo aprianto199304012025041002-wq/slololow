@@ -12,24 +12,18 @@
  * individual ISP rankings publicly per data neutrality policy.
  */
 
+import { SEC_HEADERS } from '../../../_lib/response.js';
+import { sbHeaders }   from '../../../_lib/supabase.js';
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
 
-  const SEC_HEADERS = {
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options':        'DENY',
-    'Referrer-Policy':        'strict-origin-when-cross-origin',
-    'Access-Control-Allow-Origin': '*',
-  };
+  const CORS_HEADERS = { ...SEC_HEADERS, 'Access-Control-Allow-Origin': '*' };
 
   if (request.method === 'OPTIONS') {
     return new Response(null, {
-      headers: {
-        ...SEC_HEADERS,
-        'Access-Control-Allow-Methods': 'GET, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
-      }
+      headers: { ...CORS_HEADERS, 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' },
     });
   }
 
@@ -39,7 +33,7 @@ export async function onRequest(context) {
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     return new Response(JSON.stringify({ ok: false, error: 'not_configured' }), {
       status: 503,
-      headers: { 'Content-Type': 'application/json', ...SEC_HEADERS }
+      headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
     });
   }
 
@@ -49,12 +43,7 @@ export async function onRequest(context) {
   const hit = await cache.match(cacheKey);
   if (hit) {
     return new Response(hit.body, {
-      headers: {
-        'Content-Type':  'application/json',
-        'Cache-Control': 'public, max-age=300',
-        'X-Cache':       'HIT',
-        ...SEC_HEADERS,
-      }
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300', 'X-Cache': 'HIT', ...CORS_HEADERS },
     });
   }
 
@@ -64,13 +53,7 @@ export async function onRequest(context) {
   try {
     const res = await fetch(
       `${env.SUPABASE_URL}/rest/v1/public_isp_stats?select=city,region,kecamatan,kelurahan,location_source,avg_download_mbps,avg_upload_mbps,avg_idle_ping_ms,total_samples${filter}&order=total_samples.desc&limit=${limit}`,
-      {
-        headers: {
-          'apikey':        env.SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
-        },
-        signal: AbortSignal.timeout(5000),
-      }
+      { headers: sbHeaders(env.SUPABASE_ANON_KEY), signal: AbortSignal.timeout(5000) }
     );
 
     if (!res.ok) throw new Error(`supabase_${res.status}`);
@@ -114,18 +97,13 @@ export async function onRequest(context) {
     );
 
     return new Response(body, {
-      headers: {
-        'Content-Type':  'application/json',
-        'Cache-Control': 'public, max-age=300',
-        'X-Cache':       'MISS',
-        ...SEC_HEADERS,
-      }
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300', 'X-Cache': 'MISS', ...CORS_HEADERS },
     });
   } catch (err) {
     console.error('Public ISP API error:', err.message);
     return new Response(JSON.stringify({ ok: false, error: 'internal_error' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json', ...SEC_HEADERS }
+      headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
     });
   }
 }

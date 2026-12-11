@@ -5,6 +5,7 @@
  */
 import { fixRegion } from '../../../_lib/geo.js';
 import { checkToken, unauth, adminJson } from '../../../_lib/admin-auth.js';
+import { sbHeaders } from '../../../_lib/supabase.js';
 
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();
@@ -44,10 +45,7 @@ export async function onRequestGet({ request, env }) {
   let rows;
   try {
     const res = await fetch(`${env.SUPABASE_URL}/rest/v1/test_samples?${qs}`, {
-      headers: {
-        'apikey': env.SUPABASE_SERVICE_KEY,
-        'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
-      },
+      headers: sbHeaders(env.SUPABASE_SERVICE_KEY),
       signal: AbortSignal.timeout(12000),
     });
     if (!res.ok) return adminJson(502, { ok: false, error: 'supabase_error' });

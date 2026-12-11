@@ -6,6 +6,7 @@
  */
 import { fixRegion } from '../../../_lib/geo.js';
 import { checkToken, unauth, adminJson } from '../../../_lib/admin-auth.js';
+import { sbHeaders, periodToHours } from '../../../_lib/supabase.js';
 
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();
@@ -14,13 +15,9 @@ export async function onRequestGet({ request, env }) {
 
   const url    = new URL(request.url);
   const period = url.searchParams.get('period') || '1d';
-  const hours  = period === '30d' ? 720 : period === '7d' ? 168 : 24;
+  const hours  = periodToHours(period);
   const since  = new Date(Date.now() - hours * 3600_000).toISOString();
-
-  const headers = {
-    'apikey': env.SUPABASE_SERVICE_KEY,
-    'Authorization': `Bearer ${env.SUPABASE_SERVICE_KEY}`,
-  };
+  const headers = sbHeaders(env.SUPABASE_SERVICE_KEY);
 
   const ispQs = new URLSearchParams({
     select: 'isp_name,region,kabupaten,city,download_mbps,upload_mbps,idle_ping_ms,packet_loss_pct,bufferbloat_grade',
