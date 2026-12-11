@@ -4,12 +4,11 @@
  * Zero npm dependencies
  */
 
-export async function onRequest(context) {
-  const { request } = context;
+import { SEC_HEADERS } from '../../_lib/response.js';
 
-  if (request.method !== 'POST') {
+export async function onRequest({ request }) {
+  if (request.method !== 'POST')
     return new Response('Method Not Allowed', { status: 405 });
-  }
 
   const MAX_BYTES = 2_000_000;
   let received    = 0;
@@ -20,21 +19,13 @@ export async function onRequest(context) {
       const { done, value } = await reader.read();
       if (done) break;
       received += value.byteLength;
-      if (received > MAX_BYTES) {
-        reader.cancel();
-        break;
-      }
+      if (received > MAX_BYTES) { reader.cancel(); break; }
     }
   } catch {
     // Client may abort mid-stream — that's fine
   }
 
   return new Response(JSON.stringify({ ok: true, received }), {
-    headers: {
-      'Content-Type':           'application/json',
-      'Cache-Control':          'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options':        'DENY',
-    }
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SEC_HEADERS },
   });
 }

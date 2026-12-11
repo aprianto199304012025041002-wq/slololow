@@ -1,8 +1,7 @@
 import { SEC_HEADERS, publicJson } from '../../_lib/response.js';
 import { sbHeaders, sbJsonHeaders } from '../../_lib/supabase.js';
 
-export async function onRequest(context) {
-  const { env, request } = context;
+export async function onRequest({ env, request, waitUntil }) {
 
   const url   = new URL(request.url);
   const rawHours = parseInt(url.searchParams.get('hours') || '720', 10);
@@ -56,7 +55,7 @@ export async function onRequest(context) {
 
     const body = JSON.stringify({ rows: data, granularity: useHourly ? 'hour' : 'day' });
 
-    context.waitUntil(
+    waitUntil(
       cache.put(cacheKey, new Response(body, {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=600' }
       }))

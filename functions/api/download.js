@@ -4,14 +4,14 @@
  * Zero npm dependencies
  */
 
-export async function onRequest(context) {
-  const { request } = context;
+import { SEC_HEADERS } from '../../_lib/response.js';
+
+export async function onRequest({ request }) {
   const url   = new URL(request.url);
   const bytes = Math.min(parseInt(url.searchParams.get('bytes') || '5000000'), 25_000_000);
 
-  // Streaming response — CF Workers support ReadableStream
   let sent = 0;
-  const CHUNK = 65_536;  // 64 KB chunks
+  const CHUNK = 65_536;
   const start = Date.now();
 
   const stream = new ReadableStream({
@@ -22,7 +22,6 @@ export async function onRequest(context) {
       }
       const remaining = bytes - sent;
       const size      = Math.min(CHUNK, remaining);
-      // Fill with pseudo-random bytes (not cryptographic — just prevents compression)
       const chunk = new Uint8Array(size);
       for (let i = 0; i < size; i += 4) {
         const r = Math.imul(0x9e3779b9, i + sent + 1) >>> 0;
@@ -38,11 +37,10 @@ export async function onRequest(context) {
 
   return new Response(stream, {
     headers: {
-      'Content-Type':           'application/octet-stream',
-      'Content-Length':         String(bytes),
-      'Cache-Control':          'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options':        'DENY',
+      'Content-Type':   'application/octet-stream',
+      'Content-Length': String(bytes),
+      'Cache-Control':  'no-store',
+      ...SEC_HEADERS,
     }
   });
 }

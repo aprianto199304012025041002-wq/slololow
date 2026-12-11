@@ -7,8 +7,7 @@
 import { SEC_HEADERS, publicJson } from '../../_lib/response.js';
 import { sbHeaders }              from '../../_lib/supabase.js';
 
-export async function onRequest(context) {
-  const { env } = context;
+export async function onRequest({ env, waitUntil }) {
 
   const cache    = await caches.open('isp-stats');
   const cacheKey = new Request('https://cache/isp-stats-national-7d');
@@ -29,7 +28,7 @@ export async function onRequest(context) {
     );
     if (!res.ok) throw new Error(`supabase_${res.status}`);
     const body = JSON.stringify(await res.json());
-    context.waitUntil(
+    waitUntil(
       cache.put(cacheKey, new Response(body, {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=600' },
       }))
