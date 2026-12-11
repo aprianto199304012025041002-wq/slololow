@@ -5,8 +5,9 @@
  * Call every 3 days via cron-job.org.
  */
 
-import { sbHeaders } from '../../_lib/supabase.js';
-import { makeLogger } from '../../_lib/logger.js';
+import { sbHeaders }        from '../../_lib/supabase.js';
+import { makeLogger }       from '../../_lib/logger.js';
+import { sendTelegram }     from '../../_lib/telegram.js';
 
 const SEC = {
   'Content-Type': 'application/json',
@@ -101,12 +102,3 @@ function daysAgoISO(days) {
   return d.toISOString();
 }
 
-async function sendTelegram(env, text) {
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
-  await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, parse_mode: 'HTML', disable_web_page_preview: true }),
-    signal: AbortSignal.timeout(5000),
-  }).catch(() => {});
-}

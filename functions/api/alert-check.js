@@ -18,47 +18,10 @@
  * Cooldown: 2 jam per ISP via CF Cache (tidak spam alert ISP yang sama)
  */
 
-import { publicJson }    from '../../_lib/response.js';
 import { sbJsonHeaders, sbHeaders } from '../../_lib/supabase.js';
-import { reverseGeocode } from '../../_lib/nominatim.js';
-import { makeLogger }     from '../../_lib/logger.js';
-
-async function sendTelegram(botToken, chatId, isp) {
-  const lines = [
-    `🚨 <b>Degradasi ISP Terdeteksi</b>`,
-    ``,
-    `ISP: <b>${isp.isp_name}</b>`,
-  ];
-
-  if (isp.dl_drop_pct > 0) {
-    lines.push(
-      `📉 Download: <b>${isp.recent_dl} Mbps</b> (baseline: ${isp.baseline_dl} Mbps) ` +
-      `→ turun <b>${isp.dl_drop_pct}%</b>`
-    );
-  }
-  if (isp.ping_increase_pct > 0) {
-    lines.push(
-      `⏱ Ping: <b>${isp.recent_ping} ms</b> (baseline: ${isp.baseline_ping} ms) ` +
-      `→ naik <b>${isp.ping_increase_pct}%</b>`
-    );
-  }
-
-  lines.push(`📊 Sampel: ${isp.recent_n} terbaru / ${isp.baseline_n} baseline`);
-  lines.push(``);
-  lines.push(`<a href="https://slololow.pages.dev/stats.html">Lihat statistik</a>`);
-
-  await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id:                  chatId,
-      text:                     lines.join('\n'),
-      parse_mode:               'HTML',
-      disable_web_page_preview: true,
-    }),
-    signal: AbortSignal.timeout(5000),
-  });
-}
+import { reverseGeocode }             from '../../_lib/nominatim.js';
+import { makeLogger }                 from '../../_lib/logger.js';
+import { sendTelegram, formatIspAlert } from '../../_lib/telegram.js';
 
 export async function onRequestGet({ request, env }) {
   // ── Auth ────────────────────────────────────────────────────────────────────
@@ -95,7 +58,7 @@ export async function onRequestGet({ request, env }) {
         if (!await cache.match(cooldownKey)) {
           systemAlerts.push('zero_insert_2h');
           log.warn('zero_insert_2h');
-          await telegram(env, '⚠️ <b>Sistem</b>: Tidak ada data masuk dalam 2 jam terakhir (jam kerja). Periksa apakah aplikasi dapat diakses.');
+          await sendTelegram(env, '⚠️ <b>Sistem</b>: Tidak ada data masuk dalam 2 jam terakhir (jam kerja). Periksa apakah aplikasi dapat diakses.');
           await cache.put(cooldownKey, new Response('alerted', { headers: { 'Cache-Control': 'max-age=14400' } }));
         }
       }
@@ -133,7 +96,7 @@ export async function onRequestGet({ request, env }) {
       }
 
       if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-        await sendTelegram(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_CHAT_ID, isp).catch(() => {});
+        await sendTelegram(env, formatIspAlert(isp)).catch(() => {});
       }
 
       await cache.put(cooldownKey, new Response('alerted', {
@@ -207,12 +170,3 @@ function json(status, body) {
   });
 }
 
-async function telegram(env, text) {
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
-  await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, parse_mode: 'HTML', disable_web_page_preview: true }),
-    signal: AbortSignal.timeout(5000),
-  }).catch(() => {});
-}
