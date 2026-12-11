@@ -3,11 +3,12 @@
  * Protected: X-Admin-Token header atau ?token= param
  * Returns: status degradasi ISP saat ini dari check_isp_degradation()
  */
-import { checkToken, unauth, adminJson } from '../../../_lib/admin-auth.js';
+import { checkToken, unauth, adminJson, logAdminAccess } from '../../../_lib/admin-auth.js';
 import { sbJsonHeaders } from '../../../_lib/supabase.js';
 
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();
+  logAdminAccess(request, 200);
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
     return adminJson(503, { ok: false, error: 'supabase_not_configured' });
 

@@ -3,6 +3,10 @@
  * Imported by admin/stats.js, admin/samples.js, admin/wilayah.js, admin/degradation.js.
  */
 
+import { makeLogger } from './logger.js';
+
+const log = makeLogger('admin-auth');
+
 export function checkToken(request, env) {
   if (!env.ADMIN_TOKEN) return false;
   const url   = new URL(request.url);
@@ -10,7 +14,23 @@ export function checkToken(request, env) {
   return token === env.ADMIN_TOKEN;
 }
 
-export const unauth = () => adminJson(401, { ok: false, error: 'unauthorized' });
+export const unauth = (request) => {
+  log.warn('unauthorized', { path: new URL(request?.url || 'https://x/').pathname });
+  return adminJson(401, { ok: false, error: 'unauthorized' });
+};
+
+/**
+ * Catat akses admin ke CF Workers Logs (non-blocking, tidak butuh DB).
+ * Token tidak di-log — hanya path dan status respons.
+ */
+export function logAdminAccess(request, status) {
+  const url = new URL(request?.url || 'https://x/');
+  log.info('access', {
+    path:   url.pathname,
+    status,
+    ray:    request?.headers?.get('CF-Ray') || '',
+  });
+}
 
 export function adminJson(status, body) {
   return new Response(JSON.stringify(body), {

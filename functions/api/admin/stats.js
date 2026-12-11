@@ -5,11 +5,12 @@
  * Returns: ISP leaderboard + summary + province count
  */
 import { fixRegion } from '../../../_lib/geo.js';
-import { checkToken, unauth, adminJson } from '../../../_lib/admin-auth.js';
+import { checkToken, unauth, adminJson, logAdminAccess } from '../../../_lib/admin-auth.js';
 import { sbHeaders, periodToHours } from '../../../_lib/supabase.js';
 
 export async function onRequestGet({ request, env }) {
   if (!checkToken(request, env)) return unauth();
+  logAdminAccess(request, 200);
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
     return adminJson(503, { ok: false, error: 'supabase_not_configured' });
 
