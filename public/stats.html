@@ -70,6 +70,11 @@
           empty_city_q: 'Tidak ada kota yang cocok.',
           nodata: 'Belum ada data', of: 'dari',
           samples: 'sampel',
+          stat_total_tests: 'Total Tes (24 jam)',
+          stat_avg_dl: 'Avg Download Nasional',
+          stat_prov_active: 'Provinsi Aktif',
+          stat_prov_unit: 'provinsi',
+          legend_nodata: '▪ abu-abu = belum ada data',
           footer_note: 'Semua data: 24 jam terakhir. Semua data anonim - nama ISP tidak ditampilkan.',
           page_title: 'Statistik Wilayah - SlololoW',
         },
@@ -101,6 +106,11 @@
           empty_city_q: 'No matching city.',
           nodata: 'No data', of: 'of',
           samples: 'samples',
+          stat_total_tests: 'Total Tests (24h)',
+          stat_avg_dl: 'National Avg Download',
+          stat_prov_active: 'Active Provinces',
+          stat_prov_unit: 'provinces',
+          legend_nodata: '▪ gray = no data',
           footer_note: 'All data: last 24 hours. All data anonymous - ISP names are not shown.',
           page_title: 'Regional Statistics - SlololoW',
         }
@@ -389,9 +399,9 @@
       const wDl = rows.reduce((s, r) => s + r.avg_download_mbps * r.total_samples, 0) / totalTests;
       const provinces = new Set(rows.map(r => r.region).filter(Boolean)).size;
       wrap.innerHTML = [
-        { icon: '📶', label: 'Total Tes (24 jam)', value: totalTests.toLocaleString('id-ID'), color: 'text-indigo-400' },
-        { icon: '⬇️', label: 'Avg Download Nasional', value: wDl.toFixed(1) + ' Mbps', color: wDl >= 20 ? 'text-green-400' : wDl >= 5 ? 'text-yellow-400' : 'text-red-400' },
-        { icon: '🗺️', label: 'Provinsi Aktif', value: provinces + ' provinsi', color: 'text-teal-400' },
+        { icon: '📶', label: t('stat_total_tests'), value: totalTests.toLocaleString(), color: 'text-indigo-400' },
+        { icon: '⬇️', label: t('stat_avg_dl'), value: wDl.toFixed(1) + ' Mbps', color: wDl >= 20 ? 'text-green-400' : wDl >= 5 ? 'text-yellow-400' : 'text-red-400' },
+        { icon: '🗺️', label: t('stat_prov_active'), value: provinces + ' ' + t('stat_prov_unit'), color: 'text-teal-400' },
       ].map(c => `<div class="bg-card border border-border/60 rounded-2xl px-4 py-4">
         <div class="text-base mb-1">${c.icon}</div>
         <div class="text-lg font-semibold font-mono ${c.color} leading-tight">${c.value}</div>
@@ -667,7 +677,7 @@ for (const feature of geo.features) {
               tip.innerHTML = d
                 ? `<div style="font-weight:600;color:#fff;margin-bottom:2px">${rawName}</div>
                    <div>↓ <span style="color:#818cf8">${d.dl.toFixed(1)} Mbps</span> &nbsp; ↑ <span style="color:#a78bfa">${d.ul.toFixed(1)} Mbps</span></div>
-                   <div>Ping <span style="color:#2dd4bf">${d.ping.toFixed(0)} ms</span> &nbsp; <span style="color:#6b7280">${d.n} sampel</span></div>`
+                   <div>Ping <span style="color:#2dd4bf">${d.ping.toFixed(0)} ms</span> &nbsp; <span style="color:#6b7280">${d.n} ${t('samples')}</span></div>`
                 : `<div style="font-weight:600;color:#fff;margin-bottom:2px">${rawName}</div><div style="color:#6b7280">${t('nodata')}</div>`;
             });
             el.addEventListener('mouseleave', () => {
@@ -690,7 +700,7 @@ for (const feature of geo.features) {
             <span style="font-size:11px;color:#6b7280;white-space:nowrap">0 Mbps</span>
             <div style="flex:1;min-width:80px;height:8px;border-radius:4px;background:linear-gradient(to right,#1e1b4b,#3730a3,#4f46e5,#818cf8)"></div>
             <span style="font-size:11px;color:#6b7280;white-space:nowrap">${Math.round(maxDl)} Mbps</span>
-            <span style="font-size:11px;color:#374151;white-space:nowrap">▪ abu = belum ada data</span>`;
+            <span style="font-size:11px;color:#374151;white-space:nowrap">${t('legend_nodata')}</span>`;
           wrap.appendChild(legend);
           const mapNote = document.createElement('p');
           mapNote.style.cssText = 'font-size:11px;color:#4b5563;margin-top:8px;padding:0 2px';
