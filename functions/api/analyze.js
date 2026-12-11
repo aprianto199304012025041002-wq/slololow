@@ -186,13 +186,15 @@ export async function onRequestPost({ request, env, waitUntil }) {
     : null;
 
   // 7. Koordinat terbaik: GPS user → CF city-level fallback
-  const gpsLat = parseFloat(body.gps_latitude);
-  const gpsLon = parseFloat(body.gps_longitude);
-  const hasGPS = !isNaN(gpsLat) && !isNaN(gpsLon);
+  const gpsLat      = parseFloat(body.gps_latitude);
+  const gpsLon      = parseFloat(body.gps_longitude);
+  const gpsAccuracy = parseFloat(body.gps_accuracy_m) || null;
+  // GPS accuracy > 500m (indoor/sinyal lemah) tidak lebih baik dari CF city-level
+  const hasGPS = !isNaN(gpsLat) && !isNaN(gpsLon) && (gpsAccuracy === null || gpsAccuracy <= 500);
 
   const finalLat = hasGPS ? gpsLat : geo.latitude;
   const finalLon = hasGPS ? gpsLon : geo.longitude;
-  const locationSource = body.location_source || (hasGPS ? 'gps' : 'cf');
+  const locationSource = hasGPS ? 'gps' : (body.location_source === 'gps' ? 'gps_low_accuracy' : 'cf');
 
   if (hasGPS) {
     geo.latitude  = gpsLat;
