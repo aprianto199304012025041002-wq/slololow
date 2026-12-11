@@ -317,7 +317,7 @@
   <div id="dashboard" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
 
     <!-- Summary cards -->
-    <div id="summaryCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+    <div id="summaryCards" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3"></div>
 
     <!-- Trend chart -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
@@ -1434,7 +1434,7 @@
 
     async function loadStats() {
       if (!_token) return;
-      $('summaryCards').innerHTML=Array(6).fill(`<div class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl px-4 py-4 skeleton h-20"></div>`).join('');
+      $('summaryCards').innerHTML=Array(8).fill(`<div class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl px-4 py-4 skeleton h-20"></div>`).join('');
       $('ispWrap').innerHTML=`<div class="h-32 skeleton m-4 rounded-xl"></div>`;
       try {
         const res=await fetch(`/api/admin/stats?token=${encodeURIComponent(_token)}&period=${_period}`,{signal:AbortSignal.timeout(12000)});
