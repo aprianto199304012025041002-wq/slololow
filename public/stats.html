@@ -193,12 +193,45 @@
   </header>
   <main class="max-w-4xl mx-auto px-4 py-6 space-y-5">
 
-    <div>
+<div>
       <h1 class="text-xl font-semibold text-white" data-i18n="title">Statistik Internet per Wilayah</h1>
       <p class="text-xs text-gray-500 mt-1" data-i18n="desc">Data agregat anonim dari pengguna SlololoW, disajikan per wilayah.</p>
     </div>
 
-    <!-- Regional Stats Table -->
+        <!-- Summary Stats -->
+    <div id="summaryStats" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div class="bg-card border border-border/60 rounded-2xl px-4 py-4 skeleton h-16"></div>
+      <div class="bg-card border border-border/60 rounded-2xl px-4 py-4 skeleton h-16"></div>
+      <div class="bg-card border border-border/60 rounded-2xl px-4 py-4 skeleton h-16 col-span-2 sm:col-span-1"></div>
+    </div>
+
+<!-- Choropleth Map -->
+    <section class="bg-card border border-border rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-border flex items-center gap-2 flex-wrap gap-y-2">
+        <span class="w-2 h-2 rounded-full bg-violet-400 inline-block shrink-0"></span>
+        <span class="text-sm font-semibold" data-i18n="sec_map">Peta Kecepatan</span>
+        <span class="text-xs text-gray-500" data-i18n="sec_map_period">rata-rata 24 jam</span>
+      </div>
+      <div id="choroWrap" class="p-5" style="max-height:460px;overflow:hidden">
+        <div class="h-64 skeleton rounded-lg"></div>
+      </div>
+    </section>
+
+
+<!-- Province Trend Chart -->
+    <section class="bg-card border border-border rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-border flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>
+        <span class="text-sm font-semibold" data-i18n="sec_trend">Tren Unduh per Provinsi</span>
+        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_trend_period">24 jam</span>
+      </div>
+      <div id="trendWrap" class="p-5">
+        <div class="h-64 skeleton rounded-lg"></div>
+      </div>
+    </section>
+
+    
+<!-- Regional Stats Table -->
     <section class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-border flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-green-400 inline-block animate-pulse"></span>
@@ -214,7 +247,8 @@
       </div>
     </section>
 
-    <!-- City Breakdown Table -->
+    
+<!-- City Breakdown Table -->
     <section class="bg-card border border-border rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-border flex items-center gap-2 flex-wrap gap-y-3">
         <span class="w-2 h-2 rounded-full bg-teal-400 inline-block"></span>
@@ -234,42 +268,16 @@
       </div>
     </section>
 
-    <!-- Province Trend Chart -->
-    <section class="bg-card border border-border rounded-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-border flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>
-        <span class="text-sm font-semibold" data-i18n="sec_trend">Tren Unduh per Provinsi</span>
-        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_trend_period">24 jam</span>
-      </div>
-      <div id="trendWrap" class="p-5">
-        <div class="h-64 skeleton rounded-lg"></div>
-      </div>
-    </section>
-
-    <!-- Choropleth Map -->
-    <section class="bg-card border border-border rounded-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-border flex items-center gap-2 flex-wrap gap-y-2">
-        <span class="w-2 h-2 rounded-full bg-violet-400 inline-block shrink-0"></span>
-        <span class="text-sm font-semibold" data-i18n="sec_map">Peta Kecepatan</span>
-        <span class="text-xs text-gray-500" data-i18n="sec_map_period">rata-rata 24 jam</span>
-      </div>
-      <div id="choroWrap" class="p-5">
-        <div class="h-64 skeleton rounded-lg"></div>
-      </div>
-    </section>
-
+    
 <p class="text-xs text-gray-600 text-center" data-i18n="footer_note">Semua data: 24 jam terakhir. Semua data anonim - nama ISP tidak ditampilkan.</p>
+
 
   </main>
 
-  <footer class="max-w-4xl mx-auto px-4 py-6 text-center text-xs text-gray-600 space-x-3">
+  <footer class="max-w-4xl mx-auto px-4 py-6 text-center text-xs text-gray-600">
     <a href="/" class="hover:text-gray-400 transition-colors" data-i18n="footer_home">Beranda</a>
-    <span>·</span>
-    <a href="/api-docs.html" class="hover:text-gray-400 transition-colors" data-i18n="footer_api">API</a>
-    <span>·</span>
-    <a href="/privacy.html" class="hover:text-gray-400 transition-colors" data-i18n="footer_priv">Privasi</a>
-    <span>·</span>
-    <a href="/terms.html" class="hover:text-gray-400 transition-colors" data-i18n="footer_terms">Ketentuan</a>
+    <span class="mx-2">·</span>
+    <span>SlololoW · PBS Komdigi</span>
   </footer>
 
   <script>
@@ -372,6 +380,24 @@
     // Normalize province name for fuzzy matching (lowercase, collapse whitespace)
     const normProv = s => s.toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
+    // ── Summary stats cards ──────────────────────────────────────────────────
+    function renderSummaryStats(rows) {
+      const wrap = $('summaryStats');
+      if (!wrap || !rows.length) return;
+      const totalTests = rows.reduce((s, r) => s + r.total_samples, 0);
+      const wDl = rows.reduce((s, r) => s + r.avg_download_mbps * r.total_samples, 0) / totalTests;
+      const provinces = new Set(rows.map(r => r.region).filter(Boolean)).size;
+      wrap.innerHTML = [
+        { icon: '📶', label: 'Total Tes (24 jam)', value: totalTests.toLocaleString('id-ID'), color: 'text-indigo-400' },
+        { icon: '⬇️', label: 'Avg Download Nasional', value: wDl.toFixed(1) + ' Mbps', color: wDl >= 20 ? 'text-green-400' : wDl >= 5 ? 'text-yellow-400' : 'text-red-400' },
+        { icon: '🗺️', label: 'Provinsi Aktif', value: provinces + ' provinsi', color: 'text-teal-400' },
+      ].map(c => `<div class="bg-card border border-border/60 rounded-2xl px-4 py-4">
+        <div class="text-base mb-1">${c.icon}</div>
+        <div class="text-lg font-semibold font-mono ${c.color} leading-tight">${c.value}</div>
+        <div class="text-[11px] text-gray-500 mt-0.5">${c.label}</div>
+      </div>`).join('');
+    }
+
     // ── Regional stats table (agregat per provinsi, tanpa nama ISP) ──────────
     function renderRegional(rows) {
       if (!Array.isArray(rows) || !rows.length) {
@@ -398,23 +424,37 @@
         }))
         .sort((a, b) => b.n - a.n);
 
+      const maxDl = Math.max(...provinces.map(p => parseFloat(p.dl)), 1);
       $('regionalWrap').innerHTML = `
         <table class="w-full text-xs">
           <thead><tr class="border-b border-border text-gray-500">
             <th class="px-4 py-2 text-left">${t('col_prov')}</th>
-            <th class="px-4 py-2 text-right">${t('col_dl')}</th>
-            <th class="px-4 py-2 text-right">${t('col_ul')}</th>
+            <th class="px-4 py-2 text-left hidden sm:table-cell" style="min-width:120px">${t('col_dl')}</th>
+            <th class="px-4 py-2 text-right font-mono sm:hidden">${t('col_dl')}</th>
+            <th class="px-4 py-2 text-right hidden sm:table-cell">${t('col_ul')}</th>
             <th class="px-4 py-2 text-right">${t('col_ping')}</th>
             <th class="px-4 py-2 text-right">${t('col_n')}</th>
           </tr></thead>
           <tbody class="text-gray-300">
-            ${provinces.map(r => `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
+            ${provinces.map(r => {
+              const dlVal = parseFloat(r.dl);
+              const barW = Math.round((dlVal / maxDl) * 100);
+              const dlColor = dlVal >= 20 ? '#34d399' : dlVal >= 5 ? '#fbbf24' : '#f87171';
+              return `<tr class="border-b border-border/50 hover:bg-surface/50 transition-colors">
               <td class="px-4 py-2.5 font-medium text-gray-200">${r.region}</td>
-              <td class="px-4 py-2.5 text-right font-mono text-indigo-400">${r.dl}</td>
-              <td class="px-4 py-2.5 text-right font-mono text-violet-400">${r.ul}</td>
+              <td class="px-4 py-2.5 hidden sm:table-cell">
+                <div class="flex items-center gap-2">
+                  <div class="flex-1 bg-[#1f2937] rounded-full h-1.5 overflow-hidden" style="max-width:80px">
+                    <div class="h-1.5 rounded-full" style="width:${barW}%;background:${dlColor}"></div>
+                  </div>
+                  <span class="font-mono text-indigo-400 w-10 text-right">${r.dl}</span>
+                </div>
+              </td>
+              <td class="px-4 py-2.5 text-right font-mono text-indigo-400 sm:hidden">${r.dl}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-violet-400 hidden sm:table-cell">${r.ul}</td>
               <td class="px-4 py-2.5 text-right font-mono text-teal-400">${r.ping}</td>
               <td class="px-4 py-2.5 text-right text-gray-500">${r.n}</td>
-            </tr>`).join('')}
+            </tr>`;}).join('')}
           </tbody>
         </table>
         <p class="px-4 py-2 text-xs text-gray-600">${t('note_prov')}</p>`;
@@ -636,11 +676,7 @@ for (const feature of geo.features) {
           mapNote.style.cssText = 'font-size:11px;color:#4b5563;margin-top:8px;padding:0 2px';
           mapNote.textContent = t('note_map');
           wrap.appendChild(mapNote);
-          // DEBUG sementara: nama 3 provinsi pertama dari GeoJSON
-          const _dbgEl = document.createElement('p');
-          _dbgEl.style.cssText = 'font-size:9px;color:#ef4444;word-break:break-all;margin-top:4px';
-          _dbgEl.style.display = 'none'; // debug removed
-          wrap.appendChild(_dbgEl);
+
         })
         .catch(e => {
           console.error(e);
@@ -695,7 +731,7 @@ for (const feature of geo.features) {
       const n    = rows.reduce((s, r) => s + r.total_samples, 0);
       return `
         <td class="px-3 py-2 text-right font-mono text-indigo-400">${dl   != null ? dl.toFixed(1)       : '—'}</td>
-        <td class="px-3 py-2 text-right font-mono text-violet-400">${ul   != null ? ul.toFixed(1)       : '—'}</td>
+        <td class="px-3 py-2 text-right font-mono text-violet-400 hidden sm:table-cell">${ul   != null ? ul.toFixed(1)       : '—'}</td>
         <td class="px-3 py-2 text-right font-mono text-teal-400">${ping != null ? Math.round(ping) : '—'}</td>
         <td class="px-3 py-2 text-right text-gray-500">${n}</td>`;
     }
@@ -818,7 +854,7 @@ for (const feature of geo.features) {
             <th class="px-3 py-2 text-left">${t('col_city')}</th>
             <th class="px-3 py-2 text-left text-gray-600">${t('col_prov')}</th>
             <th class="px-3 py-2 text-right">${t('col_dl')}</th>
-            <th class="px-3 py-2 text-right">${t('col_ul')}</th>
+            <th class="px-3 py-2 text-right hidden sm:table-cell">${t('col_ul')}</th>
             <th class="px-3 py-2 text-right">${t('col_ping')}</th>
             <th class="px-3 py-2 text-right">${t('col_n')}</th>
           </tr></thead>
@@ -864,6 +900,7 @@ for (const feature of geo.features) {
       .then(resp => {
         const rows = Array.isArray(resp) ? resp : (resp.rows || []);
         const gran = resp.granularity || 'day';
+        renderSummaryStats(rows);
         renderRegional(rows);
         renderTrend(rows, gran);
         renderChoropleth(rows);
