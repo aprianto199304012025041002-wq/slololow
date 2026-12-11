@@ -23,23 +23,48 @@ SlololoW adalah web app **pengukuran kecepatan internet** yang berjalan 100% di 
 ```
 Browser (public/)
   ├── index.html       — UI utama (Tailwind CDN, SVG gauge, Turnstile invisible)
-  ├── app.js           — Logika tes: idle ping → GPS → download → upload → packet loss
+  ├── app.js           — Measurement engine: idle ping → GPS → download+loaded ping → upload → packet loss, IndexedDB history
+  ├── result.html      — Share link per hasil tes (noindex, field aman saja)
+  ├── stats.html       — Statistik wilayah: tree kabupaten/kecamatan/kelurahan, choropleth, tren
+  ├── admin.html       — Dashboard internal Komdigi (noindex, auth token)
+  ├── api-docs.html    — Dokumentasi API publik + playground
+  ├── privacy.html     — Kebijakan Privasi (ID/EN)
+  ├── terms.html       — Syarat Penggunaan (ID/EN)
+  ├── offline.html     — Halaman offline PWA
   ├── manifest.json    — PWA manifest
   ├── sw.js            — Service worker (network-first, tidak pernah cache /api/*)
-  ├── stats.html       — Statistik wilayah: provinsi, kota, choropleth
-  └── admin.html       — Dashboard admin internal (noindex)
+  └── icons/           — PWA icons (icon-192.png, icon-512.png)
 
-Cloudflare Functions (functions/api/)
-  ├── ping.js          — Baseline ping + HMAC nonce + seluruh CF geo metadata
-  ├── download.js      — Stream download (max 25 MB, 4s budget, pseudo-random fill)
-  ├── upload.js        — Drain upload body (max 2 MB)
-  ├── analyze.js       — Pipeline utama: Turnstile → HMAC → rate limit → GPS → Nominatim → fixRegion → inferNetworkByASN → Supabase
-  └── stats.js         — Leaderboard ISP (CF cache 5 menit → Supabase view)
+Cloudflare Functions (functions/)
+  ├── _lib/
+  │   ├── geo.js        — Single source of truth: DIY_KAB, fixRegion(), MOBILE_ASN, inferNetworkByASN()
+  │   └── admin-auth.js — Single source of truth: checkToken(), unauth(), adminJson()
+  └── api/
+      ├── ping.js           — Baseline ping + HMAC nonce + seluruh CF geo metadata
+      ├── download.js       — Stream download (max 25 MB, 4s budget)
+      ├── upload.js         — Upload sinkhole (max 2 MB, buang bytes)
+      ├── analyze.js        — Pipeline utama: Turnstile → HMAC → rate limit → Nominatim → fixRegion → inferNetworkByASN → Supabase
+      ├── result.js         — GET /api/result?id=UUID (field aman saja, anon key)
+      ├── stats.js          — Leaderboard ISP per kota (edge-cached 5 min)
+      ├── stats-national.js — Leaderboard ISP nasional (edge-cached 10 min)
+      ├── stats-trend.js    — Tren harian/jam per provinsi (edge-cached 10 min)
+      ├── alert-check.js    — Deteksi degradasi ISP + notifikasi Telegram
+      ├── keepalive.js      — Anti-pause Supabase free tier
+      ├── public/
+      │   └── isp.js        — Agregat per kota tanpa nama ISP (kebijakan netralitas)
+      └── admin/
+          ├── stats.js      — ISP nasional + meta provinsi; region DIY dikoreksi via fixRegion()
+          ├── samples.js    — Recent tests raw; region DIY dikoreksi sebelum dikirim
+          ├── degradation.js — Status degradasi ISP real-time
+          ├── wilayah.js    — Tree provinsi→kabupaten→kecamatan→kelurahan + avg download
+          └── backfill-geo.js — Backfill Nominatim untuk rows GPS lama (admin-only, sekali pakai)
 
 Supabase
-  ├── test_samples     — Raw data 35 kolom (RLS: zero public policy)
-  ├── public_isp_stats — View agregat 24 jam (anon dapat SELECT)
-  └── daily_isp_summary — Arsip ringkasan harian (setelah raw row > 30 hari dihapus)
+  ├── test_samples        — Raw data 34 kolom (RLS: zero public policy, INSERT via service_role only)
+  ├── public_isp_stats    — View agregat 24 jam per kota/kecamatan/kelurahan (anon SELECT)
+  ├── public_isp_national — View agregat 7 hari per ISP nasional (anon SELECT)
+  ├── public_province_trend — View tren harian per provinsi (anon SELECT)
+  └── daily_isp_summary   — Arsip ringkasan harian (pg_cron rollup, setelah raw > 30 hari dihapus)
 ```
 
 ---
