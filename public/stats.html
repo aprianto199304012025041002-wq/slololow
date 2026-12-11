@@ -965,6 +965,18 @@ for (const feature of geo.features) {
 
     window.refreshStats = fetchStats;
     fetchStats();
+
+    // Auto-refresh every 60 seconds
+    let _arCountdown = 60;
+    const _refreshBtn = document.getElementById('refreshBtn');
+    setInterval(function() {
+      _arCountdown--;
+      if (_refreshBtn) _refreshBtn.title = 'Auto-refresh in ' + _arCountdown + 's';
+      if (_arCountdown <= 0) {
+        _arCountdown = 60;
+        fetchStats();
+      }
+    }, 1000);
   </script>
 </body>
 </html>
