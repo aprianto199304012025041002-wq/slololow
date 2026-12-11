@@ -395,7 +395,7 @@ Baris mentah individual di tabel `test_samples` dihapus otomatis setelah 30 hari
 
 Supabase free tier pause otomatis jika tidak ada aktivitas selama 7 hari. Endpoint `/api/keepalive` dipanggil oleh cron eksternal (cron-job.org) setiap 3 hari untuk mencegah ini.
 
-#### 8. Alert Degradasi ISP — Telegram + AI Narasi
+#### 8. Alert Degradasi ISP — Telegram
 
 Jika performa ISP turun signifikan, sistem otomatis mengirim notifikasi:
 - Download turun >30% dibanding baseline 1–7 jam sebelumnya

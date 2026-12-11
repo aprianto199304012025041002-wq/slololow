@@ -7,14 +7,14 @@
 
 ## Visi
 
-SlololoW adalah web app **pengukuran kecepatan internet berbasis AI** yang berjalan 100% di infrastruktur gratis (Cloudflare Pages + Supabase free tier). Bukan sekadar speed test biasa — AI (Gemini Flash) memberikan diagnosis jaringan dalam Bahasa Indonesia atau Inggris (mengikuti pilihan bahasa user) berdasarkan data pengukuran yang kaya, termasuk bufferbloat, packet loss, dan konteks geografis.
+SlololoW adalah web app **pengukuran kecepatan internet** yang berjalan 100% di infrastruktur gratis (Cloudflare Pages + Supabase free tier). Mengukur download, upload, latensi, jitter, bufferbloat, dan packet loss dengan metodologi ilmiah — multi-stream TCP, loaded latency concurrent, grading A–F berbasis RFC 8290.
 
 **Prinsip utama yang tidak boleh dilanggar:**
 - Zero-cost infrastructure — tidak ada layanan berbayar wajib
 - Privacy by design — IP tidak pernah disimpan plain text, GPS hanya dengan izin user
 - CIA Triad dijaga di setiap lapisan (Confidentiality, Integrity, Availability)
 - Single-page app — tidak ada routing, semua mengalir vertikal di satu layar
-- Output AI mengikuti bahasa aktif user (ID/EN) — dikirim sebagai parameter `lang` ke `/api/analyze`
+- Netralitas data — statistik publik tidak menyebut nama ISP, tidak menggiring opini
 
 ---
 
@@ -64,9 +64,8 @@ Supabase
 
 | Variabel | Keterangan | Cara Generate |
 |----------|-----------|---------------|
-| `GEMINI_API_KEY` | Google AI Studio API key | aistudio.google.com |
 | `HMAC_SECRET` | Kunci HMAC untuk nonce signing | `openssl rand -hex 32` |
-| `TURNSTILE_SECRET` | Cloudflare Turnstile secret key | aistudio.google.com |
+| `TURNSTILE_SECRET` | Cloudflare Turnstile secret key | dash.cloudflare.com |
 | `SUPABASE_URL` | URL project Supabase | Supabase dashboard |
 | `SUPABASE_SERVICE_KEY` | Service role key (bypass RLS) | Supabase dashboard |
 | `SUPABASE_ANON_KEY` | Anon key (untuk stats publik) | Supabase dashboard |
