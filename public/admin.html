@@ -753,6 +753,7 @@
 
     // ── Auth ──────────────────────────────────────────────────────────────────
     async function doLogin() {
+      alert("doLogin dipanggil");
       const token = $('tokenInput').value.trim();
       if (!token) { $('loginError').textContent = 'Isi token dulu'; $('loginError').classList.remove('hidden'); return; }
       $('loginBtn').textContent = t('login_checking'); $('loginBtn').disabled = true;
