@@ -310,6 +310,7 @@
         <button id="loginBtn" data-i18n="login_btn"
           class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-colors text-sm">Masuk</button>
         <div id="loginError" class="hidden text-xs text-red-400 text-center"></div>
+        <div id="dbg" class="text-[10px] text-yellow-500 text-center mt-1">js:0</div>
       </div>
     </div>
   </div>
@@ -473,7 +474,7 @@
   </div>
 
   <script>
-    const SESSION_KEY = 'admin_token_v1';
+    const SESSION_KEY = 'admin_token_v1'; document.getElementById("dbg").textContent="js:1";
     const PALETTE = ['#818cf8','#34d399','#f472b6','#fb923c','#38bdf8','#a3e635'];
     let _token = null, _data = null, _samples = null, _samplesFiltered = null;
     let _period = '1d', _autoInterval = null, _trendRows = null, _trendGran = 'day', _geoJsonCache = null;
@@ -1568,7 +1569,7 @@
 
 
     // ── Bind login button
-    document.getElementById("loginBtn").addEventListener("click", doLogin);
+    document.getElementById("dbg").textContent="js:ok"; document.getElementById("loginBtn").addEventListener("click", doLogin);
     document.getElementById("tokenInput").addEventListener("keydown", e => { if(e.key === "Enter") doLogin(); });
 
     // ── Auto-login ────────────────────────────────────────────────────────────
