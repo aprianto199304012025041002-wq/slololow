@@ -154,7 +154,7 @@ SET search_path = public AS $$
            region, country, location_source, download_mbps, upload_mbps,
            idle_ping_ms, jitter_ms, download_loaded_ping_ms, upload_loaded_ping_ms,
            packet_loss_pct, bufferbloat_grade, inferred_network,
-           is_valid_sample, ai_diagnosis
+           is_valid_sample
     FROM test_samples WHERE id = p_id LIMIT 1
   ) r;
 $$;
@@ -618,7 +618,6 @@ git push origin main
 
 | Variable | Nilai |
 |---|---|
-| `GEMINI_API_KEY` | Key dari Google AI Studio |
 | `SUPABASE_URL` | `https://xxxx.supabase.co` |
 | `SUPABASE_SERVICE_KEY` | service_role key dari Supabase |
 | `SUPABASE_ANON_KEY` | anon key dari Supabase |
@@ -647,7 +646,6 @@ wrangler pages dev public --compatibility-date=2024-01-01
 Buat file `.dev.vars` (tidak di-commit, sudah ada di `.gitignore`):
 
 ```
-GEMINI_API_KEY=...
 SUPABASE_URL=...
 SUPABASE_SERVICE_KEY=...
 SUPABASE_ANON_KEY=...
@@ -688,15 +686,12 @@ slololow/
 │       ├── stats.js          # Leaderboard ISP per kota (edge-cached 5 min, 24 jam)
 │       ├── stats-national.js # Leaderboard ISP nasional (edge-cached 10 min, 7 hari)
 │       ├── stats-trend.js    # Tren harian per provinsi (edge-cached 10 min, 30 hari)
-│       ├── alert-check.js    # Deteksi degradasi ISP + AI narasi penyebab + notifikasi Telegram
-│       ├── chat.js           # AI follow-up tanya jawab pasca-tes (stateless, POST)
-│       ├── map-summary.js    # AI ringkasan kualitas internet per provinsi (GET, cache 30 menit)
+│       ├── alert-check.js    # Deteksi degradasi ISP + notifikasi Telegram
 │       ├── keepalive.js      # Anti-pause ping ke Supabase (cron tiap 3 hari)
 │       └── admin/
 │           ├── stats.js      # ISP nasional + meta provinsi; region DIY dikoreksi via fixRegion()
 │           ├── samples.js    # Recent tests raw; region DIY dikoreksi sebelum dikirim ke client
 │           ├── degradation.js # Status degradasi ISP real-time
-│           ├── report.js     # AI laporan eksekutif per ISP + region (GET, auth Bearer)
 │           └── wilayah.js    # Agregasi tree provinsi→kabupaten→kecamatan→kelurahan (GET, auth Bearer)
 ├── supabase_schema.sql       # Tabel 35 kolom, RLS, view publik, pg_cron rollup (idempotent)
 ├── supabase/
