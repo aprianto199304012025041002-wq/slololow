@@ -1264,13 +1264,146 @@ Endpoint `/api/admin/backfill-geo` tetap ada tapi tidak diekspos ke UI.
 
 ---
 
+---
+
+### v3.5 — Refactor modularitas: _lib shared helpers
+**Tanggal:** 11 Des 2026
+
+#### Perubahan
+
+**Tiga file `_lib/` baru dibuat sebagai single source of truth:**
+
+- `functions/_lib/response.js` — `SEC_HEADERS` + `publicJson(status, body, extraHeaders)`
+  - Menghilangkan duplikasi SEC_HEADERS inline di 5 file endpoint publik
+- `functions/_lib/supabase.js` — `sbHeaders(key)`, `sbJsonHeaders(key)`, `periodToHours(period)`
+  - Menghilangkan duplikasi header auth Supabase di 8 file; period→hours di 2 file admin
+- `functions/_lib/nominatim.js` — `reverseGeocode(lat, lon)`
+  - Menghilangkan 50+ baris duplikasi geocoding logic dari `analyze.js`, `alert-check.js`, `admin/backfill-geo.js`
+  - Strategi: 4 zoom paralel (16, 14, 12, 8) tanpa sequential delay; zoom=14 diprioritaskan untuk kecamatan
+
+**12 file consumer diupdate** untuk import dari _lib masing-masing. Net: -141 baris duplikasi.
+
+**Fix Nominatim kecamatan kosong (Sleman/Kalasan):**
+- Sebelumnya: zoom=14 sequential fallback dengan delay 1 detik → timeout CF Workers
+- Sesudah: fetch zoom=16, 14, 12, 8 paralel → parsing dari zoom=14 duluan → tidak ada delay
+- Tambah `borough` ke chain kecamatan (beberapa kecamatan OSM ID di-tag dengan nilai ini)
+
+---
+
+### v3.6 — PostGIS spatial geocoding (planned)
+**Tanggal:** planned
+
+#### Latar belakang
+
+Nominatim reverse geocoding masih menghasilkan `kecamatan IS NULL` untuk beberapa area karena ketidaklengkapan tagging OSM Indonesia. Solusi permanen: **spatial lookup langsung ke polygon batas wilayah** via PostGIS.
+
+#### Rencana implementasi
+
+**1. Enable PostGIS di Supabase**
+- Extensions → `postgis` → Enable
+
+**2. Import GADM Indonesia Level 4**
+- Sumber: `https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_IDN_4.json.zip`
+- ~53 MB GeoJSON, 83.000+ polygon kelurahan/desa
+- Import ke tabel `gadm_id4(gid_4, name_1, name_2, name_3, name_4, geom)`
+- `CREATE INDEX ON gadm_id4 USING GIST(geom)`
+
+**3. Update `reverseGeocode()` di `_lib/nominatim.js`**
+- Primary: `ST_Contains(geom, ST_SetSRID(ST_Point(lon, lat), 4326))` via Supabase RPC
+- Fallback: Nominatim (tetap dipakai jika PostGIS tidak ada atau miss)
+- Keuntungan: offline, deterministik, tidak bergantung kelengkapan OSM tagging
+
+**4. Backfill massal via SQL**
+```sql
+UPDATE test_samples t
+SET
+  kelurahan = g.name_4,
+  kecamatan = g.name_3,
+  kabupaten = REGEXP_REPLACE(g.name_2, '^(Kabupaten |Kota )', '', 'i')
+FROM gadm_id4 g
+WHERE ST_Contains(g.geom, ST_SetSRID(ST_Point(t.longitude, t.latitude), 4326))
+  AND t.latitude  IS NOT NULL
+  AND t.longitude IS NOT NULL
+  AND t.kecamatan IS NULL;
+```
+
+**Status:** import GADM sedang berlangsung via QGIS.
+
+---
+
+### Planned — Reliability improvements
+
+#### 1. GPS accuracy filter
+**Prioritas:** Tinggi
+
+Kolom `gps_accuracy_m` sudah ada di DB sejak v1.2 tapi belum dipakai untuk filtering.
+
+Rencana:
+- `analyze.js`: jika `gps_accuracy_m > 500`, downgrade `location_source` ke `'cf'` dan gunakan koordinat CF bukan GPS
+- Threshold 500m: GPS dengan akurasi buruk (dalam gedung, sinyal lemah) memberikan lokasi yang lebih salah dari estimasi CF city-level
+- UI: badge lokasi tampilkan warning jika accuracy > 150m (`⚠️ GPS lemah ±Xm`)
+- `is_valid_sample`: pertimbangkan tandai `false` jika GPS accuracy > 1000m dan kecamatan null
+
+#### 2. Alert cooldown persistent (Supabase)
+**Prioritas:** Tinggi
+
+Cooldown alert ISP saat ini disimpan di CF Cache — ephemeral, hilang saat Worker restart atau setelah TTL habis di pod yang berbeda.
+
+Rencana:
+- Tabel baru `alert_cooldowns(isp_name TEXT PRIMARY KEY, alerted_at TIMESTAMPTZ)`
+- `alert-check.js`: cek `alerted_at > NOW() - INTERVAL '2 hours'` via Supabase sebelum kirim Telegram
+- Setelah kirim: `UPSERT` ke `alert_cooldowns`
+- RLS: hanya `service_role` yang bisa INSERT/UPDATE; tidak ada akses publik
+- Keuntungan: cooldown survive Worker restart, konsisten lintas pod CF
+
+#### 3. Speed test warmup phase
+**Prioritas:** Medium
+
+TCP connection perlu warmup sebelum throughput stabil. Tanpa warmup, pengukuran pertama sering underestimate bandwidth nyata (slow start TCP).
+
+Rencana:
+- `download.js`: tambah endpoint `/api/download?warmup=1` yang streaming 2 MB tanpa diukur
+- `app.js`: jalankan satu warmup request (1–2 detik) sebelum download measurement dimulai
+- Tidak tampilkan ke user — progress bar tetap berjalan, tapi angka baru muncul setelah warmup selesai
+
+#### 4. Speed test multi-endpoint
+**Prioritas:** Medium
+
+Saat ini download/upload hanya ke satu edge CF. Koneksi user bisa punya latensi berbeda ke edge yang berbeda.
+
+Rencana:
+- Tambah 2–3 endpoint download di region berbeda (SIN, NRT, SYD)
+- Ukur ke semua paralel, ambil yang tercepat sebagai "best path" dan rata-rata sebagai "typical"
+- Tampilkan `edge_colo` yang dipakai di badge hasil tes
+
+#### 5. Supabase insert retry queue
+**Prioritas:** Medium
+
+Jika Supabase timeout saat insert (jarang tapi terjadi), data tes hilang tanpa notifikasi — user dapat `sample_id` tapi row tidak ada di DB.
+
+Rencana:
+- `analyze.js`: jika `waitUntil(insert)` gagal, simpan payload ke CF KV (key: `failed_insert:{uuid}`)
+- Endpoint baru `/api/admin/retry-inserts`: scan CF KV, retry insert ke Supabase, hapus key jika sukses
+- Dipanggil via cron atau manual dari admin dashboard
+
+#### 6. Service Worker versioning
+**Prioritas:** Low
+
+Saat ini SW cache key tidak di-version — setelah deploy baru, user lama bisa dapat aset statis versi lama sampai SW update (bisa lambat sampai beberapa jam).
+
+Rencana:
+- `sw.js`: cache name include build hash/timestamp (`slololow-v{YYYYMMDD}`)
+- `install` event: pre-cache semua aset kritis
+- `activate` event: hapus cache dengan nama berbeda (versi lama)
+- Tambah `postMessage` dari SW ke client untuk tampilkan banner "Versi baru tersedia — Muat ulang"
+
 ## Catatan Teknis Penting untuk Agent AI
 
 1. **Jangan ubah arsitektur utama** (Cloudflare Pages/Functions + Supabase) tanpa alasan kuat dan tulis di bagian Perubahan Arah.
 2. **Jangan tambah kolom DB** tanpa update `supabase_schema.sql` DAN pastikan `analyze.js` mengirim nilai kolom tersebut (pelajaran dari bug v1.3).
 3. **Jangan simpan secret** apapun di kode — semua harus dari `env.*` di Cloudflare Pages settings.
 4. **Jangan cache `/api/*`** di service worker — aturan ini ada di `sw.js` dan tidak boleh dilanggar.
-5. **Nominatim rate limit** — satu request per detik. `reverseGeocode()` memanggil 3 zoom sekaligus (paralel satu koordinat), lalu retry zoom=14 jika kecamatan null, lalu retry ulang seluruh proses jika semua field kosong. Backfill otomatis di `alert-check.js` jalan tiap cron call (maks 5 baris, delay 1.1s).
+5. **Nominatim rate limit** — satu koordinat per 1.1 detik untuk backfill. `reverseGeocode()` di `_lib/nominatim.js` memanggil 4 zoom paralel (16, 14, 12, 8) sekaligus untuk satu koordinat — ini satu "request batch" dari sudut pandang rate limit. Backfill otomatis di `alert-check.js` jalan tiap cron call (maks 5 baris, delay 1.1s antar baris). PostGIS (v3.6) akan menggantikan Nominatim sebagai primary source.
 6. **CF Cache API sebagai ephemeral store** — dipakai untuk nonce (120s) dan rate limit (60s). Bukan persistent storage.
 7. **`context.waitUntil()`** untuk Supabase insert — agar response analyze cepat, insert tidak blocking.
 8. **Quantized cache key** — format `ai_diag:{asn}:{city}:{dl_bucket}:{ping_bucket}:{bloat}` — jangan ubah format ini tanpa invalidate cache yang ada.
