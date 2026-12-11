@@ -299,7 +299,6 @@
     <div class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl p-5 sm:p-8 w-full max-w-sm space-y-6">
       <div class="text-center">
         <div class="text-2xl mb-1">🔐</div>
-        <div class="text-[10px] text-gray-600">v8257b18</div>
         <h1 class="text-lg font-semibold" data-i18n="login_title">Admin Login</h1>
         <p class="text-xs text-gray-500 mt-1" data-i18n="login_sub">Akses terbatas untuk petugas internal</p>
       </div>
@@ -310,7 +309,6 @@
         <button id="loginBtn" data-i18n="login_btn"
           class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-colors text-sm">Masuk</button>
         <div id="loginError" class="hidden text-xs text-red-400 text-center"></div>
-        <div id="dbg" class="text-[10px] text-yellow-500 text-center mt-1">js:0</div>
       </div>
     </div>
   </div>
@@ -474,7 +472,7 @@
   </div>
 
   <script>
-    const SESSION_KEY = 'admin_token_v1'; document.getElementById("dbg").textContent="js:1";
+    const SESSION_KEY = 'admin_token_v1';
     const PALETTE = ['#818cf8','#34d399','#f472b6','#fb923c','#38bdf8','#a3e635'];
     let _token = null, _data = null, _samples = null, _samplesFiltered = null;
     let _period = '1d', _autoInterval = null, _trendRows = null, _trendGran = 'day', _geoJsonCache = null;
@@ -755,7 +753,6 @@
 
     // ── Auth ──────────────────────────────────────────────────────────────────
     async function doLogin() {
-      alert("doLogin dipanggil");
       const token = $('tokenInput').value.trim();
       if (!token) { $('loginError').textContent = 'Isi token dulu'; $('loginError').classList.remove('hidden'); return; }
       $('loginBtn').textContent = t('login_checking'); $('loginBtn').disabled = true;
@@ -1569,7 +1566,7 @@
 
 
     // ── Bind login button
-    document.getElementById("dbg").textContent="js:ok"; document.getElementById("loginBtn").addEventListener("click", doLogin);
+    document.getElementById("loginBtn").addEventListener("click", doLogin);
     document.getElementById("tokenInput").addEventListener("keydown", e => { if(e.key === "Enter") doLogin(); });
 
     // ── Auto-login ────────────────────────────────────────────────────────────
