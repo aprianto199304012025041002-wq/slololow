@@ -39,7 +39,7 @@ SELECT
   MODE() WITHIN GROUP (ORDER BY location_source)                 AS location_source
 FROM corrected
 GROUP BY isp_name, city_fixed, region_fixed, kecamatan, kelurahan
-HAVING COUNT(*) >= 5
+HAVING COUNT(*) >= 2
 ORDER BY total_samples DESC;
 
 GRANT SELECT ON public_isp_stats TO anon, authenticated;
@@ -92,7 +92,7 @@ BEGIN
         AND isp_name IS NOT NULL
         AND deleted_at IS NULL
       GROUP BY isp_name
-      HAVING COUNT(*) >= 5
+      HAVING COUNT(*) >= 2
       ORDER BY avg_download_mbps DESC NULLS LAST;
 
       GRANT SELECT ON public_isp_national TO anon, authenticated;

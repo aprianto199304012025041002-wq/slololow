@@ -421,7 +421,7 @@ SELECT
   MODE() WITHIN GROUP (ORDER BY location_source)                 AS location_source
 FROM corrected
 GROUP BY isp_name, city_fixed, region_fixed, kecamatan, kelurahan
-HAVING COUNT(*) >= 5
+HAVING COUNT(*) >= 2
 ORDER BY total_samples DESC;
 
 GRANT SELECT ON public_isp_stats TO anon, authenticated;
