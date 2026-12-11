@@ -299,6 +299,7 @@
     <div class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl p-5 sm:p-8 w-full max-w-sm space-y-6">
       <div class="text-center">
         <div class="text-2xl mb-1">🔐</div>
+        <div class="text-[10px] text-gray-600">v8257b18</div>
         <h1 class="text-lg font-semibold" data-i18n="login_title">Admin Login</h1>
         <p class="text-xs text-gray-500 mt-1" data-i18n="login_sub">Akses terbatas untuk petugas internal</p>
       </div>
@@ -306,7 +307,7 @@
         <input id="tokenInput" type="password" data-i18n="login_placeholder" placeholder="Token admin"
           class="w-full bg-[#0a0f1e] border border-[#1f2937] bdr rounded-xl px-4 py-3 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500 transition-colors"
           onkeydown="if(event.key==='Enter')doLogin()">
-        <button onclick="doLogin()" id="loginBtn" data-i18n="login_btn"
+        <button id="loginBtn" data-i18n="login_btn"
           class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-colors text-sm">Masuk</button>
         <div id="loginError" class="hidden text-xs text-red-400 text-center"></div>
       </div>
@@ -1565,6 +1566,10 @@
     }
 
 
+
+    // ── Bind login button
+    document.getElementById("loginBtn").addEventListener("click", doLogin);
+    document.getElementById("tokenInput").addEventListener("keydown", e => { if(e.key === "Enter") doLogin(); });
 
     // ── Auto-login ────────────────────────────────────────────────────────────
     (async()=>{
