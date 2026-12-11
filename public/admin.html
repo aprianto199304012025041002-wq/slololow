@@ -254,9 +254,6 @@
 </head>
 <body class="min-h-screen">
 
-  <!-- Fixed pagination nav — kiri layar, hanya muncul saat tabel samples aktif -->
-  <div id="fixedPageNav" style="display:none" class="fixed left-3 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-1.5 bg-[#111827]/90 backdrop-blur border border-[#1f2937] rounded-xl p-2 shadow-xl"></div>
-
   <header class="sticky top-0 z-50 bg-[#0a0f1e] border-b bdr border-[#1f2937] px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2">
       <span class="text-[10px] font-bold tracking-widest text-red-400 bg-red-900/30 border border-red-800/50 px-2 py-0.5 rounded hidden sm:inline">INTERNAL</span>
@@ -418,6 +415,7 @@
         </div>
       </div>
       <div id="samplesWrap" class="overflow-x-auto"><div class="h-32 skeleton m-4 rounded-xl"></div></div>
+      <div id="samplesPagination" class="hidden px-4 py-3 border-t bdr border-[#1f2937]"></div>
     </section>
 
   </div>
@@ -923,24 +921,28 @@
       const start = (_samplesPage - 1) * SAMPLES_PER_PAGE;
       const pageRows = filtered.slice(start, start + SAMPLES_PER_PAGE);
 
-      // Update fixed pagination nav
-      const pgNav = document.getElementById('fixedPageNav');
+      // Update pagination di luar overflow-x (tidak ikut scroll horizontal)
+      const pgEl = document.getElementById('samplesPagination');
       if (totalPages <= 1) {
-        pgNav.style.display = 'none';
+        pgEl.classList.add('hidden');
+        pgEl.innerHTML = '';
       } else {
-        pgNav.style.display = 'flex';
-        pgNav.innerHTML = `
-          <span class="text-[10px] text-gray-500 mb-1">${start+1}–${Math.min(start+SAMPLES_PER_PAGE,filtered.length)} / ${filtered.length}</span>
-          <button onclick="samplesGoPage(${_samplesPage-1})" ${_samplesPage<=1?'disabled':''} class="w-8 h-8 rounded border border-[#1f2937] bdr hover:border-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm">‹</button>
-          ${Array.from({length:Math.min(totalPages,5)},(_,i)=>{
-            let p; const half=2;
-            if(totalPages<=5) p=i+1;
-            else if(_samplesPage<=half+1) p=i+1;
-            else if(_samplesPage>=totalPages-half) p=totalPages-4+i;
-            else p=_samplesPage-half+i;
-            return `<button onclick="samplesGoPage(${p})" class="w-8 h-8 rounded border text-xs ${p===_samplesPage?'border-indigo-500 text-indigo-400':'border-[#1f2937] bdr hover:border-indigo-700'} transition-colors">${p}</button>`;
-          }).join('')}
-          <button onclick="samplesGoPage(${_samplesPage+1})" ${_samplesPage>=totalPages?'disabled':''} class="w-8 h-8 rounded border border-[#1f2937] bdr hover:border-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm">›</button>`;
+        pgEl.classList.remove('hidden');
+        pgEl.innerHTML = `<div class="flex items-center justify-between text-xs text-gray-500">
+          <span>${start+1}–${Math.min(start+SAMPLES_PER_PAGE,filtered.length)} dari ${filtered.length}</span>
+          <div class="flex items-center gap-1">
+            <button onclick="samplesGoPage(${_samplesPage-1})" ${_samplesPage<=1?'disabled':''} class="px-2 py-1 rounded border border-[#1f2937] bdr hover:border-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">‹</button>
+            ${Array.from({length:Math.min(totalPages,5)},(_,i)=>{
+              let p; const half=2;
+              if(totalPages<=5) p=i+1;
+              else if(_samplesPage<=half+1) p=i+1;
+              else if(_samplesPage>=totalPages-half) p=totalPages-4+i;
+              else p=_samplesPage-half+i;
+              return `<button onclick="samplesGoPage(${p})" class="w-7 py-1 rounded border text-xs ${p===_samplesPage?'border-indigo-500 text-indigo-400':'border-[#1f2937] bdr hover:border-indigo-700'} transition-colors">${p}</button>`;
+            }).join('')}
+            <button onclick="samplesGoPage(${_samplesPage+1})" ${_samplesPage>=totalPages?'disabled':''} class="px-2 py-1 rounded border border-[#1f2937] bdr hover:border-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">›</button>
+          </div>
+        </div>`;
       }
       const paginationHtml = '';
 
