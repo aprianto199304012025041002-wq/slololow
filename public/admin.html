@@ -77,6 +77,8 @@
         map_nodata: 'Belum ada data', map_legend_gray: 'abu = belum ada data',
         map_empty: 'Belum ada data peta.', map_fail: 'Gagal memuat peta GeoJSON.',
         map_note: pl => `Rata-rata download per provinsi - ${pl} terakhir. Abu-abu = belum ada data.`,
+        tree_title: 'Sebaran Wilayah', tree_empty: 'Belum ada data wilayah.', tree_fail: 'Gagal memuat data wilayah.',
+        tree_sampel: n => `${n} sampel`,
         // ISP
         isp_title: 'Leaderboard ISP',
         isp_sub: (n, pl) => `${n} ISP dalam ${pl} terakhir - klik header untuk sort`,
@@ -149,6 +151,8 @@
         map_nodata: 'No data', map_legend_gray: 'gray = no data',
         map_empty: 'No map data yet.', map_fail: 'Failed to load GeoJSON map.',
         map_note: pl => `Avg download per province - last ${pl}. Gray = no data.`,
+        tree_title: 'Regional Coverage', tree_empty: 'No regional data yet.', tree_fail: 'Failed to load regional data.',
+        tree_sampel: n => `${n} samples`,
         // ISP
         isp_title: 'ISP Leaderboard',
         isp_sub: (n, pl) => `${n} ISPs in the last ${pl} - click header to sort`,
@@ -321,6 +325,15 @@
         <p id="mapSub" class="text-xs text-gray-500 mt-0.5">Peta rata-rata 24 Jam - hover untuk detail DL/UL/Ping</p>
       </div>
       <div id="choroWrap" class="p-4"><div class="h-48 skeleton rounded-xl"></div></div>
+    </section>
+
+    <!-- Tree Wilayah -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
+        <h2 class="font-semibold text-sm text-gray-200" data-i18n="tree_title">Sebaran Wilayah</h2>
+        <input id="treeSearch" type="text" placeholder="Cari provinsi / kab / kec..." class="bg-[#1f2937] border border-[#374151] rounded-lg px-3 py-1.5 text-xs text-gray-200 w-52 focus:outline-none focus:border-indigo-500" oninput="filterTree(this.value)">
+      </div>
+      <div id="treeWrap" class="p-4"><div class="h-32 skeleton rounded-xl"></div></div>
     </section>
 
     <!-- ISP Leaderboard -->
@@ -540,6 +553,7 @@
       checkDegradation();
       loadSamples();
       loadTrend();
+      fetchTree();
     }
 
     // ── Summary cards ─────────────────────────────────────────────────────────
@@ -641,6 +655,92 @@
             ${r.region} <span class="text-gray-600">(${r.total})</span></span>`).join('')}</div>
         <p class="text-xs text-gray-600 mt-2">${tf('trend_note', granularity)}</p>`;
     }
+
+    // ── Tree Wilayah ─────────────────────────────────────────────────────────
+    let _treeData = null;
+    async function fetchTree() {
+      const wrap = $('treeWrap');
+      try {
+        const res = await fetch(`/api/admin/wilayah?token=${encodeURIComponent(_token)}&period=${_period}`, { signal: AbortSignal.timeout(14000) });
+        if (!res.ok) throw new Error('fetch_fail');
+        _treeData = await res.json();
+        renderTree(_treeData.tree);
+      } catch { wrap.innerHTML = emptyState(t('tree_fail')); }
+    }
+
+    function renderTree(tree) {
+      const wrap = $('treeWrap');
+      if (!Array.isArray(tree) || !tree.length) { wrap.innerHTML = emptyState(t('tree_empty')); return; }
+      const fmtDl = v => v != null ? `<span style="color:#818cf8">${v.toFixed(1)} Mbps</span>` : '';
+      let html = '<div class="text-xs space-y-1" id="treeList">';
+      for (const prov of tree) {
+        html += `<details class="group border border-[#1f2937] rounded-lg overflow-hidden" data-prov="${esc(prov.prov)}">
+          <summary class="flex items-center gap-2 px-3 py-2 cursor-pointer select-none bg-[#1a2235] hover:bg-[#1f2d45] list-none">
+            <span class="text-[10px] text-gray-500 group-open:rotate-90 inline-block transition-transform">▶</span>
+            <span class="font-semibold text-gray-200 flex-1">${esc(prov.prov)}</span>
+            <span class="text-gray-500">${t('tree_sampel')(prov.n)}</span>
+          </summary>
+          <div class="pl-4 pr-2 py-1 space-y-0.5 bg-[#111827]">`;
+        for (const kab of prov.kabs) {
+          html += `<details class="group/kab" data-kab="${esc(kab.kab)}">
+            <summary class="flex items-center gap-2 px-2 py-1.5 cursor-pointer select-none rounded hover:bg-[#1f2937] list-none">
+              <span class="text-[10px] text-gray-600 group-open/kab:rotate-90 inline-block transition-transform">▶</span>
+              <span class="text-gray-300 flex-1">${esc(kab.kab)}</span>
+              <span class="text-gray-600">${t('tree_sampel')(kab.n)}</span>
+            </summary>
+            <div class="pl-4 pr-1 py-0.5 space-y-0.5">`;
+          for (const kec of kab.kecs) {
+            html += `<details class="group/kec" data-kec="${esc(kec.kec)}">
+              <summary class="flex items-center gap-2 px-2 py-1 cursor-pointer select-none rounded hover:bg-[#1f2937] list-none">
+                <span class="text-[10px] text-gray-600 group-open/kec:rotate-90 inline-block transition-transform">▶</span>
+                <span class="text-gray-400 flex-1">${esc(kec.kec)}</span>
+                <span class="text-gray-600">${t('tree_sampel')(kec.n)}</span>
+              </summary>
+              <div class="pl-4 pr-1 py-0.5 space-y-0.5">`;
+            for (const kel of kec.kels) {
+              html += `<div class="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#1f2937]">
+                <span class="w-1.5 h-1.5 rounded-full bg-indigo-600 flex-shrink-0"></span>
+                <span class="text-gray-500 flex-1">${esc(kel.kel)}</span>
+                <span class="text-gray-600 text-[10px]">${kel.n}</span>
+                <span class="text-[10px]">${fmtDl(kel.avg_dl)}</span>
+              </div>`;
+            }
+            html += `</div></details>`;
+          }
+          html += `</div></details>`;
+        }
+        html += `</div></details>`;
+      }
+      html += '</div>';
+      wrap.innerHTML = html;
+    }
+
+    function filterTree(q) {
+      if (!_treeData?.tree) return;
+      q = q.trim().toLowerCase();
+      if (!q) { renderTree(_treeData.tree); return; }
+      const filtered = [];
+      for (const prov of _treeData.tree) {
+        const matchProv = prov.prov.toLowerCase().includes(q);
+        const kabs = [];
+        for (const kab of prov.kabs) {
+          const matchKab = matchProv || kab.kab.toLowerCase().includes(q);
+          const kecs = [];
+          for (const kec of kab.kecs) {
+            const matchKec = matchKab || kec.kec.toLowerCase().includes(q);
+            const kels = kec.kels.filter(kel => matchKec || kel.kel.toLowerCase().includes(q));
+            if (kels.length) kecs.push({ ...kec, kels });
+          }
+          if (kecs.length) kabs.push({ ...kab, kecs });
+        }
+        if (kabs.length) filtered.push({ ...prov, kabs });
+      }
+      renderTree(filtered);
+      // Auto-expand all when searching
+      if (q) setTimeout(() => document.querySelectorAll('#treeList details').forEach(d => d.open = true), 10);
+    }
+
+    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
     // ── Choropleth map ────────────────────────────────────────────────────────
     function renderChoropleth(rows, pl) {
@@ -1080,7 +1180,7 @@
     }
 
     // ── Period & Refresh ──────────────────────────────────────────────────────
-    function onPeriodChange() { _period=$('periodSel').value; loadStats(); loadSamples(); loadTrend(); applyStaticI18n(); }
+    function onPeriodChange() { _period=$('periodSel').value; loadStats(); loadSamples(); loadTrend(); fetchTree(); applyStaticI18n(); }
 
     async function loadStats() {
       if (!_token) return;
