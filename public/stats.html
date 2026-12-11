@@ -846,7 +846,7 @@ for (const feature of geo.features) {
     }
 
     // Load city data
-    fetch('/api/public/isp?limit=100', { signal: AbortSignal.timeout(8000) })
+    fetch('/api/public/isp?limit=500', { signal: AbortSignal.timeout(8000) })
       .then(r => r.json())
       .then(data => {
         cityRows = Array.isArray(data.results) ? data.results : [];

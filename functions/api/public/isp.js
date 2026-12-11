@@ -15,8 +15,7 @@
 import { SEC_HEADERS } from '../../../_lib/response.js';
 import { sbHeaders }   from '../../../_lib/supabase.js';
 
-export async function onRequest(context) {
-  const { request, env } = context;
+export async function onRequest({ request, env, waitUntil }) {
   const url = new URL(request.url);
 
   const CORS_HEADERS = { ...SEC_HEADERS, 'Access-Control-Allow-Origin': '*' };
@@ -28,7 +27,7 @@ export async function onRequest(context) {
   }
 
   const city  = url.searchParams.get('city');
-  const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '20', 10) || 20, 1), 100);
+  const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '100', 10) || 100, 1), 500);
 
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     return new Response(JSON.stringify({ ok: false, error: 'not_configured' }), {
@@ -90,7 +89,7 @@ export async function onRequest(context) {
       results,
     });
 
-    context.waitUntil(
+    waitUntil(
       cache.put(cacheKey, new Response(body, {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=300' }
       }))
