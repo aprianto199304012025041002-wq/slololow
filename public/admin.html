@@ -769,7 +769,7 @@
         }
       } catch (err) {
         console.error('[doLogin]', err);
-        $('loginError').textContent = t('login_err_conn') + ' — cek F12 Console';
+        $('loginError').textContent = 'Error: ' + (err?.message || String(err));
         $('loginError').classList.remove('hidden');
       } finally {
         $('loginBtn').textContent = t('login_btn'); $('loginBtn').disabled = false;
