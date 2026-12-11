@@ -35,6 +35,12 @@
     .dl-ok    { color:#fbbf24; }
     .dl-bad   { color:#f87171; }
 
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(16px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    #resultBox { animation: fadeUp 0.4s ease forwards; }
+
     html[data-theme="light"] body              { background:#f1f5f9 !important; color:#1e293b !important; }
     html[data-theme="light"] header            { background:#ffffff !important; border-color:#e2e8f0 !important; }
     html[data-theme="light"] .bg-card          { background:#ffffff !important; }
@@ -46,6 +52,7 @@
     html[data-theme="light"] .text-gray-700    { color:#cbd5e1 !important; }
     html[data-theme="light"] .bg-gray-800      { background:#e2e8f0 !important; }
     html[data-theme="light"] .bg-gray-700\/50  { background:rgba(226,232,240,.5) !important; }
+    html[data-theme="light"] .bg-\[\#1f2937\]  { background:#e2e8f0 !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -110,16 +117,25 @@
       <div class="bg-card border border-border rounded-2xl p-5">
         <div class="text-xs text-gray-500 mb-4">Hasil Pengukuran</div>
         <div class="grid grid-cols-3 gap-3 mb-4">
+          <!-- Download -->
           <div class="text-center">
             <div class="text-[10px] text-gray-600 mb-1.5 uppercase tracking-wide">Download</div>
             <div class="text-3xl font-semibold font-mono" id="rDl">—</div>
             <div class="text-[10px] text-gray-600 mt-0.5">Mbps</div>
+            <!-- Speed bar -->
+            <div class="mt-2 h-1.5 bg-[#1f2937] rounded-full overflow-hidden mx-auto" style="max-width:72px">
+              <div id="dlBar" class="h-1.5 rounded-full transition-all duration-700" style="width:0%"></div>
+            </div>
+            <!-- National avg comparison -->
+            <div id="natAvgLine" class="text-[10px] text-gray-600 mt-1.5 leading-tight">…</div>
           </div>
+          <!-- Upload -->
           <div class="text-center">
             <div class="text-[10px] text-gray-600 mb-1.5 uppercase tracking-wide">Upload</div>
             <div class="text-3xl font-semibold font-mono text-violet-400" id="rUl">—</div>
             <div class="text-[10px] text-gray-600 mt-0.5">Mbps</div>
           </div>
+          <!-- Ping -->
           <div class="text-center">
             <div class="text-[10px] text-gray-600 mb-1.5 uppercase tracking-wide">Ping</div>
             <div class="text-3xl font-semibold font-mono text-teal-400" id="rPing">—</div>
@@ -150,11 +166,21 @@
       <!-- Share -->
       <div class="bg-card border border-border rounded-2xl p-4 flex items-center gap-3">
         <div class="flex-1 text-xs text-gray-500 font-mono truncate min-w-0" id="shareUrl"></div>
-        <button onclick="copyLink()" id="copyBtn"
-          class="shrink-0 text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap">
-          Salin Link
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="shareNativeBtn" onclick="shareNative()" class="hidden text-xs text-gray-400 hover:text-gray-200 border border-border px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap">
+            📤 Bagikan
+          </button>
+          <button onclick="copyLink()" id="copyBtn"
+            class="text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap">
+            Salin Link
+          </button>
+        </div>
       </div>
+
+      <!-- Tes Lagi -->
+      <a href="/" class="block w-full text-center text-sm font-semibold text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 hover:border-indigo-700 py-3 rounded-2xl transition-colors">
+        Tes Lagi →
+      </a>
 
       <!-- Footer note -->
       <p class="text-xs text-gray-700 text-center px-2">
@@ -176,8 +202,8 @@
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', _theme);
-    document.getElementById('themeBtn').textContent = _theme === 'dark' ? '☀️' : '🌙';
-    document.getElementById('metaThemeColor').content = _theme === 'dark' ? '#0a0f1e' : '#f1f5f9';
+    $('themeBtn').textContent = _theme === 'dark' ? '☀️' : '🌙';
+    $('metaThemeColor').content = _theme === 'dark' ? '#0a0f1e' : '#f1f5f9';
   }
 
   window.toggleTheme = () => {
@@ -189,11 +215,11 @@
   applyTheme();
 
   function fmt(v, dec=1) { return v != null ? (+v).toFixed(dec) : '—'; }
-  function fmtPing(v) { return v != null ? Math.round(v) : '—'; }
+  function fmtPing(v)    { return v != null ? Math.round(v) : '—'; }
 
   function gradeClass(g) {
     if (!g) return '';
-    return { A: 'grade-A', B: 'grade-B', C: 'grade-C', D: 'grade-D', F: 'grade-F' }[g[0]] || '';
+    return { A:'grade-A', B:'grade-B', C:'grade-C', D:'grade-D', F:'grade-F' }[g[0]] || '';
   }
 
   function dlClass(mbps) {
@@ -201,11 +227,52 @@
     return mbps >= 20 ? 'dl-good' : mbps >= 5 ? 'dl-ok' : 'dl-bad';
   }
 
+  function dlBarColor(mbps) {
+    if (mbps == null) return '#374151';
+    return mbps >= 20 ? '#34d399' : mbps >= 5 ? '#fbbf24' : '#f87171';
+  }
+
   function copyLink() {
     navigator.clipboard.writeText(location.href).then(() => {
       $('copyBtn').textContent = 'Tersalin!';
       setTimeout(() => $('copyBtn').textContent = 'Salin Link', 2000);
     });
+  }
+
+  window.shareNative = function() {
+    const dl = $('rDl').textContent;
+    const loc = $('rLocation').textContent;
+    navigator.share({
+      title: 'Hasil Tes SlololoW',
+      text: `Kecepatan internet saya: ${dl} Mbps download — ${loc}`,
+      url: location.href,
+    }).catch(() => {});
+  };
+
+  if (navigator.share) {
+    $('shareNativeBtn').classList.remove('hidden');
+  }
+
+  let _dlVal = null;
+
+  async function fetchNatAvg() {
+    try {
+      const r = await fetch('/api/stats-trend?hours=24', { signal: AbortSignal.timeout(5000) });
+      const resp = await r.json();
+      const rows = Array.isArray(resp) ? resp : (resp.rows || []);
+      if (!rows.length) return null;
+      const totalN = rows.reduce((s, row) => s + row.total_samples, 0);
+      return totalN ? rows.reduce((s, row) => s + row.avg_download_mbps * row.total_samples, 0) / totalN : null;
+    } catch { return null; }
+  }
+
+  function renderNatAvg(natAvg) {
+    const el = $('natAvgLine');
+    if (natAvg == null || _dlVal == null) { el.textContent = ''; return; }
+    const diff = _dlVal - natAvg;
+    const arrow = diff >= 0 ? '↑' : '↓';
+    const color = diff >= 0 ? '#34d399' : '#f87171';
+    el.innerHTML = `<span style="color:${color}">${arrow}</span> <span style="color:#9ca3af">Nasional: ${natAvg.toFixed(1)} Mbps</span>`;
   }
 
   async function load() {
@@ -222,6 +289,8 @@
       const data = await res.json();
       if (!data.ok || !data.result) throw new Error(data.error || 'not_found');
       render(data.result);
+      // Fetch national avg in background after render
+      fetchNatAvg().then(renderNatAvg);
     } catch (e) {
       $('loading').classList.add('hidden');
       $('errorBox').classList.remove('hidden');
@@ -249,16 +318,23 @@
       srcEl.textContent = 'CF'; srcEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-gray-700/50 text-gray-500';
     }
 
-    const dlVal = r.download_mbps != null ? +r.download_mbps : null;
+    _dlVal = r.download_mbps != null ? +r.download_mbps : null;
     const dlEl = $('rDl');
-    dlEl.textContent = fmt(dlVal);
-    dlEl.className = `text-3xl font-semibold font-mono ${dlClass(dlVal)}`;
+    dlEl.textContent = fmt(_dlVal);
+    dlEl.className = `text-3xl font-semibold font-mono ${dlClass(_dlVal)}`;
 
-    $('rUl').textContent   = fmt(r.upload_mbps);
-    $('rPing').textContent = fmtPing(r.idle_ping_ms);
-    $('rJitter').textContent = fmtPing(r.jitter_ms);
+    // Speed bar (max 100 Mbps)
+    const barPct = _dlVal != null ? Math.min((_dlVal / 100) * 100, 100) : 0;
+    const bar = $('dlBar');
+    bar.style.background = dlBarColor(_dlVal);
+    // Animate after paint
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = barPct + '%'; }));
+
+    $('rUl').textContent        = fmt(r.upload_mbps);
+    $('rPing').textContent      = fmtPing(r.idle_ping_ms);
+    $('rJitter').textContent    = fmtPing(r.jitter_ms);
     $('rLoadedPing').textContent = fmtPing(r.loaded_ping_ms);
-    $('rLoss').textContent = r.packet_loss_pct != null ? fmt(r.packet_loss_pct, 1) : '—';
+    $('rLoss').textContent      = r.packet_loss_pct != null ? fmt(r.packet_loss_pct, 1) : '—';
 
     const bloatEl = $('rBloat');
     bloatEl.textContent = r.bufferbloat_grade || '—';
