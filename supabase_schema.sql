@@ -384,6 +384,44 @@ GRANT EXECUTE ON FUNCTION check_isp_degradation() TO service_role;
 -- ============================================================
 -- v3.4 — Hapus kolom ai_diagnosis dari tabel existing
 -- Jalankan sekali di Supabase SQL editor untuk database yang sudah ada
+-- Catatan: DROP CASCADE diperlukan karena view public_isp_stats pakai SELECT *
 -- ============================================================
 
-ALTER TABLE test_samples DROP COLUMN IF EXISTS ai_diagnosis;
+ALTER TABLE test_samples DROP COLUMN IF EXISTS ai_diagnosis CASCADE;
+
+-- Recreate view setelah DROP CASCADE (view public_isp_stats ikut terhapus)
+DROP VIEW IF EXISTS public_isp_stats CASCADE;
+CREATE VIEW public_isp_stats AS
+WITH corrected AS (
+  SELECT *,
+    CASE
+      WHEN kabupaten IN ('Sleman','Bantul','Kulon Progo','Gunungkidul','Yogyakarta')
+        THEN 'Yogyakarta'
+      ELSE region
+    END AS region_fixed,
+    REGEXP_REPLACE(COALESCE(kabupaten, city), '^(Kota |Kabupaten )', '', 'i') AS city_fixed
+  FROM test_samples
+  WHERE created_at >= now() - INTERVAL '24 hours'
+    AND isp_name IS NOT NULL
+    AND is_valid_sample = true
+)
+SELECT
+  isp_name,
+  city_fixed                                                      AS city,
+  region_fixed                                                    AS region,
+  kecamatan,
+  kelurahan,
+  COUNT(*)                                                        AS total_samples,
+  ROUND(AVG(download_mbps)::numeric,          1)                 AS avg_download_mbps,
+  ROUND(AVG(upload_mbps)::numeric,            1)                 AS avg_upload_mbps,
+  ROUND(AVG(idle_ping_ms)::numeric,           1)                 AS avg_idle_ping_ms,
+  ROUND(AVG(download_loaded_ping_ms)::numeric,1)                 AS avg_loaded_ping_ms,
+  ROUND(AVG(packet_loss_pct)::numeric,        2)                 AS avg_packet_loss_pct,
+  MODE() WITHIN GROUP (ORDER BY bufferbloat_grade)               AS common_bloat_grade,
+  MODE() WITHIN GROUP (ORDER BY inferred_network)                AS common_network_type,
+  MODE() WITHIN GROUP (ORDER BY location_source)                 AS location_source
+FROM corrected
+GROUP BY isp_name, city_fixed, region_fixed, kecamatan, kelurahan
+ORDER BY total_samples DESC;
+
+GRANT SELECT ON public_isp_stats TO anon, authenticated;
