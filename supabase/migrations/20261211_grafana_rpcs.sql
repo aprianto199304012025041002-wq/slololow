@@ -5,32 +5,17 @@
 -- Tujuan: ekspos data agregat anonim ke Grafana via PostgreSQL
 -- datasource, tanpa memberi akses ke raw rows / nama ISP.
 --
--- LANGKAH SETELAH JALANKAN SQL INI:
---   1. Ganti 'GANTI_PASSWORD_AMAN' dengan password acak yang kuat
---   2. Simpan password itu untuk diisi di Grafana datasource
+-- Semua fungsi pakai SECURITY DEFINER + GRANT ke role 'anon'
+-- yang sudah ada di Supabase. Tidak perlu buat role/user baru.
+--
+-- Koneksi Grafana → Supabase:
+--   Host    : db.<project-ref>.supabase.co
+--   Port    : 5432
+--   Database: postgres
+--   User    : postgres
+--   Password: database password dari Supabase → Project Settings → Database
+--   SSL     : require
 -- ============================================================
-
--- ── Dedicated read-only role untuk Grafana ───────────────────
--- Role tanpa login (hak akses dikumpulkan di sini)
-DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'grafana_reader') THEN
-    CREATE ROLE grafana_reader NOLOGIN;
-  END IF;
-END $$;
-
--- User login yang dipakai Grafana (ganti password-nya!)
-DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'grafana_user') THEN
-    CREATE USER grafana_user WITH PASSWORD 'GANTI_PASSWORD_AMAN';
-  END IF;
-END $$;
-GRANT grafana_reader TO grafana_user;
-
--- Pastikan grafana_user tidak bisa SELECT tabel langsung
-REVOKE ALL ON ALL TABLES IN SCHEMA public FROM grafana_reader;
-REVOKE ALL ON SCHEMA public FROM grafana_reader;
-GRANT USAGE ON SCHEMA public TO grafana_reader;
--- (hanya bisa memanggil fungsi grafana_* di bawah)
 
 
 -- ── 1. Ringkasan nasional (stat panels) ─────────────────────
@@ -58,7 +43,7 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
   WHERE created_at >= now() - (p_hours || ' hours')::interval
     AND is_valid_sample = true
 $$;
-GRANT EXECUTE ON FUNCTION grafana_national_summary(int) TO grafana_reader, anon;
+GRANT EXECUTE ON FUNCTION grafana_national_summary(int) TO anon, authenticated;
 
 
 -- ── 2. Tren nasional per jam (time series panel) ─────────────
@@ -84,7 +69,7 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
   GROUP BY 1
   ORDER BY 1 ASC
 $$;
-GRANT EXECUTE ON FUNCTION grafana_hourly_trend(int) TO grafana_reader, anon;
+GRANT EXECUTE ON FUNCTION grafana_hourly_trend(int) TO anon, authenticated;
 
 
 -- ── 3. Tren per provinsi per jam (multi-line chart) ──────────
@@ -138,7 +123,7 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
   GROUP BY 1, 2
   ORDER BY 1 ASC, 2 ASC
 $$;
-GRANT EXECUTE ON FUNCTION grafana_province_hourly(int, int) TO grafana_reader, anon;
+GRANT EXECUTE ON FUNCTION grafana_province_hourly(int, int) TO anon, authenticated;
 
 
 -- ── 4. Statistik per provinsi (table / bar chart) ────────────
@@ -173,7 +158,7 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
   HAVING COUNT(*) >= 3
   ORDER BY total_tests DESC
 $$;
-GRANT EXECUTE ON FUNCTION grafana_province_stats(int) TO grafana_reader, anon;
+GRANT EXECUTE ON FUNCTION grafana_province_stats(int) TO anon, authenticated;
 
 
 -- ── 5. Statistik per kota top-50 (table panel) ───────────────
@@ -207,7 +192,7 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
   ORDER BY total_tests DESC
   LIMIT 50
 $$;
-GRANT EXECUTE ON FUNCTION grafana_city_stats(int) TO grafana_reader, anon;
+GRANT EXECUTE ON FUNCTION grafana_city_stats(int) TO anon, authenticated;
 
 
 -- ── 6. Distribusi bufferbloat grade (pie / bar chart) ────────
@@ -236,7 +221,7 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
   GROUP BY bufferbloat_grade
   ORDER BY grade
 $$;
-GRANT EXECUTE ON FUNCTION grafana_bufferbloat_dist(int) TO grafana_reader, anon;
+GRANT EXECUTE ON FUNCTION grafana_bufferbloat_dist(int) TO anon, authenticated;
 
 
 -- ── 7. Distribusi tipe jaringan (pie chart) ──────────────────
@@ -257,7 +242,7 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
   GROUP BY inferred_network
   ORDER BY count DESC
 $$;
-GRANT EXECUTE ON FUNCTION grafana_network_dist(int) TO grafana_reader, anon;
+GRANT EXECUTE ON FUNCTION grafana_network_dist(int) TO anon, authenticated;
 
 
 -- ── 8. Pola aktivitas per jam dalam sehari (heatmap) ─────────
@@ -279,7 +264,7 @@ LANGUAGE sql STABLE SECURITY DEFINER AS $$
   GROUP BY 1
   ORDER BY 1
 $$;
-GRANT EXECUTE ON FUNCTION grafana_activity_pattern(int) TO grafana_reader, anon;
+GRANT EXECUTE ON FUNCTION grafana_activity_pattern(int) TO anon, authenticated;
 
 
 -- ── Verifikasi: test semua fungsi ────────────────────────────
