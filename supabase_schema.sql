@@ -58,9 +58,8 @@ CREATE TABLE IF NOT EXISTS test_samples (
   hardware_concurrency     SMALLINT,
   device_memory_gb         FLOAT4,
 
-  -- Quality flag & AI output
-  is_valid_sample          BOOLEAN       DEFAULT true,
-  -- ai_diagnosis kolom dihapus (fitur AI dihapus di v3.4)
+  -- Quality flag
+  is_valid_sample          BOOLEAN       DEFAULT true
 
   -- Physics constraints
   CONSTRAINT chk_download    CHECK (download_mbps    IS NULL OR (download_mbps    >= 0 AND download_mbps    <= 10000)),
@@ -381,3 +380,10 @@ RETURNS TABLE(
 $$;
 
 GRANT EXECUTE ON FUNCTION check_isp_degradation() TO service_role;
+
+-- ============================================================
+-- v3.4 — Hapus kolom ai_diagnosis dari tabel existing
+-- Jalankan sekali di Supabase SQL editor untuk database yang sudah ada
+-- ============================================================
+
+ALTER TABLE test_samples DROP COLUMN IF EXISTS ai_diagnosis;
