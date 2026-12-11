@@ -767,8 +767,9 @@
           $('loginError').textContent = t('login_err_token');
           $('loginError').classList.remove('hidden');
         }
-      } catch {
-        $('loginError').textContent = t('login_err_conn');
+      } catch (err) {
+        console.error('[doLogin]', err);
+        $('loginError').textContent = t('login_err_conn') + ' — cek F12 Console';
         $('loginError').classList.remove('hidden');
       } finally {
         $('loginBtn').textContent = t('login_btn'); $('loginBtn').disabled = false;
@@ -854,7 +855,8 @@
           $('trendWrap').innerHTML = emptyState(t('trend_empty'));
           $('choroWrap').innerHTML = emptyState(t('map_empty'));
         }
-      } catch { $('trendWrap').innerHTML = emptyState(t('trend_fail')); }
+      } catch (err) {
+        console.error('[doLogin]', err); $('trendWrap').innerHTML = emptyState(t('trend_fail')); }
     }
 
     function renderTrend(rows, granularity) {
@@ -924,7 +926,8 @@
         if (!res.ok) throw new Error('fetch_fail');
         _treeData = await res.json();
         renderTree(_treeData.tree);
-      } catch { wrap.innerHTML = emptyState(t('tree_fail')); }
+      } catch (err) {
+        console.error('[doLogin]', err); wrap.innerHTML = emptyState(t('tree_fail')); }
     }
 
     function renderTree(tree) {
@@ -1233,7 +1236,8 @@
               </tbody>
             </table></div></div>`;
         }
-      } catch { $('degradWrap').innerHTML=emptyState(t('degrad_fail')); }
+      } catch (err) {
+        console.error('[doLogin]', err); $('degradWrap').innerHTML=emptyState(t('degrad_fail')); }
       finally { $('degradBtn').textContent=t('degrad_btn'); $('degradBtn').disabled=false; }
     }
 
@@ -1252,7 +1256,8 @@
         _samples=data.rows||[];
         populateRegionFilter(_samples);
         renderSamples(_samples, $('samplesSearch')?.value||'');
-      } catch { $('samplesWrap').innerHTML=emptyState(t('samples_fail')); }
+      } catch (err) {
+        console.error('[doLogin]', err); $('samplesWrap').innerHTML=emptyState(t('samples_fail')); }
     }
 
     function onSamplesFilter() {
@@ -1439,7 +1444,8 @@
       try {
         const res=await fetch(`/api/admin/stats?token=${encodeURIComponent(_token)}&period=${_period}`,{signal:AbortSignal.timeout(12000)});
         if (res.ok) { _data=await res.json(); renderSummary(_data); renderIsp(_data.national,_data.meta); renderDistSections(_data.dist); }
-      } catch {}
+      } catch (err) {
+        console.error('[doLogin]', err);}
     }
 
     function manualRefresh() { loadStats(); loadSamples(); checkDegradation(); loadTrend(); applyStaticI18n(); }
@@ -1567,7 +1573,8 @@
         const res=await fetch(`/api/admin/stats?token=${encodeURIComponent(saved)}&period=1d`,{signal:AbortSignal.timeout(8000)});
         if (res.ok) { _token=saved; showDashboard(await res.json()); }
         else sessionStorage.removeItem(SESSION_KEY);
-      } catch {}
+      } catch (err) {
+        console.error('[doLogin]', err);}
     })();
   </script>
 </body>
