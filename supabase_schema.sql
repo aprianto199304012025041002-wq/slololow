@@ -286,7 +286,9 @@ WHERE created_at >= now() - INTERVAL '30 days'
   AND download_mbps IS NOT NULL
   AND region IS NOT NULL
   AND is_valid_sample = true
+  AND deleted_at IS NULL
 GROUP BY DATE(created_at), 2
+HAVING COUNT(*) >= 3
 ORDER BY day ASC, region ASC;
 
 GRANT SELECT ON public_province_trend TO anon, authenticated;
@@ -400,6 +402,7 @@ WITH corrected AS (
   WHERE created_at >= now() - INTERVAL '24 hours'
     AND isp_name IS NOT NULL
     AND is_valid_sample = true
+    AND deleted_at IS NULL
 )
 SELECT
   isp_name,
@@ -418,6 +421,7 @@ SELECT
   MODE() WITHIN GROUP (ORDER BY location_source)                 AS location_source
 FROM corrected
 GROUP BY isp_name, city_fixed, region_fixed, kecamatan, kelurahan
+HAVING COUNT(*) >= 5
 ORDER BY total_samples DESC;
 
 GRANT SELECT ON public_isp_stats TO anon, authenticated;
