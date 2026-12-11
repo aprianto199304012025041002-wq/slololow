@@ -65,30 +65,54 @@ function animTo(target, max, ms) {
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-// ── Error messages (user-facing, Bahasa Indonesia) ────────────────────────────
+// ── Error messages (bilingual: id/en) ────────────────────────────────────────
 const ERROR_MESSAGES = {
-  turnstile_failed:   ['Verifikasi keamanan gagal', 'Proteksi anti-bot (Turnstile) menolak permintaan. Coba muat ulang halaman.'],
-  bad_nonce_format:   ['Sesi tidak valid', 'Token keamanan rusak. Muat ulang halaman dan coba lagi.'],
-  missing_nonce:      ['Sesi tidak valid', 'Token keamanan hilang. Muat ulang halaman dan coba lagi.'],
-  nonce_expired:      ['Sesi kedaluwarsa', 'Tes memakan waktu terlalu lama. Coba lagi dari awal.'],
-  bad_nonce_sig:      ['Sesi tidak valid', 'Token keamanan tidak cocok. Muat ulang halaman dan coba lagi.'],
-  nonce_replayed:     ['Permintaan ganda terdeteksi', 'Tes ini sudah diproses sebelumnya. Klik "Mulai Tes" untuk memulai sesi baru.'],
-  rate_limited:       ['Terlalu banyak percobaan', null], // pesan dinamis dengan retry_after
-  bad_download:       ['Data pengukuran tidak valid', 'Hasil unduhan di luar rentang wajar. Coba lagi.'],
-  bad_upload:         ['Data pengukuran tidak valid', 'Hasil unggahan di luar rentang wajar. Coba lagi.'],
-  bad_ping:           ['Data pengukuran tidak valid', 'Hasil ping di luar rentang wajar. Coba lagi.'],
-  bad_json:           ['Permintaan tidak valid', 'Terjadi kesalahan internal saat mengirim data. Coba lagi.'],
-  timeout:            ['Koneksi timeout', 'Server tidak merespons tepat waktu — kemungkinan koneksi kamu sangat lambat atau server sedang sibuk. Periksa sinyal/WiFi, lalu coba lagi.'],
-  no_connection:      ['Tidak ada koneksi internet', 'Pastikan WiFi atau data seluler aktif dan stabil, lalu coba lagi. Jika sudah aktif, coba matikan dan hidupkan kembali koneksi.'],
-  network_offline:    ['Perangkat offline', 'Browser mendeteksi perangkat tidak terhubung ke internet. Aktifkan koneksi terlebih dahulu, lalu muat ulang halaman.'],
-  dns_fail:           ['Gagal menghubungi server', 'Tidak dapat menemukan server tes — DNS mungkin bermasalah. Coba ganti DNS ke 1.1.1.1 atau 8.8.8.8, atau hubungi penyedia internet kamu.'],
-  download_timeout:   ['Timeout saat unduhan', 'Koneksi terputus di tengah pengukuran unduhan. Pastikan sinyal stabil, lalu coba lagi.'],
-  upload_timeout:     ['Timeout saat unggahan', 'Koneksi terputus di tengah pengukuran unggahan. Pastikan sinyal stabil, lalu coba lagi.'],
-  default:            ['Terjadi kesalahan', 'Sesuatu tidak berjalan sebagaimana mestinya. Coba lagi dalam beberapa saat — jika terus berulang, muat ulang halaman.'],
+  id: {
+    turnstile_failed:  ['Verifikasi keamanan gagal', 'Proteksi anti-bot (Turnstile) menolak permintaan. Coba muat ulang halaman.'],
+    bad_nonce_format:  ['Sesi tidak valid', 'Token keamanan rusak. Muat ulang halaman dan coba lagi.'],
+    missing_nonce:     ['Sesi tidak valid', 'Token keamanan hilang. Muat ulang halaman dan coba lagi.'],
+    nonce_expired:     ['Sesi kedaluwarsa', 'Tes memakan waktu terlalu lama. Coba lagi dari awal.'],
+    bad_nonce_sig:     ['Sesi tidak valid', 'Token keamanan tidak cocok. Muat ulang halaman dan coba lagi.'],
+    nonce_replayed:    ['Permintaan ganda terdeteksi', 'Tes ini sudah diproses sebelumnya. Klik "Mulai Tes" untuk memulai sesi baru.'],
+    rate_limited:      ['Terlalu banyak percobaan', null],
+    bad_download:      ['Data pengukuran tidak valid', 'Hasil unduhan di luar rentang wajar. Coba lagi.'],
+    bad_upload:        ['Data pengukuran tidak valid', 'Hasil unggahan di luar rentang wajar. Coba lagi.'],
+    bad_ping:          ['Data pengukuran tidak valid', 'Hasil ping di luar rentang wajar. Coba lagi.'],
+    bad_json:          ['Permintaan tidak valid', 'Terjadi kesalahan internal saat mengirim data. Coba lagi.'],
+    timeout:           ['Koneksi timeout', 'Server tidak merespons tepat waktu — kemungkinan koneksi kamu sangat lambat atau server sedang sibuk. Periksa sinyal/WiFi, lalu coba lagi.'],
+    no_connection:     ['Tidak ada koneksi internet', 'Pastikan WiFi atau data seluler aktif dan stabil, lalu coba lagi. Jika sudah aktif, coba matikan dan hidupkan kembali koneksi.'],
+    network_offline:   ['Perangkat offline', 'Browser mendeteksi perangkat tidak terhubung ke internet. Aktifkan koneksi terlebih dahulu, lalu muat ulang halaman.'],
+    dns_fail:          ['Gagal menghubungi server', 'Tidak dapat menemukan server tes — DNS mungkin bermasalah. Coba ganti DNS ke 1.1.1.1 atau 8.8.8.8, atau hubungi penyedia internet kamu.'],
+    download_timeout:  ['Timeout saat unduhan', 'Koneksi terputus di tengah pengukuran unduhan. Pastikan sinyal stabil, lalu coba lagi.'],
+    upload_timeout:    ['Timeout saat unggahan', 'Koneksi terputus di tengah pengukuran unggahan. Pastikan sinyal stabil, lalu coba lagi.'],
+    default:           ['Terjadi kesalahan', 'Sesuatu tidak berjalan sebagaimana mestinya. Coba lagi dalam beberapa saat — jika terus berulang, muat ulang halaman.'],
+  },
+  en: {
+    turnstile_failed:  ['Security check failed', 'Bot protection (Turnstile) rejected the request. Try reloading the page.'],
+    bad_nonce_format:  ['Invalid session', 'Security token is corrupted. Reload the page and try again.'],
+    missing_nonce:     ['Invalid session', 'Security token is missing. Reload the page and try again.'],
+    nonce_expired:     ['Session expired', 'The test took too long. Please start over.'],
+    bad_nonce_sig:     ['Invalid session', 'Security token mismatch. Reload the page and try again.'],
+    nonce_replayed:    ['Duplicate request detected', 'This test was already processed. Click "Start" to begin a new session.'],
+    rate_limited:      ['Too many attempts', null],
+    bad_download:      ['Invalid measurement data', 'Download result is out of expected range. Try again.'],
+    bad_upload:        ['Invalid measurement data', 'Upload result is out of expected range. Try again.'],
+    bad_ping:          ['Invalid measurement data', 'Ping result is out of expected range. Try again.'],
+    bad_json:          ['Invalid request', 'An internal error occurred while sending data. Try again.'],
+    timeout:           ['Connection timeout', 'Server did not respond in time — your connection may be very slow or the server is busy. Check your signal/WiFi, then try again.'],
+    no_connection:     ['No internet connection', 'Make sure WiFi or mobile data is active and stable, then try again. If already active, try toggling it off and on.'],
+    network_offline:   ['Device offline', 'Your browser reports no internet connection. Enable your connection first, then reload the page.'],
+    dns_fail:          ['Cannot reach server', 'Unable to find the test server — DNS may be misconfigured. Try switching to 1.1.1.1 or 8.8.8.8, or contact your ISP.'],
+    download_timeout:  ['Download timeout', 'Connection dropped during download measurement. Ensure a stable signal, then try again.'],
+    upload_timeout:    ['Upload timeout', 'Connection dropped during upload measurement. Ensure a stable signal, then try again.'],
+    default:           ['Something went wrong', 'Something did not work as expected. Try again in a moment — if it keeps happening, reload the page.'],
+  },
 };
 
 function showError(code, detailOverride) {
-  const [title, detail] = ERROR_MESSAGES[code] || ERROR_MESSAGES.default;
+  const lang = window._lang || 'id';
+  const msgs = ERROR_MESSAGES[lang] || ERROR_MESSAGES.id;
+  const [title, detail] = msgs[code] || msgs.default;
   $('errorTitle').textContent  = title;
   $('errorDetail').textContent = detailOverride || detail || '';
   const el = $('errorBanner');
@@ -762,7 +786,7 @@ function renderHistory(entries) {
     return;
   }
   const fmtDate = iso => {
-    try { return new Date(iso).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }); }
+    try { return new Date(iso).toLocaleString(window._lang === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'short', timeStyle: 'short' }); }
     catch { return iso; }
   };
   const gradeColor = g => ({ A:'text-green-400', B:'text-indigo-400', C:'text-amber-400', D:'text-red-400', F:'text-red-500' })[g?.[0]] || 'text-gray-400';
