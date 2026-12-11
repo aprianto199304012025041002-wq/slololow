@@ -18,7 +18,7 @@ AS $$
       idle_ping_ms, jitter_ms,
       download_loaded_ping_ms, upload_loaded_ping_ms,
       packet_loss_pct, bufferbloat_grade, inferred_network,
-      is_valid_sample, ai_diagnosis
+      is_valid_sample
     FROM test_samples
     WHERE id = p_id
     LIMIT 1
