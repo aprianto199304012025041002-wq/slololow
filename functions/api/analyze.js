@@ -255,6 +255,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
     device_memory_gb:        parseFloat(body.device_memory_gb)   || null,
     is_valid_sample:         invalidReason === null,
     invalid_reason:          invalidReason?.code ?? null,
+    geo_source:              (revGeo.kelurahan || revGeo.kecamatan || revGeo.kabupaten)
+                               ? 'nominatim' : 'cf_fallback',
   };
 
   if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
