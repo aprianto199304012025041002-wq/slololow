@@ -1,10 +1,10 @@
-import { sbHeaders, sbJsonHeaders } from '../../../_lib/supabase.js';
-import { reverseGeocode }           from '../../../_lib/nominatim.js';
+import { sbHeaders, sbJsonHeaders }                from '../../../_lib/supabase.js';
+import { reverseGeocode }                          from '../../../_lib/nominatim.js';
+import { checkToken, unauth, logAdminAccess } from '../../../_lib/admin-auth.js';
 
 export async function onRequestPost({ request, env }) {
-  const auth = request.headers.get('Authorization') || '';
-  if (!env.ADMIN_TOKEN || auth !== `Bearer ${env.ADMIN_TOKEN}`)
-    return json(401, { error: 'unauthorized' });
+  if (!checkToken(request, env)) return unauth(request);
+  logAdminAccess(request, 200);
 
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
     return json(500, { error: 'supabase_not_configured' });
@@ -52,9 +52,11 @@ export async function onRequestPost({ request, env }) {
   return json(200, { ok: true, total: rows.length, updated, failed });
 }
 
+import { SEC_HEADERS } from '../../../_lib/response.js';
+
 function json(status, body) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SEC_HEADERS },
   });
 }

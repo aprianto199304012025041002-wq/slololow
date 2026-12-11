@@ -40,6 +40,7 @@ export async function onRequestGet({ request, env }) {
     order: 'created_at.desc',
     limit: String(limit),
   });
+  qs.set('deleted_at', 'is.null');
   if (loc === 'gps') qs.set('location_source', 'eq.gps');
   else if (loc === 'cf') qs.set('location_source', 'eq.cf');
 

@@ -24,6 +24,7 @@ export async function onRequestGet({ request, env }) {
     select: 'isp_name,region,kabupaten,city,download_mbps,upload_mbps,idle_ping_ms,packet_loss_pct,bufferbloat_grade',
     created_at: `gte.${since}`,
     is_valid_sample: 'eq.true',
+    deleted_at: 'is.null',
   });
 
   let rawRows;

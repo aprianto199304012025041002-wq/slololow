@@ -21,6 +21,7 @@ export async function onRequestGet({ request, env }) {
     select: 'region,kabupaten,kecamatan,kelurahan,download_mbps,is_valid_sample',
     created_at: `gte.${since}`,
     is_valid_sample: 'eq.true',
+    deleted_at: 'is.null',
     limit: '5000',
   });
 
