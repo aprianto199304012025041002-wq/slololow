@@ -454,3 +454,31 @@ GRANT EXECUTE ON FUNCTION get_db_size_mb() TO service_role;
 --   grafana_bufferbloat_dist(p_hours int)    → distribusi bufferbloat grade
 --   grafana_network_dist(p_hours int)        → distribusi tipe jaringan
 --   grafana_activity_pattern(p_days int)     → pola aktivitas per jam (WIB)
+
+-- ── PostGIS + GADM Level 4 (20261211_postgis_gadm.sql) ───────
+-- Prasyarat: Extensions → postgis → Enable
+
+CREATE TABLE IF NOT EXISTS gadm_id4 (
+  gid       SERIAL PRIMARY KEY,
+  name_1    TEXT,   -- Provinsi
+  name_2    TEXT,   -- Kabupaten/Kota
+  name_3    TEXT,   -- Kecamatan
+  name_4    TEXT,   -- Kelurahan/Desa
+  geom      geometry(MultiPolygon, 4326)
+);
+
+CREATE INDEX IF NOT EXISTS idx_gadm_geom ON gadm_id4 USING GIST(geom);
+
+CREATE OR REPLACE FUNCTION postgis_reverse_geocode(p_lat float8, p_lon float8)
+RETURNS TABLE(kelurahan text, kecamatan text, kabupaten text)
+LANGUAGE sql STABLE SECURITY DEFINER AS $$
+  SELECT name_4, name_3,
+    REGEXP_REPLACE(name_2, '^(Kabupaten |Kota )\s*', '', 'i')
+  FROM gadm_id4
+  WHERE ST_Contains(geom, ST_SetSRID(ST_Point(p_lon, p_lat), 4326))
+  LIMIT 1;
+$$;
+GRANT EXECUTE ON FUNCTION postgis_reverse_geocode(float8, float8) TO anon, authenticated;
+
+-- location_source values: 'gps' | 'gps_low_accuracy' | 'cf' | 'none'
+-- GPS accuracy > 500m → downgrade ke CF fallback (location_source = 'gps_low_accuracy')
