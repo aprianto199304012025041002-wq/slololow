@@ -1,0 +1,46 @@
+name: Backfill Geo (kecamatan/kelurahan null)
+
+on:
+  schedule:
+    # Setiap jam pada menit ke-17 (UTC) = 00:17 WIB, 01:17 WIB, dst.
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Jumlah row per run (max 200)'
+        required: false
+        default: '50'
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Panggil endpoint backfill-geo
+        env:
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          LIMIT="${{ github.event.inputs.limit || '50' }}"
+          echo "Backfill geo, limit=$LIMIT..."
+
+          RESP=$(curl -s -w "\n%{http_code}" -X POST \
+            "$SITE_URL/api/admin/backfill-geo" \
+            -H "Authorization: Bearer $ADMIN_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"limit\": $LIMIT}")
+
+          HTTP_CODE=$(echo "$RESP" | tail -1)
+          BODY=$(echo "$RESP" | head -1)
+
+          echo "HTTP $HTTP_CODE: $BODY"
+
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Error: HTTP $HTTP_CODE"
+            exit 1
+          fi
+
+          UPDATED=$(echo "$BODY" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('updated',0))")
+          FAILED=$(echo "$BODY" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('failed',0))")
+          echo "✅ Updated: $UPDATED | ❌ Failed: $FAILED"

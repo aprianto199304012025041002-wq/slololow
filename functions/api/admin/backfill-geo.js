@@ -1,6 +1,7 @@
-import { sbHeaders, sbJsonHeaders }                from '../../_lib/supabase.js';
-import { reverseGeocode }                          from '../../_lib/nominatim.js';
+import { sbHeaders, sbJsonHeaders }   from '../../_lib/supabase.js';
+import { reverseGeocode }             from '../../_lib/nominatim.js';
 import { checkToken, unauth, logAdminAccess } from '../../_lib/admin-auth.js';
+import { SEC_HEADERS }                from '../../_lib/response.js';
 
 export async function onRequestPost({ request, env }) {
   if (!checkToken(request, env)) return unauth(request);
@@ -10,28 +11,37 @@ export async function onRequestPost({ request, env }) {
     return json(500, { error: 'supabase_not_configured' });
 
   const body  = await request.json().catch(() => ({}));
-  const limit = Math.min(parseInt(body.limit || '30', 10), 100);
+  const limit = Math.min(parseInt(body.limit || '50', 10), 200);
 
   const patchHeaders = { ...sbJsonHeaders(env.SUPABASE_SERVICE_KEY), 'Prefer': 'return=minimal' };
 
+  // Semua location_source (gps, gps_low_accuracy, cf) yang masih null kecamatan/kelurahan
   const q = `${env.SUPABASE_URL}/rest/v1/test_samples`
-    + `?select=id,latitude,longitude`
-    + `&location_source=eq.gps&latitude=not.is.null&longitude=not.is.null`
-    + `&or=(kecamatan.is.null,kelurahan.is.null,kabupaten.is.null,display_address.is.null)`
+    + `?select=id,latitude,longitude,location_source`
+    + `&latitude=not.is.null&longitude=not.is.null`
+    + `&or=(kecamatan.is.null,kelurahan.is.null,kabupaten.is.null)`
+    + `&order=created_at.desc`
     + `&limit=${limit}`;
 
   const r = await fetch(q, { headers: sbHeaders(env.SUPABASE_SERVICE_KEY), signal: AbortSignal.timeout(10000) });
   if (!r.ok) return json(502, { error: 'supabase_fetch_failed' });
   const rows = await r.json();
 
-  if (!rows.length) return json(200, { ok: true, updated: 0, message: 'Semua baris GPS sudah lengkap' });
+  if (!rows.length) return json(200, { ok: true, updated: 0, message: 'Semua baris sudah lengkap' });
 
   let updated = 0, failed = 0;
 
   for (const row of rows) {
     try {
-      await new Promise(r => setTimeout(r, 1100));
-      const geo = await reverseGeocode(row.latitude, row.longitude);
+      // PostGIS tidak butuh delay; Nominatim perlu 1.1s rate limit
+      const geo = await reverseGeocode(row.latitude, row.longitude, env);
+
+      // Kalau PostGIS miss dan pakai Nominatim, tunggu rate limit
+      if (!geo.kelurahan && !geo.kecamatan) {
+        await new Promise(res => setTimeout(res, 1100));
+        const retried = await reverseGeocode(row.latitude, row.longitude, env);
+        Object.assign(geo, retried);
+      }
 
       const patch = {};
       if (geo.kelurahan)      patch.kelurahan       = geo.kelurahan;
@@ -51,8 +61,6 @@ export async function onRequestPost({ request, env }) {
 
   return json(200, { ok: true, total: rows.length, updated, failed });
 }
-
-import { SEC_HEADERS } from '../../_lib/response.js';
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
