@@ -200,12 +200,12 @@ export async function onRequestPost({ request, env, waitUntil }) {
   }
 
   // 8. Reverse geocode (Nominatim)
-  let revGeo = await reverseGeocode(finalLat, finalLon);
+  let revGeo = await reverseGeocode(finalLat, finalLon, env);
 
   // Retry sekali jika semua geo field null (Nominatim unreachable)
   if (finalLat != null && !revGeo.kabupaten && !revGeo.kecamatan && !revGeo.kelurahan) {
     await new Promise(r => setTimeout(r, 2000));
-    const retried = await reverseGeocode(finalLat, finalLon);
+    const retried = await reverseGeocode(finalLat, finalLon, env);
     if (retried.kabupaten || retried.kecamatan || retried.kelurahan) revGeo = retried;
   }
 
