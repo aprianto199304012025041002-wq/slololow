@@ -213,7 +213,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const ipHash        = clientIP ? await hashIP(clientIP, env.HMAC_SECRET || 'fallback') : null;
   const lossRaw       = parseFloat(body.packet_loss_pct);
   const networkType   = inferNetworkByASN(geo.isp_asn, metrics.dl);
-  const jitterRaw     = parseFloat(body.jitter_ms) || null;
+  const jitterRaw     = parseFloat(body.idle_jitter_ms) || null;
   const invalidReason = outlierReason(metrics.dl, metrics.ul, metrics.ping, lossRaw, jitterRaw);
   if (invalidReason) log.warn('invalid_sample', { code: invalidReason.code, dl: metrics.dl, ul: metrics.ul, ping: metrics.ping, loss: lossRaw });
   if (!revGeo.kecamatan && finalLat != null) log.warn('nominatim_miss', { lat: finalLat, lon: finalLon });
