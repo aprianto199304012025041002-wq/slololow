@@ -69,6 +69,10 @@
         card_prov: 'Provinsi Aktif', card_valid_pct: 'Sampel Valid',
         card_avg_dl: 'Avg Download', card_avg_ul: 'Avg Upload',
         card_avg_ping: 'Avg Ping', card_avg_jitter: 'Avg Jitter',
+        sec_netedge: 'Distribusi Jaringan & CF Edge', sec_net_sub: 'Tipe koneksi (inferred_network)',
+        sec_edge_sub: 'Cloudflare edge datacenter', sec_hour: 'Pola Aktivitas 24 Jam (WIB)',
+        sec_quality: 'Kualitas Data Masuk', sec_bloat: 'Distribusi Bufferbloat per ISP',
+        sec_kab: 'Top 10 Kabupaten/Kota',
         // Trend
         trend_title: 'Tren Kecepatan per Provinsi',
         trend_sub: pl => `Rata-rata download ${pl} terakhir - top 5 provinsi aktif`,
@@ -143,6 +147,10 @@
         card_prov: 'Active Provinces', card_valid_pct: 'Valid Samples',
         card_avg_dl: 'Avg Download', card_avg_ul: 'Avg Upload',
         card_avg_ping: 'Avg Ping', card_avg_jitter: 'Avg Jitter',
+        sec_netedge: 'Network & CF Edge Distribution', sec_net_sub: 'Connection type (inferred_network)',
+        sec_edge_sub: 'Cloudflare edge datacenter', sec_hour: '24-Hour Activity Pattern (WIB)',
+        sec_quality: 'Data Quality', sec_bloat: 'Bufferbloat Distribution per ISP',
+        sec_kab: 'Top 10 Regencies/Cities',
         // Trend
         trend_title: 'Speed Trend by Province',
         trend_sub: pl => `Average download over ${pl} - top 5 active provinces`,
@@ -364,6 +372,56 @@
       <div id="h2hWrap" class="px-5 pb-5"></div>
     </section>
 
+
+    <!-- Distribusi Jaringan & CF Edge -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-[#1f2937] flex items-center justify-between">
+        <h2 class="font-semibold text-sm text-gray-200" data-i18n="sec_netedge">Distribusi Jaringan & CF Edge</h2>
+      </div>
+      <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <p class="text-xs text-gray-500 mb-3" data-i18n="sec_net_sub">Tipe koneksi dari inferred_network</p>
+          <div id="netDistWrap"></div>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 mb-3" data-i18n="sec_edge_sub">Cloudflare edge datacenter</p>
+          <div id="edgeDistWrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pola Aktivitas 24 Jam -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-[#1f2937]">
+        <h2 class="font-semibold text-sm text-gray-200" data-i18n="sec_hour">Pola Aktivitas 24 Jam (WIB)</h2>
+      </div>
+      <div class="p-4" id="hourDistWrap"></div>
+    </section>
+
+    <!-- Kualitas Data Masuk -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-[#1f2937]">
+        <h2 class="font-semibold text-sm text-gray-200" data-i18n="sec_quality">Kualitas Data Masuk</h2>
+      </div>
+      <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-6" id="qualityWrap"></div>
+    </section>
+
+    <!-- Bufferbloat per ISP -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-[#1f2937]">
+        <h2 class="font-semibold text-sm text-gray-200" data-i18n="sec_bloat">Distribusi Bufferbloat per ISP</h2>
+      </div>
+      <div class="p-4" id="bloatDistWrap"></div>
+    </section>
+
+    <!-- Top 10 Kabupaten/Kota -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-[#1f2937]">
+        <h2 class="font-semibold text-sm text-gray-200" data-i18n="sec_kab">Top 10 Kabupaten/Kota</h2>
+      </div>
+      <div class="p-4" id="kabDistWrap"></div>
+    </section>
+
     <!-- Degradasi -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
@@ -466,7 +524,7 @@
 
     // ── Re-render all when lang changes ──────────────────────────────────────
     function reRenderAll() {
-      if (_data) { renderSummary(_data); renderIsp(_data.national, _data.meta); }
+      if (_data) { renderSummary(_data); renderIsp(_data.national, _data.meta); renderDistSections(_data.dist); }
       if (_trendRows) { renderTrend(_trendRows, _trendGran); renderChoropleth(_trendRows, periodLabel(_period)); }
       if (_samples) renderSamples(_samples, $('samplesSearch')?.value || '');
       // Re-render degradation if already loaded
@@ -475,6 +533,214 @@
       // Update degradCheckedAt label
       const da = $('degradCheckedAt');
       if (da && !da.textContent.includes(':')) da.textContent = t('degrad_unchecked');
+    }
+
+
+    // ════════════════════════════════════════════════════════════════════════
+    // DISTRIBUTION ANALYTICS SECTIONS
+    // ════════════════════════════════════════════════════════════════════════
+
+    function renderDistSections(dist) {
+      if (!dist) return;
+      renderNetDist(dist.network, dist.edge);
+      renderHourDist(dist.hour);
+      renderQuality(dist.quality);
+      renderBloatDist();
+      renderKabDist(dist.kabupaten);
+    }
+
+    // ── Horizontal bar helper ─────────────────────────────────────────────
+    function hBar(label, count, maxCount, color, pct) {
+      const w = maxCount ? Math.round((count / maxCount) * 100) : 0;
+      const pctStr = pct != null ? `<span class="text-gray-600 text-[10px] ml-1">${pct}%</span>` : '';
+      return `<div class="flex items-center gap-2 mb-1.5">
+        <span class="w-28 text-xs text-gray-400 truncate shrink-0">${label}</span>
+        <div class="flex-1 bg-[#1f2937] rounded-full h-2 overflow-hidden">
+          <div class="h-2 rounded-full" style="width:${w}%;background:${color}"></div>
+        </div>
+        <span class="text-xs font-mono text-gray-300 w-10 text-right shrink-0">${count.toLocaleString()}</span>
+        ${pctStr}
+      </div>`;
+    }
+
+    // ── 1. Network type + Edge distribution ───────────────────────────────
+    const NET_COLORS = {
+      Fiber: '#818cf8', '4G': '#34d399', DSL: '#fbbf24',
+      VSAT: '#a78bfa', '5G': '#22d3ee', Cable: '#fb923c', Unknown: '#4b5563',
+    };
+    function renderNetDist(network, edge) {
+      const nWrap = $('netDistWrap'), eWrap = $('edgeDistWrap');
+      if (!nWrap || !eWrap) return;
+
+      if (!network?.length) { nWrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; }
+      else {
+        const total = network.reduce((s,r) => s + r.count, 0);
+        const maxN = network[0].count;
+        nWrap.innerHTML = network.map(r => {
+          const color = NET_COLORS[r.type] || '#6b7280';
+          return hBar(r.type, r.count, maxN, color, Math.round(r.count/total*100));
+        }).join('');
+      }
+
+      if (!edge?.length) { eWrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; }
+      else {
+        const maxE = edge[0].count;
+        const coloColor = s => { let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%360; return `hsl(${h},60%,55%)`; };
+        eWrap.innerHTML = edge.map(r => hBar(r.colo, r.count, maxE, coloColor(r.colo), null)).join('');
+      }
+    }
+
+    // ── 2. 24h activity heatmap ───────────────────────────────────────────
+    function renderHourDist(hours) {
+      const wrap = $('hourDistWrap');
+      if (!wrap || !hours?.length) { if(wrap) wrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; return; }
+
+      const maxH = Math.max(...hours.map(h => h.count), 1);
+      const W = 760, barW = Math.floor(W / 24), gap = 2;
+      const BAR_MAX_H = 55, PAD_T = 8, H = BAR_MAX_H + PAD_T + 24;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+      hours.forEach((h, i) => {
+        const bh = h.count ? Math.max(4, Math.round((h.count / maxH) * BAR_MAX_H)) : 2;
+        const x = i * barW + gap;
+        const y = PAD_T + BAR_MAX_H - bh;
+        const w = barW - gap;
+        const isDay = h.hour >= 7 && h.hour <= 22;
+        const alpha = 0.3 + (h.count / maxH) * 0.7;
+        const fill = h.count === 0 ? '#1f2937' : isDay ? \`rgba(129,140,248,\${alpha})\` : \`rgba(99,102,241,\${alpha * 0.6})\`;
+        svg += \`<rect x="\${x}" y="\${y}" width="\${w}" height="\${bh}" rx="2" fill="\${fill}"/>\`;
+        if (h.count > 0 && bh > 14) svg += \`<text x="\${x + w/2}" y="\${y - 2}" text-anchor="middle" font-size="7" fill="#9ca3af">\${h.count}</text>\`;
+        const lbl = h.hour % 3 === 0 ? String(h.hour).padStart(2,'0') : '';
+        if (lbl) svg += \`<text x="\${x + w/2}" y="\${PAD_T + BAR_MAX_H + 14}" text-anchor="middle" font-size="8" fill="#4b5563">\${lbl}</text>\`;
+      });
+      svg += '</svg>';
+
+      const total = hours.reduce((s,h) => s + h.count, 0);
+      const peakHour = hours.reduce((mx,h) => h.count > mx.count ? h : mx, {count:0,hour:0});
+      wrap.innerHTML = \`\${svg}
+        <div class="flex gap-4 text-xs text-gray-500 mt-1">
+          <span>Total: <span class="text-gray-300">\${total.toLocaleString()}</span></span>
+          \${peakHour.count ? \`<span>Peak: <span class="text-indigo-400">\${String(peakHour.hour).padStart(2,'0')}:00–\${String(peakHour.hour+1).padStart(2,'0')}:00</span> (\${peakHour.count} tes)</span>\` : ''}
+        </div>\`;
+    }
+
+    // ── 3. Data quality ───────────────────────────────────────────────────
+    function renderQuality(q) {
+      const wrap = $('qualityWrap');
+      if (!wrap || !q) { if(wrap) wrap.innerHTML = ''; return; }
+
+      const total = q.valid + q.invalid;
+      const validPct = total ? Math.round(q.valid / total * 100) : 0;
+
+      const circumference = 2 * Math.PI * 22;
+      const validArc = circumference * (validPct / 100);
+      const arcColor = validPct >= 80 ? '#34d399' : validPct >= 60 ? '#fbbf24' : '#ef4444';
+      const textColor = validPct >= 80 ? 'text-green-400' : validPct >= 60 ? 'text-yellow-400' : 'text-red-400';
+      const panel1 = \`<div class="text-center">
+        <p class="text-xs text-gray-500 mb-3">Valid vs Invalid</p>
+        <svg viewBox="0 0 60 60" class="w-24 h-24 mx-auto -rotate-90">
+          <circle cx="30" cy="30" r="22" fill="none" stroke="#1f2937" stroke-width="8"/>
+          <circle cx="30" cy="30" r="22" fill="none" stroke="\${arcColor}"
+            stroke-width="8" stroke-dasharray="\${validArc.toFixed(1)} \${circumference.toFixed(1)}" stroke-linecap="round"/>
+        </svg>
+        <div class="mt-2 text-2xl font-bold \${textColor}">\${validPct}%</div>
+        <div class="text-xs text-gray-500 mt-0.5">\${q.valid.toLocaleString()} valid · \${q.invalid.toLocaleString()} invalid</div>
+      </div>\`;
+
+      const reasons = Object.entries(q.reasons || {}).sort((a,b)=>b[1]-a[1]);
+      const maxR = reasons[0]?.[1] || 1;
+      const panel2 = \`<div>
+        <p class="text-xs text-gray-500 mb-3">Alasan Invalid</p>
+        \${reasons.length ? reasons.map(([r,n]) => hBar(r.replace(/_/g,' '), n, maxR, '#f87171', null)).join('') : '<p class="text-xs text-gray-600">Tidak ada.</p>'}
+      </div>\`;
+
+      const locs = Object.entries(q.location || {}).sort((a,b)=>b[1]-a[1]);
+      const maxL = locs[0]?.[1] || 1;
+      const LOC_COLORS = { gps: '#34d399', cf: '#818cf8', none: '#4b5563' };
+      const panel3 = \`<div>
+        <p class="text-xs text-gray-500 mb-3">Sumber Lokasi</p>
+        \${locs.map(([loc,n]) => hBar(loc, n, maxL, LOC_COLORS[loc]||'#6b7280', Math.round(n/(total||1)*100))).join('')}
+      </div>\`;
+
+      wrap.innerHTML = panel1 + panel2 + panel3;
+    }
+
+    // ── 4. Bufferbloat distribution per ISP (stacked horizontal) ─────────
+    const BLOAT_COLORS = { A:'#22c55e', B:'#84cc16', C:'#eab308', D:'#f97316', F:'#ef4444' };
+    const BLOAT_GRADES = ['A','B','C','D','F'];
+
+    function renderBloatDist() {
+      const wrap = $('bloatDistWrap');
+      if (!wrap) return;
+      const rows = (_data?.national || [])
+        .filter(r => r.bloat_dist && Object.keys(r.bloat_dist).length)
+        .sort((a,b) => (b.total_samples||0) - (a.total_samples||0))
+        .slice(0, 12);
+
+      if (!rows.length) { wrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; return; }
+
+      let html = '<div class="space-y-2">';
+      html += \`<div class="flex gap-3 mb-3 text-xs">\${BLOAT_GRADES.map(g =>
+        \`<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:\${BLOAT_COLORS[g]}"></span>\${g}</span>\`
+      ).join('')}</div>\`;
+
+      for (const r of rows) {
+        const dist = r.bloat_dist;
+        const total = Object.values(dist).reduce((s,v) => s+v, 0);
+        if (!total) continue;
+        const bars = BLOAT_GRADES.map(g => {
+          const n = dist[g] || 0;
+          const pct = (n / total * 100).toFixed(1);
+          if (!n) return '';
+          return \`<div title="\${g}: \${n} (\${pct}%)" class="h-full" style="width:\${pct}%;background:\${BLOAT_COLORS[g]};min-width:2px"></div>\`;
+        }).join('');
+        const dominantGrade = BLOAT_GRADES.find(g => dist[g]) || '-';
+        html += \`<div class="flex items-center gap-2">
+          <span class="w-32 text-xs text-gray-400 truncate shrink-0">\${r.isp_name}</span>
+          <div class="flex-1 flex h-3 rounded overflow-hidden bg-[#1f2937]">\${bars}</div>
+          <span class="w-6 text-xs font-bold shrink-0" style="color:\${BLOAT_COLORS[dominantGrade]||'#6b7280'}">\${dominantGrade}</span>
+          <span class="text-xs text-gray-600 w-12 text-right shrink-0">\${total} tes</span>
+        </div>\`;
+      }
+      html += '</div>';
+      wrap.innerHTML = html;
+    }
+
+    // ── 5. Top kabupaten/kota ─────────────────────────────────────────────
+    function renderKabDist(kabupaten) {
+      const wrap = $('kabDistWrap');
+      if (!wrap || !kabupaten?.length) { if(wrap) wrap.innerHTML = '<p class="text-xs text-gray-600">Tidak ada data.</p>'; return; }
+
+      const maxCount = kabupaten[0].count;
+
+      let html = \`<table class="w-full text-xs">
+        <thead><tr class="text-left text-gray-500 border-b border-[#1f2937]">
+          <th class="pb-2 pr-3 font-normal">#</th>
+          <th class="pb-2 pr-3 font-normal">Kabupaten/Kota</th>
+          <th class="pb-2 pr-3 font-normal">Provinsi</th>
+          <th class="pb-2 pr-6 font-normal text-right">Tes</th>
+          <th class="pb-2 font-normal">Volume</th>
+          <th class="pb-2 pl-4 font-normal text-right">Avg DL</th>
+        </tr></thead><tbody>\`;
+
+      kabupaten.forEach((k, i) => {
+        const barW = Math.round(k.count / maxCount * 100);
+        const dlColor = !k.avg_dl ? '#4b5563' : k.avg_dl >= 20 ? '#34d399' : k.avg_dl >= 5 ? '#fbbf24' : '#f87171';
+        html += \`<tr class="border-b border-[#0d1521] hover:bg-[#0d1521]">
+          <td class="py-2 pr-3 text-gray-600">\${i+1}</td>
+          <td class="py-2 pr-3 text-gray-200 font-medium">\${k.kabupaten}</td>
+          <td class="py-2 pr-3 text-gray-500 capitalize">\${k.region||'-'}</td>
+          <td class="py-2 pr-6 text-right font-mono text-gray-300">\${k.count.toLocaleString()}</td>
+          <td class="py-2 w-32">
+            <div class="bg-[#1f2937] rounded-full h-1.5 overflow-hidden">
+              <div class="h-1.5 rounded-full bg-indigo-500" style="width:\${barW}%"></div>
+            </div>
+          </td>
+          <td class="py-2 pl-4 text-right font-mono font-semibold" style="color:\${dlColor}">\${k.avg_dl!=null?k.avg_dl.toFixed(1)+' Mbps':'-'}</td>
+        </tr>\`;
+      });
+      html += '</tbody></table>';
+      wrap.innerHTML = html;
     }
 
     // ── Init lang on load ─────────────────────────────────────────────────────
@@ -530,6 +796,7 @@
       applyStaticI18n();
       renderSummary(data);
       renderIsp(data.national, data.meta);
+      renderDistSections(data.dist);
       checkDegradation();
       loadSamples();
       loadTrend();
@@ -1171,7 +1438,7 @@
       $('ispWrap').innerHTML=`<div class="h-32 skeleton m-4 rounded-xl"></div>`;
       try {
         const res=await fetch(`/api/admin/stats?token=${encodeURIComponent(_token)}&period=${_period}`,{signal:AbortSignal.timeout(12000)});
-        if (res.ok) { _data=await res.json(); renderSummary(_data); renderIsp(_data.national,_data.meta); }
+        if (res.ok) { _data=await res.json(); renderSummary(_data); renderIsp(_data.national,_data.meta); renderDistSections(_data.dist); }
       } catch {}
     }
 
