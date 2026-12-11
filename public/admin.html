@@ -317,9 +317,8 @@
   <div id="dashboard" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
 
     <!-- Summary cards -->
-    <div id="summaryCards" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3"></div>
-
-    <!-- Trend chart -->
+    <div id="summaryCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+<!-- Trend chart -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937]">
         <h2 id="trendTitle" class="text-sm font-semibold">Tren Kecepatan per Provinsi</h2>
@@ -327,26 +326,67 @@
       </div>
       <div id="trendWrap" class="p-4"><div class="h-40 skeleton rounded-xl"></div></div>
     </section>
-
-    <!-- Choropleth map -->
+<!-- Choropleth map -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937]">
         <h2 id="mapTitle" class="text-sm font-semibold">Peta Kecepatan per Provinsi</h2>
         <p id="mapSub" class="text-xs text-gray-500 mt-0.5">Peta rata-rata 24 Jam - hover untuk detail DL/UL/Ping</p>
       </div>
-      <div id="choroWrap" class="p-4"><div class="h-48 skeleton rounded-xl"></div></div>
+      <div id="choroWrap" class="p-4 overflow-hidden" style="max-height:460px"><div class="h-48 skeleton rounded-xl"></div></div>
     </section>
-
-    <!-- Tree Wilayah -->
+<!-- Distribusi Jaringan & CF Edge -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-[#1f2937] flex items-center justify-between">
+        <h2 class="text-sm font-semibold" data-i18n="sec_netedge">Distribusi Jaringan & CF Edge</h2>
+      </div>
+      <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <p class="text-xs text-gray-500 mb-3" data-i18n="sec_net_sub">Tipe koneksi dari inferred_network</p>
+          <div id="netDistWrap"></div>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 mb-3" data-i18n="sec_edge_sub">Cloudflare edge datacenter</p>
+          <div id="edgeDistWrap"></div>
+        </div>
+      </div>
+    </section>
+<!-- Pola Aktivitas 24 Jam -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-[#1f2937]">
+        <h2 class="text-sm font-semibold" data-i18n="sec_hour">Pola Aktivitas 24 Jam (WIB)</h2>
+      </div>
+      <div class="p-4" id="hourDistWrap"></div>
+    </section>
+<!-- Kualitas Data Masuk -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-[#1f2937]">
+        <h2 class="text-sm font-semibold" data-i18n="sec_quality">Kualitas Data Masuk</h2>
+      </div>
+      <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-6" id="qualityWrap"></div>
+    </section>
+<!-- Bufferbloat per ISP -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-[#1f2937]">
+        <h2 class="text-sm font-semibold" data-i18n="sec_bloat">Distribusi Bufferbloat per ISP</h2>
+      </div>
+      <div class="p-4" id="bloatDistWrap"></div>
+    </section>
+<!-- Top 10 Kabupaten/Kota -->
+    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-[#1f2937]">
+        <h2 class="text-sm font-semibold" data-i18n="sec_kab">Top 10 Kabupaten/Kota</h2>
+      </div>
+      <div class="p-4" id="kabDistWrap"></div>
+    </section>
+<!-- Tree Wilayah -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
-        <h2 class="font-semibold text-sm text-gray-200" data-i18n="tree_title">Sebaran Wilayah</h2>
-        <input id="treeSearch" type="text" placeholder="Cari provinsi / kab / kec..." class="bg-[#1f2937] border border-[#374151] rounded-lg px-3 py-1.5 text-xs text-gray-200 w-52 focus:outline-none focus:border-indigo-500" oninput="filterTree(this.value)">
+        <h2 class="text-sm font-semibold" data-i18n="tree_title">Sebaran Wilayah</h2>
+        <input id="treeSearch" type="text" placeholder="Cari provinsi / kab / kec..." data-i18n-placeholder="tree_search" class="bg-[#1f2937] border border-[#374151] rounded-lg px-3 py-1.5 text-xs text-gray-200 w-52 focus:outline-none focus:border-indigo-500" oninput="filterTree(this.value)">
       </div>
       <div id="treeWrap" class="p-4"><div class="h-32 skeleton rounded-xl"></div></div>
     </section>
-
-    <!-- ISP Leaderboard -->
+<!-- ISP Leaderboard -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -362,8 +402,7 @@
       </div>
       <div id="ispWrap" class="overflow-x-auto"><div class="h-32 skeleton m-4 rounded-xl"></div></div>
     </section>
-
-        <!-- ISP Head-to-Head: Best vs Worst otomatis -->
+<!-- ISP Head-to-Head: Best vs Worst otomatis -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937]">
         <h2 id="h2hTitle" class="text-sm font-semibold">Perbandingan ISP</h2>
@@ -371,58 +410,7 @@
       </div>
       <div id="h2hWrap" class="px-5 pb-5"></div>
     </section>
-
-
-    <!-- Distribusi Jaringan & CF Edge -->
-    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
-      <div class="px-5 py-3 border-b border-[#1f2937] flex items-center justify-between">
-        <h2 class="font-semibold text-sm text-gray-200" data-i18n="sec_netedge">Distribusi Jaringan & CF Edge</h2>
-      </div>
-      <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <p class="text-xs text-gray-500 mb-3" data-i18n="sec_net_sub">Tipe koneksi dari inferred_network</p>
-          <div id="netDistWrap"></div>
-        </div>
-        <div>
-          <p class="text-xs text-gray-500 mb-3" data-i18n="sec_edge_sub">Cloudflare edge datacenter</p>
-          <div id="edgeDistWrap"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Pola Aktivitas 24 Jam -->
-    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
-      <div class="px-5 py-3 border-b border-[#1f2937]">
-        <h2 class="font-semibold text-sm text-gray-200" data-i18n="sec_hour">Pola Aktivitas 24 Jam (WIB)</h2>
-      </div>
-      <div class="p-4" id="hourDistWrap"></div>
-    </section>
-
-    <!-- Kualitas Data Masuk -->
-    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
-      <div class="px-5 py-3 border-b border-[#1f2937]">
-        <h2 class="font-semibold text-sm text-gray-200" data-i18n="sec_quality">Kualitas Data Masuk</h2>
-      </div>
-      <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-6" id="qualityWrap"></div>
-    </section>
-
-    <!-- Bufferbloat per ISP -->
-    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
-      <div class="px-5 py-3 border-b border-[#1f2937]">
-        <h2 class="font-semibold text-sm text-gray-200" data-i18n="sec_bloat">Distribusi Bufferbloat per ISP</h2>
-      </div>
-      <div class="p-4" id="bloatDistWrap"></div>
-    </section>
-
-    <!-- Top 10 Kabupaten/Kota -->
-    <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
-      <div class="px-5 py-3 border-b border-[#1f2937]">
-        <h2 class="font-semibold text-sm text-gray-200" data-i18n="sec_kab">Top 10 Kabupaten/Kota</h2>
-      </div>
-      <div class="p-4" id="kabDistWrap"></div>
-    </section>
-
-    <!-- Degradasi -->
+<!-- Degradasi -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -434,8 +422,7 @@
       </div>
       <div id="degradWrap" class="p-4"><div class="h-16 skeleton rounded-lg"></div></div>
     </section>
-
-    <!-- Raw Samples -->
+<!-- Raw Samples -->
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-5 py-4 border-b bdr border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -468,6 +455,11 @@
       <div id="samplesWrap" class="overflow-x-auto"><div class="h-32 skeleton m-4 rounded-xl"></div></div>
       <div id="samplesPagination" class="hidden px-4 py-3 border-t bdr border-[#1f2937]"></div>
     </section>
+
+    <!-- Footer -->
+    <div class="text-center text-[11px] text-gray-700 pb-6 pt-2">
+      SlololoW Admin · PBS Komdigi · Data internal
+    </div>
 
   </div>
 
@@ -822,19 +814,22 @@
       const avgJitter = wAvg('avg_jitter_ms');
       const validPct = m.total_samples ? Math.round((m.valid_samples ?? m.total_samples) / m.total_samples * 100) : null;
       const cards = [
-        { label: `${t('card_total')} (${pl})`, value: m.total_samples ?? '-', color: 'text-indigo-400' },
-        { label: t('card_isp_active'), value: m.active_isps ?? '-', color: 'text-green-400' },
-        { label: t('card_prov'), value: m.active_provinces ?? '-', color: 'text-teal-400' },
-        { label: t('card_valid_pct'), value: validPct != null ? validPct+'%' : '-', color: validPct != null && validPct < 80 ? 'text-red-400' : 'text-teal-400' },
-        { label: t('card_avg_dl'), value: avgDl != null ? avgDl.toFixed(1)+' Mbps' : '-', color: 'text-indigo-300' },
-        { label: t('card_avg_ul'), value: avgUl != null ? avgUl.toFixed(1)+' Mbps' : '-', color: 'text-violet-300' },
-        { label: t('card_avg_ping'), value: avgPing != null ? Math.round(avgPing)+' ms' : '-', color: 'text-teal-300' },
-        { label: t('card_avg_jitter'), value: avgJitter != null ? Math.round(avgJitter)+' ms' : '-', color: 'text-orange-300' },
+        { icon: '📊', label: `${t('card_total')} (${pl})`, value: m.total_samples ?? '-', color: 'text-indigo-400' },
+        { icon: '📡', label: t('card_isp_active'), value: m.active_isps ?? '-', color: 'text-green-400' },
+        { icon: '🗺️', label: t('card_prov'), value: m.active_provinces ?? '-', color: 'text-teal-400' },
+        { icon: '✅', label: t('card_valid_pct'), value: validPct != null ? validPct+'%' : '-', color: validPct != null && validPct < 80 ? 'text-red-400' : 'text-teal-400' },
+        { icon: '⬇️', label: t('card_avg_dl'), value: avgDl != null ? avgDl.toFixed(1)+' Mbps' : '-', color: 'text-indigo-300' },
+        { icon: '⬆️', label: t('card_avg_ul'), value: avgUl != null ? avgUl.toFixed(1)+' Mbps' : '-', color: 'text-violet-300' },
+        { icon: '🏓', label: t('card_avg_ping'), value: avgPing != null ? Math.round(avgPing)+' ms' : '-', color: 'text-teal-300' },
+        { icon: '〰️', label: t('card_avg_jitter'), value: avgJitter != null ? Math.round(avgJitter)+' ms' : '-', color: avgJitter != null ? 'text-orange-300' : 'text-gray-600' },
       ];
       $('summaryCards').innerHTML = cards.map(c => `
         <div class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl px-4 py-4">
-          <div class="text-xl font-semibold ${c.color} font-mono">${c.value}</div>
-          <div class="text-xs text-gray-500 mt-1">${c.label}</div>
+          <div class="flex items-start justify-between mb-2">
+            <span class="text-base">${c.icon}</span>
+          </div>
+          <div class="text-xl font-semibold ${c.color} font-mono leading-tight">${c.value}</div>
+          <div class="text-[11px] text-gray-500 mt-1 leading-tight">${c.label}</div>
         </div>`).join('');
     }
 
@@ -1338,8 +1333,8 @@
             <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('isp_name')"><span class="inline-flex items-center gap-1">${t('th_isp')}<span id="ss_isp_name" class="text-[10px]"></span></span></th>
             <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('region')"><span class="inline-flex items-center gap-1">${t('th_prov')}<span id="ss_region" class="text-[10px]"></span></span></th>
             <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('kabupaten')"><span class="inline-flex items-center gap-1">${t('th_kota')}<span id="ss_kabupaten" class="text-[10px]"></span></span></th>
-            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('kecamatan')"><span class="inline-flex items-center gap-1">${t('th_kec')}<span id="ss_kecamatan" class="text-[10px]"></span></span></th>
-            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('kelurahan')"><span class="inline-flex items-center gap-1">${t('th_kel')}<span id="ss_kelurahan" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2 cursor-pointer hover:text-gray-300 select-none whitespace-nowrap hidden md:table-cell" onclick="sortSamples('kecamatan')"><span class="inline-flex items-center gap-1">${t('th_kec')}<span id="ss_kecamatan" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2 cursor-pointer hover:text-gray-300 select-none whitespace-nowrap hidden md:table-cell" onclick="sortSamples('kelurahan')"><span class="inline-flex items-center gap-1">${t('th_kel')}<span id="ss_kelurahan" class="text-[10px]"></span></span></th>
             <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('download_mbps')"><span class="inline-flex items-center gap-1">${'↓ DL'}<span id="ss_download_mbps" class="text-[10px]"></span></span></th>
             <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('upload_mbps')"><span class="inline-flex items-center gap-1">${'↑ UL'}<span id="ss_upload_mbps" class="text-[10px]"></span></span></th>
             <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('idle_ping_ms')"><span class="inline-flex items-center gap-1">${'Ping'}<span id="ss_idle_ping_ms" class="text-[10px]"></span></span></th>
@@ -1348,7 +1343,7 @@
             <th class="px-3 py-2 text-right cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('bufferbloat_grade')"><span class="inline-flex items-center gap-1">${t('th_bb_th')}<span id="ss_bufferbloat_grade" class="text-[10px]"></span></span></th>
             <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('location_source')"><span class="inline-flex items-center gap-1">${t('th_loc')}<span id="ss_location_source" class="text-[10px]"></span></span></th>
             <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('inferred_network')"><span class="inline-flex items-center gap-1">${t('th_net')}<span id="ss_inferred_network" class="text-[10px]"></span></span></th>
-            <th class="px-3 py-2  cursor-pointer hover:text-gray-300 select-none whitespace-nowrap" onclick="sortSamples('edge_colo')"><span class="inline-flex items-center gap-1">${t('th_edge')}<span id="ss_edge_colo" class="text-[10px]"></span></span></th>
+            <th class="px-3 py-2 cursor-pointer hover:text-gray-300 select-none whitespace-nowrap hidden lg:table-cell" onclick="sortSamples('edge_colo')"><span class="inline-flex items-center gap-1">${t('th_edge')}<span id="ss_edge_colo" class="text-[10px]"></span></span></th>
           </tr></thead>
           <tbody class="text-gray-300" id="samplesTbody">
             ${pageRows.map((r,i)=>rowHtml(r, start+i)).join('')}
@@ -1386,8 +1381,8 @@
         <td class="px-3 py-2.5 font-medium text-gray-200 whitespace-nowrap">${r.isp_name||'-'}</td>
         <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.region||'-'}</td>
         <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${kota}</td>
-        <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.kecamatan||'-'}</td>
-        <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap">${r.kelurahan||'-'}</td>
+        <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap hidden md:table-cell">${r.kecamatan||'-'}</td>
+        <td class="px-3 py-2.5 text-gray-400 whitespace-nowrap hidden md:table-cell">${r.kelurahan||'-'}</td>
         <td class="px-3 py-2.5 text-right font-mono text-indigo-400">${r.download_mbps!=null?(+r.download_mbps).toFixed(1):'-'}</td>
         <td class="px-3 py-2.5 text-right font-mono text-violet-400">${r.upload_mbps!=null?(+r.upload_mbps).toFixed(1):'-'}</td>
         <td class="px-3 py-2.5 text-right font-mono text-teal-400">${fmtPing(r.idle_ping_ms)}</td>
@@ -1396,7 +1391,7 @@
         <td class="px-3 py-2.5 text-right font-bold ${bloatColor(r.bufferbloat_grade)}">${r.bufferbloat_grade||'-'}</td>
         <td class="px-3 py-2.5">${locBadge}</td>
         <td class="px-3 py-2.5 text-gray-500 whitespace-nowrap">${r.inferred_network||'-'}</td>
-        <td class="px-3 py-2.5 text-gray-500 font-mono">${r.edge_colo||'-'}</td>
+        <td class="px-3 py-2.5 text-gray-500 font-mono hidden lg:table-cell">${r.edge_colo||'-'}</td>
       </tr>`;
     }
 
