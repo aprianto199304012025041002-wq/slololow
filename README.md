@@ -28,7 +28,7 @@ Aplikasi tes kecepatan internet berbasis AI dengan arsitektur **100% zero-cost**
 | **History tes lokal** | IndexedDB di browser — 20 entry terakhir, tidak ada data yang dikirim ke server, bisa dihapus manual |
 | **Statistik wilayah** | Statistik agregat per provinsi (tanpa ranking ISP) + grafik tren per jam + peta choropleth + tree kabupaten/kecamatan/kelurahan |
 | **Badge persentil kota** | Badge Atas/Bawah rata-rata nasional di tabel kota berdasarkan persentil p25/p75 — tanpa nama ISP |
-| **Dashboard admin** | `/admin` untuk Komdigi: ISP nasional, alert degradasi, recent tests, export CSV, ISP head-to-head chart, filter provinsi, period 24j/7h/30h |
+| **Dashboard admin** | `/admin` untuk Komdigi: ISP nasional, alert degradasi, recent tests, export CSV, ISP head-to-head best vs worst otomatis, filter provinsi, period 24j/7h/30h, peta choropleth dengan tooltip ISP terbaik/terburuk per provinsi, tree wilayah (provinsi→kabupaten→kecamatan→kelurahan) dengan search dan avg download per kelurahan |
 | **Koreksi region DIY** | 4 lapis: SQL view/RPC → `fixRegion()` di admin API → SQL backfill historis → semua Bantul/Sleman/dll selalu masuk DIY |
 | **PWA** | Bisa di-install di Android/iOS home screen |
 | **Multi-bahasa ID/EN** | Toggle bahasa di semua halaman; prompt AI juga menyesuaikan bahasa aktif |
@@ -716,7 +716,7 @@ slololow/
 │   ├── index.html            # UI utama: gauge, bufferbloat badge, AI diagnosis, share link, history
 │   ├── result.html           # Halaman share per hasil tes (noindex, field aman saja)
 │   ├── stats.html            # Statistik wilayah: tree kabupaten/kecamatan/kelurahan, peta choropleth
-│   ├── admin.html            # Dashboard internal Komdigi — auth token, ISP chart, head-to-head, alert (noindex)
+│   ├── admin.html            # Dashboard internal Komdigi — auth token, ISP chart, head-to-head, alert, peta choropleth+ISP tooltip, tree wilayah (noindex)
 │   ├── privacy.html          # Kebijakan Privasi
 │   ├── terms.html            # Syarat Penggunaan
 │   ├── api-docs.html         # Dokumentasi API publik
@@ -742,7 +742,8 @@ slololow/
 │           ├── stats.js      # ISP nasional + meta provinsi; region DIY dikoreksi via fixRegion()
 │           ├── samples.js    # Recent tests raw; region DIY dikoreksi sebelum dikirim ke client
 │           ├── degradation.js # Status degradasi ISP real-time
-│           └── report.js     # AI laporan eksekutif per ISP + region (GET, auth Bearer)
+│           ├── report.js     # AI laporan eksekutif per ISP + region (GET, auth Bearer)
+│           └── wilayah.js    # Agregasi tree provinsi→kabupaten→kecamatan→kelurahan (GET, auth Bearer)
 ├── supabase_schema.sql       # Tabel 35 kolom, RLS, view publik, pg_cron rollup (idempotent)
 ├── supabase/
 │   └── migrations/

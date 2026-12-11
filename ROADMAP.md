@@ -1261,3 +1261,29 @@ Endpoint `/api/admin/backfill-geo` tetap ada tapi tidak diekspos ke UI.
 > *Bagian ini diisi jika ada keputusan yang mengubah visi, arsitektur, atau prinsip utama. Tulis tanggal, alasan, dan dampaknya sebelum mengimplementasikan.*
 
 *(belum ada)*
+
+---
+
+### v3.3 — Upgrade admin dashboard: tooltip peta ISP + tree wilayah
+**Tanggal:** 11 Des 2026
+
+#### Perubahan
+
+**1. Tooltip peta choropleth — ISP terbaik & terburuk per provinsi**
+- Tooltip hover peta di admin sebelumnya hanya menampilkan DL/UL/Ping/jumlah sampel
+- Sekarang ditambahkan ISP terbaik (▲ hijau) dan ISP terburuk (▼ merah) per provinsi
+- Data diambil dari `_data.national` yang sudah tersedia — tidak ada fetch tambahan
+- Lookup ISP dibangun saat `renderChoropleth()` dipanggil: sort by `avg_download_mbps` → index [0] = best, index [last] = worst
+- Jika hanya 1 ISP di provinsi tersebut, hanya ditampilkan satu baris dengan bintang (★)
+
+**2. Section "Sebaran Wilayah" — tree hierarkis**
+- Endpoint baru: `GET /api/admin/wilayah?token=&period=` (protected, service key)
+- Query `test_samples` hingga 5000 baris per periode, agregasi ke nested struktur:
+  `provinsi → kabupaten → kecamatan → kelurahan`
+  Setiap node menyimpan jumlah sampel; setiap kelurahan juga menyimpan avg download (Mbps)
+- UI: tree collapsible menggunakan `<details>`/`<summary>` native (zero JS framework)
+  - Level provinsi: bold, background lebih terang
+  - Level kabupaten/kecamatan: indent, hover subtle
+  - Level kelurahan: titik indigo + avg download berwarna ungu
+- Search box real-time: filter semua level tree, auto-expand semua node saat ada query
+- Dipanggil saat login dan setiap period change (`onPeriodChange()`)
