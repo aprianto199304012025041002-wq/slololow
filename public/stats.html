@@ -236,7 +236,8 @@
       <div class="px-5 py-4 border-b border-border flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-green-400 inline-block animate-pulse"></span>
         <span class="text-sm font-semibold" data-i18n="sec_prov">Per Provinsi</span>
-        <span class="text-xs text-gray-500 ml-auto" data-i18n="sec_prov_period">24 jam</span>
+        <span class="text-xs text-gray-500" data-i18n="sec_prov_period">24 jam</span>
+        <button id="refreshBtn" onclick="refreshStats()" class="ml-auto text-gray-500 hover:text-gray-200 transition-colors text-sm leading-none w-7 h-7 flex items-center justify-center rounded hover:bg-white/10" title="Muat ulang data" aria-label="Refresh">↺</button>
       </div>
       <div id="regionalWrap" class="overflow-x-auto">
         <div class="p-5 space-y-2">
@@ -398,13 +399,14 @@
       </div>`).join('');
     }
 
+    let _provSort = { col: 'n', asc: false };
+
     // ── Regional stats table (agregat per provinsi, tanpa nama ISP) ──────────
     function renderRegional(rows) {
       if (!Array.isArray(rows) || !rows.length) {
         $('regionalWrap').innerHTML = emptyState(t('empty_region'));
         return;
       }
-      // Aggregate per province across all days in the 30-day window
       const acc = {};
       for (const r of rows) {
         if (!r.region) continue;
@@ -421,19 +423,31 @@
           ul:   (v.sumUl   / v.n).toFixed(1),
           ping: (v.sumPing / v.n).toFixed(0),
           n:    v.n,
-        }))
-        .sort((a, b) => b.n - a.n);
+        }));
+
+      const { col, asc } = _provSort;
+      provinces.sort((a, b) => {
+        const av = col === 'n' ? a.n : parseFloat(a[col]);
+        const bv = col === 'n' ? b.n : parseFloat(b[col]);
+        return asc ? av - bv : bv - av;
+      });
+
+      function sortTh(label, field, extraClass) {
+        const active = _provSort.col === field;
+        const icon = active ? (_provSort.asc ? ' ▲' : ' ▼') : '';
+        return `<th class="px-4 py-2 ${extraClass || ''} cursor-pointer select-none hover:text-gray-300 transition-colors" onclick="provSort('${field}')">${label}${icon}</th>`;
+      }
 
       const maxDl = Math.max(...provinces.map(p => parseFloat(p.dl)), 1);
       $('regionalWrap').innerHTML = `
         <table class="w-full text-xs">
           <thead><tr class="border-b border-border text-gray-500">
             <th class="px-4 py-2 text-left">${t('col_prov')}</th>
-            <th class="px-4 py-2 text-left hidden sm:table-cell" style="min-width:120px">${t('col_dl')}</th>
-            <th class="px-4 py-2 text-right font-mono sm:hidden">${t('col_dl')}</th>
-            <th class="px-4 py-2 text-right hidden sm:table-cell">${t('col_ul')}</th>
-            <th class="px-4 py-2 text-right">${t('col_ping')}</th>
-            <th class="px-4 py-2 text-right">${t('col_n')}</th>
+            ${sortTh(t('col_dl'), 'dl', 'text-left hidden sm:table-cell')}
+            <th class="px-4 py-2 text-right font-mono sm:hidden cursor-pointer select-none hover:text-gray-300" onclick="provSort('dl')">${t('col_dl')}${_provSort.col==='dl'?(_provSort.asc?' ▲':' ▼'):''}</th>
+            ${sortTh(t('col_ul'), 'ul', 'text-right hidden sm:table-cell')}
+            ${sortTh(t('col_ping'), 'ping', 'text-right')}
+            ${sortTh(t('col_n'), 'n', 'text-right')}
           </tr></thead>
           <tbody class="text-gray-300">
             ${provinces.map(r => {
@@ -459,6 +473,12 @@
         </table>
         <p class="px-4 py-2 text-xs text-gray-600">${t('note_prov')}</p>`;
     }
+
+    window.provSort = function(col) {
+      if (_provSort.col === col) _provSort.asc = !_provSort.asc;
+      else { _provSort.col = col; _provSort.asc = false; }
+      if (window._lastStatsRows) renderRegional(window._lastStatsRows);
+    };
 
     // ── Province trend chart (vanilla SVG, no deps) ───────────────────────────
     function renderTrend(rows, granularity) {
@@ -729,8 +749,18 @@ for (const feature of geo.features) {
       const ul   = avg(rows, 'avg_upload_mbps');
       const ping = avg(rows, 'avg_idle_ping_ms');
       const n    = rows.reduce((s, r) => s + r.total_samples, 0);
+      const dlBarColor = dl != null ? (dl >= 20 ? '#34d399' : dl >= 5 ? '#fbbf24' : '#f87171') : '#374151';
+      const dlBarW = dl != null ? Math.min(Math.round((dl / 100) * 100), 100) : 0;
       return `
-        <td class="px-3 py-2 text-right font-mono text-indigo-400">${dl   != null ? dl.toFixed(1)       : '—'}</td>
+        <td class="px-3 py-2 hidden sm:table-cell">
+          <div class="flex items-center gap-1.5">
+            <div class="bg-[#1f2937] rounded-full h-1 overflow-hidden" style="width:40px">
+              <div class="h-1 rounded-full" style="width:${dlBarW}%;background:${dlBarColor}"></div>
+            </div>
+            <span class="font-mono text-indigo-400 w-8 text-right text-xs">${dl != null ? dl.toFixed(1) : '—'}</span>
+          </div>
+        </td>
+        <td class="px-3 py-2 text-right font-mono text-indigo-400 sm:hidden">${dl != null ? dl.toFixed(1) : '—'}</td>
         <td class="px-3 py-2 text-right font-mono text-violet-400 hidden sm:table-cell">${ul   != null ? ul.toFixed(1)       : '—'}</td>
         <td class="px-3 py-2 text-right font-mono text-teal-400">${ping != null ? Math.round(ping) : '—'}</td>
         <td class="px-3 py-2 text-right text-gray-500">${n}</td>`;
@@ -853,7 +883,8 @@ for (const feature of geo.features) {
           <thead><tr class="border-b border-border text-gray-500">
             <th class="px-3 py-2 text-left">${t('col_city')}</th>
             <th class="px-3 py-2 text-left text-gray-600">${t('col_prov')}</th>
-            <th class="px-3 py-2 text-right">${t('col_dl')}</th>
+            <th class="px-3 py-2 text-left hidden sm:table-cell">${t('col_dl')}</th>
+            <th class="px-3 py-2 text-right sm:hidden">${t('col_dl')}</th>
             <th class="px-3 py-2 text-right hidden sm:table-cell">${t('col_ul')}</th>
             <th class="px-3 py-2 text-right">${t('col_ping')}</th>
             <th class="px-3 py-2 text-right">${t('col_n')}</th>
@@ -895,23 +926,35 @@ for (const feature of geo.features) {
       });
 
     // ── Bootstrap: stats-trend difetch sekali, dibagi ke regional + trend + choropleth ──
-    fetch('/api/stats-trend?hours=24', { signal: AbortSignal.timeout(8000) })
-      .then(r => r.json())
-      .then(resp => {
-        const rows = Array.isArray(resp) ? resp : (resp.rows || []);
-        const gran = resp.granularity || 'day';
-        renderSummaryStats(rows);
-        renderRegional(rows);
-        renderTrend(rows, gran);
-        renderChoropleth(rows);
-      })
-      .catch(e => {
-        console.error(e);
-        if (window.Sentry) window.Sentry.captureException(e);
-        $('regionalWrap').innerHTML = emptyState(t('err_region'));
-        $('trendWrap').innerHTML    = emptyState(t('err_trend'));
-        $('choroWrap').innerHTML    = emptyState('Gagal memuat data peta. Coba muat ulang halaman.');
-      });
+    function fetchStats() {
+      const btn = $('refreshBtn');
+      if (btn) { btn.textContent = '⟳'; btn.disabled = true; btn.style.opacity = '0.5'; }
+      return fetch('/api/stats-trend?hours=24', { signal: AbortSignal.timeout(8000) })
+        .then(r => r.json())
+        .then(resp => {
+          const rows = Array.isArray(resp) ? resp : (resp.rows || []);
+          const gran = resp.granularity || 'day';
+          window._lastStatsRows = rows;
+          window._lastStatsGran = gran;
+          renderSummaryStats(rows);
+          renderRegional(rows);
+          renderTrend(rows, gran);
+          renderChoropleth(rows);
+        })
+        .catch(e => {
+          console.error(e);
+          if (window.Sentry) window.Sentry.captureException(e);
+          $('regionalWrap').innerHTML = emptyState(t('err_region'));
+          $('trendWrap').innerHTML    = emptyState(t('err_trend'));
+          $('choroWrap').innerHTML    = emptyState('Gagal memuat data peta. Coba muat ulang halaman.');
+        })
+        .finally(() => {
+          if (btn) { btn.textContent = '↺'; btn.disabled = false; btn.style.opacity = ''; }
+        });
+    }
+
+    window.refreshStats = fetchStats;
+    fetchStats();
   </script>
 </body>
 </html>
