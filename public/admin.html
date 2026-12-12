@@ -90,7 +90,7 @@
         isp_title: 'Leaderboard ISP',
         isp_sub: (n, pl) => `${n} ISP dalam ${pl} terakhir - klik header untuk sort`,
         isp_search: 'Cari ISP / kota...',
-        isp_empty: 'Tidak ada data ISP.', isp_csv: '↓ CSV',
+        isp_empty: 'Tidak ada data ISP.', isp_csv: '↓ CSV', pdf_btn: '↓ PDF',
         h2h_title: 'Perbandingan ISP', h2h_sub: 'Terbaik vs Terburuk berdasarkan rata-rata download', h2h_pick: 'Pilih ISP...', h2h_empty: 'Pilih dua ISP berbeda untuk melihat grafik.',
         // ISP table cols
         th_no:'#', th_isp:'ISP', th_prov:'Provinsi', th_city:'Kota',
@@ -170,7 +170,7 @@
         isp_title: 'ISP Leaderboard',
         isp_sub: (n, pl) => `${n} ISPs in the last ${pl} - click header to sort`,
         isp_search: 'Search ISP / city...',
-        isp_empty: 'No ISP data.', isp_csv: '↓ CSV',
+        isp_empty: 'No ISP data.', isp_csv: '↓ CSV', pdf_btn: '↓ PDF',
         h2h_title: 'ISP Comparison', h2h_sub: 'Best vs Worst by average download', h2h_pick: 'Select ISP...', h2h_empty: 'Select two different ISPs to see the chart.',
         // ISP table cols
         th_no:'#', th_isp:'ISP', th_prov:'Province', th_city:'City',
@@ -293,6 +293,8 @@
         class="text-xs font-medium px-2 py-1 rounded-lg border border-[#1f2937] bdr text-gray-400 hover:text-gray-200 transition-colors">EN</button>
       <button id="themeBtn" onclick="toggleTheme()"
         class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-200 transition-colors text-sm">🌙</button>
+      <button onclick="exportPdf()" id="pdfBtn" data-i18n="pdf_btn"
+        class="hidden text-xs text-violet-400 hover:text-violet-300 px-2 py-1 rounded-lg border border-violet-900/50 transition-colors whitespace-nowrap">↓ PDF</button>
       <button onclick="doLogout()" id="logoutBtn" data-i18n="logout"
         class="hidden text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded-lg border border-red-900/50 transition-colors">Keluar</button>
     </div>
@@ -780,7 +782,7 @@
       stopAutoRefresh();
       $('dashboard').classList.add('hidden');
       $('loginScreen').classList.remove('hidden');
-      ['periodSel','autoBtn','refreshBtn','logoutBtn'].forEach(id => $(id).classList.add('hidden'));
+      ['periodSel','autoBtn','refreshBtn','pdfBtn','logoutBtn'].forEach(id => $(id).classList.add('hidden'));
       $('tokenInput').value = '';
     }
 
@@ -790,7 +792,7 @@
       window._adminLoggedIn = true;
       $('loginScreen').classList.add('hidden');
       $('dashboard').classList.remove('hidden');
-      ['periodSel','autoBtn','refreshBtn','logoutBtn'].forEach(id => $(id).classList.remove('hidden'));
+      ['periodSel','autoBtn','refreshBtn','pdfBtn','logoutBtn'].forEach(id => $(id).classList.remove('hidden'));
       applyStaticI18n();
       renderSummary(data);
       renderIsp(data.national, data.meta);
@@ -1535,6 +1537,136 @@
     }
 
     // ── Export CSV ────────────────────────────────────────────────────────────
+
+    function exportPdf() {
+      if (!_data) return;
+      const m = _data.meta || {};
+      const rows = _data.national || [];
+      const pl = periodLabel(m.period || _period);
+      const now = new Date().toLocaleString('id-ID', {dateStyle:'long',timeStyle:'short'});
+
+      // Weighted avg helper
+      const wAvg = (field) => {
+        const valid = rows.filter(r => r[field] != null);
+        if (!valid.length) return null;
+        const wSum = valid.reduce((s,r) => s + r[field]*r.total_samples, 0);
+        const nSum = valid.reduce((s,r) => s + r.total_samples, 0);
+        return nSum ? wSum/nSum : null;
+      };
+      const fmt = (v, dec=1) => v != null ? (+v).toFixed(dec) : '-';
+
+      // ISP table rows (top 20)
+      const ispRows = rows.slice(0,20).map((r,i) => `
+        <tr>
+          <td>${i+1}</td>
+          <td>${r.isp_name||'-'}</td>
+          <td>${r.city||'-'}, ${r.region||'-'}</td>
+          <td>${fmt(r.avg_download_mbps)}</td>
+          <td>${fmt(r.avg_upload_mbps)}</td>
+          <td>${fmt(r.avg_idle_ping_ms,0)}</td>
+          <td>${fmt(r.avg_packet_loss_pct,2)}</td>
+          <td>${r.common_bloat_grade||'-'}</td>
+          <td>${(r.total_samples||0).toLocaleString()}</td>
+        </tr>`).join('');
+
+      // Kab top 10 from dist
+      const kabRows = (_data.dist?.kabupaten||[]).slice(0,10).map((k,i) => `
+        <tr>
+          <td>${i+1}</td>
+          <td>${k.kabupaten||'-'}</td>
+          <td>${k.region||'-'}</td>
+          <td>${fmt(k.avg_dl)}</td>
+          <td>${(k.count||0).toLocaleString()}</td>
+        </tr>`).join('');
+
+      const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Laporan SlololoW — ${pl}</title>
+<style>
+  @page { size: A4; margin: 20mm 15mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', Arial, sans-serif; font-size: 10pt; color: #1e293b; background: #fff; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #4f46e5; padding-bottom: 10px; margin-bottom: 16px; }
+  .header-left h1 { font-size: 16pt; font-weight: 700; color: #4f46e5; }
+  .header-left p { font-size: 9pt; color: #64748b; margin-top: 2px; }
+  .header-right { text-align: right; font-size: 8pt; color: #64748b; }
+  .header-right strong { display: block; color: #1e293b; font-size: 9pt; }
+  .badge { display: inline-block; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 4px; font-size: 7pt; font-weight: 700; padding: 1px 6px; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 16px; }
+  .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+  .card .val { font-size: 14pt; font-weight: 700; color: #4f46e5; font-variant-numeric: tabular-nums; }
+  .card .lbl { font-size: 8pt; color: #64748b; margin-top: 2px; }
+  .card.green .val { color: #059669; }
+  .card.teal .val { color: #0d9488; }
+  .card.violet .val { color: #7c3aed; }
+  .card.orange .val { color: #d97706; }
+  h2 { font-size: 11pt; font-weight: 700; color: #1e293b; margin: 14px 0 8px; border-left: 3px solid #4f46e5; padding-left: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  thead tr { background: #f1f5f9; }
+  th { text-align: left; padding: 6px 8px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+  td { padding: 5px 8px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) { background: #fafafa; }
+  .footer { margin-top: 20px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 8pt; color: #94a3b8; display: flex; justify-content: space-between; }
+  .note { font-size: 8pt; color: #94a3b8; margin-top: 6px; font-style: italic; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-left">
+    <div class="badge">INTERNAL — RAHASIA</div>
+    <h1>Laporan Kecepatan Internet</h1>
+    <p>SlololoW — Sistem Pemantauan Broadband Komdigi</p>
+  </div>
+  <div class="header-right">
+    <strong>Periode: ${pl}</strong>
+    Dicetak: ${now}<br>
+    Total tes: ${(m.total_samples||0).toLocaleString()}<br>
+    ISP aktif: ${m.active_isps||'-'} &nbsp;|&nbsp; Provinsi: ${m.active_provinces||'-'}
+  </div>
+</div>
+
+<div class="summary">
+  <div class="card"><div class="val">${fmt(wAvg('avg_download_mbps'))} <small style="font-size:9pt">Mbps</small></div><div class="lbl">Rata-rata Download</div></div>
+  <div class="card green"><div class="val">${fmt(wAvg('avg_upload_mbps'))} <small style="font-size:9pt">Mbps</small></div><div class="lbl">Rata-rata Upload</div></div>
+  <div class="card teal"><div class="val">${fmt(wAvg('avg_idle_ping_ms'),0)} <small style="font-size:9pt">ms</small></div><div class="lbl">Rata-rata Latency</div></div>
+  <div class="card orange"><div class="val">${fmt(wAvg('avg_jitter_ms'),0)} <small style="font-size:9pt">ms</small></div><div class="lbl">Rata-rata Jitter</div></div>
+</div>
+
+<h2>Leaderboard ISP Nasional (Top 20)</h2>
+<table>
+  <thead><tr>
+    <th>#</th><th>ISP</th><th>Kota / Provinsi</th>
+    <th>DL (Mbps)</th><th>UL (Mbps)</th><th>Ping (ms)</th>
+    <th>Loss (%)</th><th>Bufferbloat</th><th>Sampel</th>
+  </tr></thead>
+  <tbody>${ispRows||'<tr><td colspan="9" style="text-align:center;color:#94a3b8">Tidak ada data</td></tr>'}</tbody>
+</table>
+
+${kabRows ? `<h2 style="margin-top:18px">Top 10 Kabupaten/Kota</h2>
+<table>
+  <thead><tr><th>#</th><th>Kabupaten/Kota</th><th>Provinsi</th><th>Avg DL (Mbps)</th><th>Jumlah Tes</th></tr></thead>
+  <tbody>${kabRows}</tbody>
+</table>` : ''}
+
+<p class="note">* Data dari pengukuran aktif pengguna. Nama ISP bersifat internal, tidak untuk dipublikasikan.</p>
+
+<div class="footer">
+  <span>SlololoW — Komdigi Internal</span>
+  <span>slololow.pages.dev</span>
+</div>
+</body>
+</html>`;
+
+      const w = window.open('', '_blank', 'width=900,height=700');
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(() => { w.print(); }, 400);
+    }
+
     function exportCsv(type) {
       let headers, rows;
       if (type==='wilayah') {

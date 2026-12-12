@@ -24,6 +24,7 @@ module.exports = {
     'bg-red-900/30', 'bg-red-900/40', 'bg-red-950/40',
     'bg-teal-900/50', 'bg-yellow-900/20',
     'border-amber-800/50', 'border-green-800/40', 'border-green-800/50',
+    'border-violet-900/50', 'hover:text-violet-300', 'hover:text-indigo-300',
     'border-indigo-900/50', 'border-orange-900/50',
     'border-red-800/50', 'border-red-900/50',
     'text-red-400/60', 'text-red-400/80', 'text-red-500/70',
