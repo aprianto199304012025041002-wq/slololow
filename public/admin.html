@@ -1107,7 +1107,7 @@
       if (_geoJsonCache) {
         renderMap(_geoJsonCache);
       } else {
-        fetch('https://cdn.jsdelivr.net/gh/superpikar/indonesia-geojson@master/indonesia-en.geojson',{signal:AbortSignal.timeout(10000)})
+        fetch('/indonesia-provinces.geojson',{signal:AbortSignal.timeout(10000)})
           .then(r=>{if(!r.ok)throw new Error('geo');return r.json();})
           .then(geo=>{ _geoJsonCache=geo; renderMap(geo); })
           .catch(()=>{ wrap.innerHTML=emptyState(t('map_fail')); });
