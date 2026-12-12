@@ -24,7 +24,7 @@ Untuk konteks pengembangan dan roadmap, baca **ROADMAP.md**.
 - Supabase, Telegram, Nominatim — API yang memang jadi fondasi
 
 **Semua aset frontend sudah self-hosted** (tidak ada CDN eksternal):
-- `public/tw.css` — Tailwind CSS minified (generate via `npm run build:css`)
+- `public/tw.css` — Tailwind CSS minified 74KB (generate via `npm run build:css`)
 - `public/fonts/` — Inter + JetBrains Mono woff2 latin
 - `public/indonesia-provinces.geojson` — GeoJSON 33 provinsi untuk choropleth
 
@@ -92,10 +92,12 @@ scripts/
   import-gadm.py                — Import GADM Level 4 GeoJSON ke Supabase via psycopg2
   export-daily.mjs              — Export 30 hari test_samples + daily_isp_summary ke JSON
   backfill-geocode.mjs          — Backfill geocoding untuk data legacy
+  archive-to-storage.mjs        — Nightly export test_samples → Supabase Storage (NDJSON) + purge rows > 90 hari
 
 .github/workflows/
   import-gadm.yml               — Manual dispatch: download GADM, import ke PostGIS
   backfill-geo.yml              — Cron tiap jam (menit ke-17 UTC): curl /api/admin/backfill-geo
+  archive-storage.yml           — Cron 01:00 WIB (18:00 UTC): archive NDJSON ke Storage + purge > 90 hari
 
 tailwind.config.js              — Tailwind config (content: public/**/*.html, public/**/*.js)
 tailwind.input.css              — @tailwind base/components/utilities
@@ -122,11 +124,14 @@ Semua secret disimpan di **Cloudflare Pages → Settings → Environment Variabl
 | `TELEGRAM_BOT_TOKEN` | alert-check.js, keepalive.js | Kirim notifikasi |
 | `TELEGRAM_CHAT_ID` | alert-check.js, keepalive.js | Target chat/channel |
 | `SUPABASE_DB_PASSWORD` | GitHub Actions import-gadm.yml | Direct psycopg2 connection ke DB |
+| `SUPABASE_URL` _(GitHub)_ | GitHub Actions archive-storage.yml | Supabase REST API untuk archive |
 
 **GitHub Actions Secrets** (di repo Settings → Secrets → Actions):
 - `ADMIN_TOKEN` — sama dengan env var CF Pages
 - `SITE_URL` — URL produksi (https://slololow.pages.dev)
 - `SUPABASE_DB_PASSWORD` — password database Supabase
+- `SUPABASE_URL` — sama dengan env var CF Pages (dipakai archive-storage.yml)
+- `SUPABASE_SERVICE_KEY` — sama dengan env var CF Pages (dipakai archive-storage.yml)
 
 ---
 

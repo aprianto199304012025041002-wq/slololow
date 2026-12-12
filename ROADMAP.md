@@ -20,7 +20,7 @@
 | **3 — Kualitas Kode** | Unit test Vitest untuk fungsi kritis (`_lib/*.test.js`) | M | Nol | ✅ Done | 35 test cases: geo, supabase, nominatim, telegram — semua passed. Vitest v5. |
 | **3 — Kualitas Kode** | Subresource Integrity (SRI) untuk CDN links | S | Nol | ✅ N/A | Tailwind, fonts, GeoJSON kini self-hosted — SRI tidak lagi relevan. |
 | **3 — Kualitas Kode** | CLAUDE.md / onboarding engineer | S | Nol | ✅ Done | Stack, env vars, struktur, konvensi, commands, hal yang dilarang. Diupdate tiap sesi. |
-| **3 — Kualitas Kode** | Self-host semua CDN eksternal | M | Nol | ✅ Done | tw.css (24KB), fonts/ woff2 latin, indonesia-provinces.geojson. Hapus tailwind CDN, Google Fonts, jsdelivr. |
+| **3 — Kualitas Kode** | Self-host semua CDN eksternal | M | Nol | ✅ Done | tw.css (74KB), fonts/ woff2 latin, indonesia-provinces.geojson. Hapus tailwind CDN, Google Fonts, jsdelivr. |
 | **4 — Compliance** | Hak hapus data (soft delete, `POST /api/request-delete`) | M | Nol | ✅ Done | UU PDP pasal 33. Soft delete null-kan PII, `deleted_at` timestamp, agregat tetap utuh. |
 | **4 — Compliance** | Audit trail akses admin | S | ~1 MB/bulan DB | ✅ Done | Log via `makeLogger` di CF Workers Logs (bukan DB) — zero DB cost. |
 | **5 — UX** | WCAG 2.1 AA audit + fix | M | Nol | ✅ Done | 15+ fix: skip link, aria-live, role, aria-expanded, gauge title/desc. |
@@ -33,11 +33,13 @@
 | **7 — Backlog** | `endpoint_metrics` tabel + metrics per endpoint | M | ~1 MB/hari DB | ⏸ Tunda | Tunda sampai DB < 300 MB atau ada kebutuhan debug spesifik. |
 | **7 — Backlog** | Core Web Vitals baseline + optimasi | M | Nol | ✅ Done | Self-host CSS+font eliminasi blocking CDN. `<link rel="preconnect">` ke Turnstile. |
 | **7 — Backlog** | Disaster recovery documentation + export script | M | Nol | ✅ Done | `scripts/export-daily.mjs` — export 30 hari test_samples + daily_isp_summary ke JSON. |
+| **7 — Backlog** | Tiered storage auto-archive | M | Nol | ✅ Done | Nightly export ke Supabase Storage (NDJSON) + purge > 90 hari. `scripts/archive-to-storage.mjs` + `.github/workflows/archive-storage.yml`. |
 | **8 — Geodata** | PostGIS v3.6 + GADM Level 4 Indonesia | L | ~50 MB DB | ✅ Done | 77.473 polygon kelurahan/desa. Fungsi `postgis_reverse_geocode` RPC. GIST index. |
 | **8 — Geodata** | GPS accuracy filter | S | Nol | ✅ Done | Akurasi > 500m → downgrade ke CF coords, `location_source = 'gps_low_accuracy'`. |
 | **8 — Geodata** | Backfill geo cron (kecamatan/kelurahan null) | S | Nol | ✅ Done | GitHub Actions cron tiap jam (menit ke-17 UTC). `/api/admin/backfill-geo` PostGIS primary + Nominatim fallback. |
 | **9 — Visualisasi** | Choropleth peta provinsi Indonesia | M | Nol | ✅ Done | SVG choropleth 33 provinsi. GeoJSON lokal (tidak ada CDN). Color ramp indigo by avg download. Tooltip hover. |
 | **9 — Visualisasi** | Export CSV wilayah di admin dashboard | S | Nol | ✅ Done | Tombol ↓ CSV di section Sebaran Wilayah. Export tree provinsi→kab→kec→kel. |
+| **9 — Visualisasi** | Export PDF laporan admin | S | Nol | ✅ Done | Tombol ↓ PDF di toolbar admin. Popup A4 print-ready: 4 summary cards, tabel ISP nasional, tabel kab/kota. window.print() tanpa library eksternal. |
 | **Tidak diprioritaskan** | Distributed tracing (OTEL collector) | L | Butuh server persistent | — | CF Workers stateless — CF-Ray header di log sudah cukup sebagai workaround. |
 | **Tidak diprioritaskan** | Chaos engineering tooling | L | Tidak bisa di CF/Supabase | — | Simulasi manual (cabut env var sementara) sebagai pengganti. |
 
@@ -74,7 +76,7 @@ Browser (public/)
   ├── offline.html                — Halaman offline PWA
   ├── manifest.json               — PWA manifest
   ├── sw.js                       — Service worker v6 (network-first, tidak pernah cache /api/*)
-  ├── tw.css                      — Tailwind CSS minified self-hosted (24KB)
+  ├── tw.css                      — Tailwind CSS minified self-hosted (74KB)
   ├── indonesia-provinces.geojson — GeoJSON 33 provinsi untuk choropleth
   ├── fonts/                      — Inter + JetBrains Mono woff2 latin (self-hosted)
   └── icons/                      — PWA icons
@@ -119,6 +121,7 @@ Supabase PostgreSQL + PostGIS
 GitHub Actions
   ├── import-gadm.yml   — Manual: download GADM, import ke PostGIS (~15-20 menit)
   └── backfill-geo.yml  — Cron tiap jam menit ke-17 UTC: backfill kecamatan/kelurahan null
+  └── archive-storage.yml — Cron 01:00 WIB (18:00 UTC): export NDJSON ke Storage + purge > 90 hari
 ```
 
 ---
@@ -149,9 +152,9 @@ GitHub Actions
 
 | Variable | CF Pages | GitHub Actions | Keterangan |
 |----------|----------|---------------|------------|
-| `SUPABASE_URL` | ✅ | — | URL project Supabase |
+| `SUPABASE_URL` | ✅ | ✅ | URL project Supabase |
 | `SUPABASE_ANON_KEY` | ✅ | — | Anon key, aman di client |
-| `SUPABASE_SERVICE_KEY` | ✅ | — | Service role, server-only |
+| `SUPABASE_SERVICE_KEY` | ✅ | ✅ | Service role, server-only |
 | `TURNSTILE_SECRET` | ✅ | — | Cloudflare Turnstile |
 | `HMAC_SECRET` | ✅ | — | Nonce anti-replay |
 | `AES_KEY` | ✅ | — | Enkripsi IP (hex 32 byte) |
@@ -206,7 +209,7 @@ User bisa trigger workflow dari GitHub mobile. Ini memungkinkan operasi admin (i
 |---|---|---|
 | `endpoint_metrics` tabel | Rendah | Tunda sampai DB < 300 MB. Perlu ~1 MB/hari. |
 | Peta choropleth level kabupaten | Sedang | Butuh GeoJSON kabupaten Indonesia (~2MB simplified). PostGIS bisa serve tapi berat. |
-| Export laporan PDF mingguan | Rendah | GitHub Actions generate HTML → PDF via headless Chrome. |
+| Peta choropleth level kecamatan | Rendah | Butuh GeoJSON kecamatan Indonesia (~5MB). PostGIS bisa serve tapi berat. |
 | Notifikasi email (selain Telegram) | Rendah | Butuh SMTP atau Resend/Mailgun — tambah dependency. |
 
 ---
@@ -258,6 +261,20 @@ User bisa trigger workflow dari GitHub mobile. Ini memungkinkan operasi admin (i
 
 ---
 
+---
+
+### 2026-12 — Tiered Storage (archive-to-storage)
+
+**Ditambahkan:** Nightly export test_samples ke Supabase Storage + purge rows > 90 hari.
+
+**Alasan:** Supabase free tier 500 MB akan penuh seiring waktu. Raw data diarsipkan ke Supabase Storage (1 GB free) dalam format NDJSON, Supabase hanya menyimpan 90 hari hot data.
+
+**Files baru:**
+- `scripts/archive-to-storage.mjs` — export kemarin's rows → bucket archive-slololow, lalu DELETE rows > 90 hari
+- `.github/workflows/archive-storage.yml` — cron 01:00 WIB (18:00 UTC) tiap malam
+- Supabase Storage bucket: `archive-slololow` (private)
+
+**GitHub Secrets baru:** `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`
 ### 2026-12 — Self-host semua CDN eksternal
 
 **Dihapus dependensi:** `cdn.tailwindcss.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, `cdn.jsdelivr.net`
