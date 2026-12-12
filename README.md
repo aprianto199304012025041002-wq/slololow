@@ -1,195 +1,236 @@
-# SlololoW — Internet Speed Test
+# SlololoW — Enterprise-Grade Internet Speed Test Platform
 
-Aplikasi tes kecepatan internet dengan arsitektur **100% zero-cost** untuk PBS Komdigi, dibangun di atas Cloudflare Pages/Functions + Supabase PostgreSQL + PostGIS.
+**Zero-cost. Privacy-first. Production-ready.**
+
+Platform pemantauan kecepatan internet broadband untuk Pemantauan Broadband Nasional (PBS) Komdigi, dibangun di atas stack modern serverless dengan arsitektur **enterprise-grade tanpa biaya infrastruktur**.
 
 🔗 Live: **[slololow.pages.dev](https://slololow.pages.dev)**
 
-> Untuk sejarah pengembangan lengkap, keputusan teknis, dan rencana ke depan, baca **[ROADMAP.md](./ROADMAP.md)**.
-> Untuk panduan onboarding engineer/agent, baca **[CLAUDE.md](./CLAUDE.md)**.
+> Panduan onboarding engineer/agent: **[CLAUDE.md](./CLAUDE.md)** · Roadmap & keputusan teknis: **[ROADMAP.md](./ROADMAP.md)**
 
 ---
 
-## Fitur Utama
+## Why SlololoW?
 
-| Fitur | Keterangan |
+| Kapabilitas | Detail |
 |---|---|
-| Download speed | Multi-stream TCP, 25 MB payload, 4s budget |
+| **$0/bulan** | Seluruh infrastruktur berjalan di free tier — CF Pages, Supabase, GitHub Actions |
+| **Edge-native** | Pengukuran diproses di 300+ PoP Cloudflare, bukan server terpusat |
+| **Spatial-first** | 77.473 polygon kelurahan/desa Indonesia via PostGIS GADM Level 4 |
+| **Privacy by design** | IP tidak pernah disimpan plain text, GPS hanya dengan izin eksplisit |
+| **Tiered storage** | Hot data 90 hari di Supabase, cold archive NDJSON di Supabase Storage |
+| **Regulated compliance** | Soft delete per UU PDP pasal 33, audit log admin |
+
+---
+
+## Stack Teknis
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        CLIENT (Browser)                         │
+│  PWA · Service Worker v6 · Tailwind self-hosted · Inter/JBMono  │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │ HTTPS (Cloudflare Proxy)
+┌──────────────────────────▼──────────────────────────────────────┐
+│              CLOUDFLARE PAGES FUNCTIONS (Edge, ESM)             │
+│                                                                 │
+│  Turnstile invisible ──► HMAC nonce anti-replay                 │
+│  Rate limiting ────────► PostGIS reverse geocode                │
+│  ASN inference ────────► Supabase INSERT (service_role)         │
+│  ISP degradation alert ► Telegram Bot notification              │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│              SUPABASE POSTGRESQL + POSTGIS                       │
+│                                                                 │
+│  test_samples ─── RLS (zero public policy)                      │
+│  gadm_id4 ──────── 77.473 polygon, GIST spatial index          │
+│  daily_isp_summary ── pg_cron rollup harian                     │
+│  Supabase Storage ─── archive-slololow (NDJSON cold storage)   │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                     GITHUB ACTIONS (CI/CD)                      │
+│                                                                 │
+│  archive-storage.yml ─── nightly export + tiered purge 90d     │
+│  backfill-geo.yml ────── hourly geocoding backfill              │
+│  import-gadm.yml ─────── manual GADM Level 4 import            │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Fitur Platform
+
+### Pengukuran
+| Metrik | Metode |
+|---|---|
+| Download speed | Multi-stream TCP, 25 MB payload, 4s adaptive budget |
 | Upload speed | Sinkhole 2 MB |
-| Idle latency (ping) | Baseline sebelum tes |
-| Loaded latency | Ping concurrent saat download/upload |
+| Idle latency | Baseline ping pre-test |
+| Loaded latency | Concurrent ping selama download/upload (bufferbloat detection) |
 | Jitter | Variasi latensi idle |
 | Bufferbloat grade | A–F berbasis RFC 8290 |
-| Packet loss | Estimasi via fetch race |
-| Lokasi GPS | Opsional, dengan filter akurasi > 500m |
-| Reverse geocoding | PostGIS GADM Level 4 (77.473 kelurahan) + Nominatim fallback |
-| Statistik per wilayah | Choropleth provinsi, tren, tree kab/kec/kel |
-| Dashboard admin | ISP leaderboard, raw samples, sebaran wilayah, degradasi ISP |
-| Bilingual | ID/EN toggle di semua halaman publik |
-| PWA | Installable, offline page, service worker |
-| Privacy by design | IP tidak pernah plain text, GPS hanya dengan izin user |
-| Hak hapus data | Soft delete per UU PDP pasal 33 |
+| Packet loss | Estimasi via concurrent fetch race |
+| GPS accuracy filter | Akurasi >500m otomatis downgrade ke CF IP geolocation |
+
+### Geocoding Pipeline
+```
+GPS coords → accuracy check → PostGIS ST_Contains (GADM L4) → Nominatim fallback
+           → fixRegion() normalisasi provinsi
+           → inferNetworkByASN() deteksi mobile/fixed/satellite
+           → INSERT test_samples
+           → backfill cron (tiap jam) untuk rows yang masih null
+```
+
+### Data & Analytics
+- **Choropleth** peta 33 provinsi dengan gradasi kecepatan real-time
+- **Leaderboard ISP** per kota (24h), nasional (7d), dengan head-to-head comparison
+- **Tree drilldown** provinsi → kabupaten → kecamatan → kelurahan
+- **Tren harian/jam** per provinsi
+- **Dashboard admin internal** dengan export PDF laporan + CSV (ISP, wilayah, raw samples)
+
+### Security
+- **Cloudflare Turnstile** invisible — anti-bot tanpa friction UX
+- **HMAC nonce** per sesi — anti-replay attack
+- **AES-256 IP encryption** — IP tidak pernah disimpan plain text
+- **SHA-256 daily hash** untuk analytics tanpa identifikasi
+- **RLS Supabase** — zero public write policy, semua INSERT via service_role
+- **Admin auth token** — semua endpoint `/api/admin/*` terproteksi
+
+### Data Governance
+- Soft delete per **UU PDP pasal 33** via `/api/request-delete`
+- Audit log setiap akses admin
+- Data GPS hanya disimpan dengan izin eksplisit user
+- Statistik publik tidak menyebut nama ISP (prinsip netralitas)
 
 ---
 
-## Arsitektur
+## Tiered Storage Architecture
 
 ```
-Browser (public/)
-  ├── index.html       — UI utama (Tailwind self-hosted, SVG gauge, Turnstile invisible)
-  ├── app.js           — Measurement engine: idle ping → GPS → download+loaded ping → upload → packet loss
-  ├── result.html      — Share link per hasil tes (noindex)
-  ├── stats.html       — Statistik wilayah: choropleth peta, tren per provinsi, tree kab/kec/kel
-  ├── admin.html       — Dashboard internal Komdigi (noindex, auth token)
-  ├── api-docs.html    — Dokumentasi API publik + playground
-  ├── privacy.html     — Kebijakan Privasi (ID/EN)
-  ├── terms.html       — Syarat Penggunaan (ID/EN)
-  ├── offline.html     — Halaman offline PWA
-  ├── manifest.json    — PWA manifest
-  ├── sw.js            — Service worker v6 (network-first, tidak pernah cache /api/*)
-  ├── tw.css           — Tailwind CSS minified (self-hosted, 24KB)
-  ├── indonesia-provinces.geojson — GeoJSON 33 provinsi untuk choropleth
-  └── fonts/           — Inter + JetBrains Mono woff2 latin (self-hosted)
+Nightly (01:00 WIB) via GitHub Actions:
 
-Cloudflare Functions (functions/)
-  ├── _lib/
-  │   ├── geo.js        — fixRegion(), inferNetworkByASN(), DIY_KAB, MOBILE_ASN
-  │   ├── nominatim.js  — reverseGeocode(): PostGIS primary → Nominatim fallback
-  │   ├── admin-auth.js — checkToken(), unauth(), adminJson(), logAdminAccess()
-  │   ├── telegram.js   — sendTelegram()
-  │   ├── response.js   — SEC_HEADERS, publicJson()
-  │   ├── supabase.js   — sbHeaders(), sbJsonHeaders(), periodToHours()
-  │   └── logger.js     — makeLogger() structured JSON logging
-  └── api/
-      ├── ping.js           — Baseline ping + HMAC nonce + CF geo metadata
-      ├── download.js       — Stream download (max 25 MB, 4s)
-      ├── upload.js         — Upload sinkhole (max 2 MB)
-      ├── analyze.js        — Pipeline: Turnstile → HMAC → rate limit → PostGIS/Nominatim → Supabase
-      ├── result.js         — GET /api/result?id=UUID
-      ├── stats.js          — Leaderboard per kota 24h (edge-cached 5 min)
-      ├── stats-national.js — Leaderboard ISP nasional 7d (edge-cached 10 min)
-      ├── stats-trend.js    — Tren harian/jam per provinsi (edge-cached 10 min)
-      ├── alert-check.js    — Deteksi degradasi ISP + notifikasi Telegram
-      ├── keepalive.js      — Anti-pause Supabase + DB size alert
-      ├── request-delete.js — Hak hapus data (soft delete)
-      ├── public/isp.js     — Agregat per kota tanpa nama ISP
-      └── admin/
-          ├── stats.js        — ISP nasional + meta provinsi
-          ├── samples.js      — Recent tests raw
-          ├── degradation.js  — Status degradasi real-time
-          ├── wilayah.js      — Tree wilayah + avg download
-          └── backfill-geo.js — Backfill geocoding rows lama
+  test_samples (Supabase)          archive-slololow (Supabase Storage)
+  ┌──────────────────────┐         ┌────────────────────────────────┐
+  │  HOT — 90 hari       │──────►  │  COLD — historis selamanya     │
+  │  Queryable via API   │  NDJSON  │  test_samples/YYYY-MM-DD.ndjson│
+  │  Dashboard/analytics │         │  ~40 KB/hari (gzip ~8 KB)      │
+  └──────────────────────┘         └────────────────────────────────┘
+         ↑ purge > 90 hari                   ↑ tidak pernah dihapus
+```
 
-Supabase PostgreSQL + PostGIS
-  ├── test_samples           — Raw data (RLS: INSERT service_role only)
-  ├── gadm_id4               — GADM Level 4 Indonesia (77.473 polygon, GIST index)
-  ├── public_isp_stats       — View 24h per kota/kec/kel (anon SELECT)
-  ├── public_isp_national    — View 7d per ISP nasional (anon SELECT)
-  ├── public_province_trend  — View tren harian per provinsi (anon SELECT)
-  └── daily_isp_summary      — Arsip ringkasan harian
+Kapasitas estimasi: **1 GB Supabase Storage ≈ 25.000+ hari arsip** (dengan kompresi).
 
-GitHub Actions
-  ├── import-gadm.yml   — Manual: import GADM Level 4 ke PostGIS
-  └── backfill-geo.yml  — Cron tiap jam: backfill kecamatan/kelurahan null
+---
+
+## Arsitektur File
+
+```
+public/
+  index.html          — UI utama (gauge SVG, Turnstile invisible, bilingual)
+  app.js              — Measurement engine: idle ping → GPS → DL+loaded → UL → loss
+  result.html         — Share link per hasil (noindex)
+  stats.html          — Statistik publik: choropleth, tren, tree wilayah
+  admin.html          — Dashboard internal: leaderboard, samples, PDF/CSV export
+  api-docs.html       — Dokumentasi API + live playground
+  sw.js               — Service worker v6 (network-first, cache bypass /api/*)
+  tw.css              — Tailwind CSS minified self-hosted (74 KB)
+  indonesia-provinces.geojson — GeoJSON 33 provinsi self-hosted
+  fonts/              — Inter + JetBrains Mono woff2 latin self-hosted
+
+functions/api/
+  ping.js             — HMAC nonce issue + CF geo metadata
+  download.js         — Adaptive stream download
+  upload.js           — Upload sinkhole
+  analyze.js          — Pipeline utama (Turnstile → geocode → INSERT)
+  alert-check.js      — Degradasi ISP detection + Telegram alert
+  keepalive.js        — Anti-pause Supabase + DB size monitoring
+  request-delete.js   — UU PDP soft delete
+  public/isp.js       — Public aggregate (tanpa nama ISP)
+  admin/              — Protected endpoints (stats, samples, wilayah, degradation)
+
+scripts/
+  archive-to-storage.mjs  — Nightly export → Supabase Storage + purge 90d
+  import-gadm.py          — Import GADM Level 4 ke PostGIS
+  export-daily.mjs        — Manual export 30 hari ke JSON
+
+.github/workflows/
+  archive-storage.yml  — Cron 01:00 WIB: archive + tiered purge
+  backfill-geo.yml     — Cron tiap jam: geocoding backfill
+  import-gadm.yml      — Manual dispatch: import GADM
 ```
 
 ---
 
-## Dependensi Eksternal
+## API Publik
 
-| Dependensi | Jenis | Keterangan |
+Dokumentasi interaktif: **[slololow.pages.dev/api-docs.html](https://slololow.pages.dev/api-docs.html)**
+
+| Endpoint | Auth | Keterangan |
 |---|---|---|
-| Cloudflare Turnstile | Script browser | Anti-bot, tidak bisa self-host |
-| Sentry | Script browser | Error tracking, tidak block fungsionalitas |
-| Supabase | API server | Database utama |
-| Telegram Bot API | API server | Alerting |
-| Nominatim (OSM) | API server | Geocoding fallback (PostGIS miss) |
-
-Semua aset frontend (CSS, font, GeoJSON) sudah self-hosted di `public/`.
+| `GET /api/ping` | — | HMAC nonce + CF PoP metadata |
+| `POST /api/analyze` | Turnstile | Submit hasil tes + geocode |
+| `GET /api/result?id=UUID` | — | Ambil hasil tes by ID |
+| `GET /api/stats` | — | Leaderboard per kota 24h (cached 5m) |
+| `GET /api/stats-national` | — | Leaderboard ISP nasional 7d (cached 10m) |
+| `GET /api/stats-trend` | — | Tren per provinsi (cached 10m) |
+| `GET /api/public/isp` | — | Agregat kota tanpa nama ISP |
+| `GET /api/alert-check` | Secret | Cek & kirim alert degradasi ISP |
+| `GET /api/admin/*` | Admin token | Dashboard data internal |
 
 ---
 
-## Setup Awal
+## Setup
 
-### 1. Prerequisites
-
+### Prerequisites
 - Akun Cloudflare (free)
 - Akun Supabase (free tier)
 - Akun GitHub
 
-### 2. Supabase
+### 1. Supabase
+```sql
+-- SQL Editor
+CREATE EXTENSION IF NOT EXISTS postgis;
+-- Jalankan semua file di supabase/migrations/ secara berurutan
+```
 
-1. Buat project baru di [supabase.com](https://supabase.com)
-2. Enable ekstensi **PostGIS**: SQL Editor → `CREATE EXTENSION IF NOT EXISTS postgis;`
-3. Jalankan semua migration di `supabase/migrations/` secara berurutan di SQL Editor
-4. Import GADM Level 4 (lihat bagian **Import GADM** di bawah)
-
-### 3. Cloudflare Pages
-
-1. Fork/import repo ke Cloudflare Pages
-2. Build command: (kosong)
-3. Output directory: `public`
-4. Tambahkan semua environment variables berikut di CF Pages → Settings → Environment Variables:
+### 2. Cloudflare Pages
+1. Import repo → Pages → Build command: (kosong) · Output: `public`
+2. Set environment variables:
 
 | Variable | Keterangan |
 |---|---|
 | `SUPABASE_URL` | URL project Supabase |
-| `SUPABASE_ANON_KEY` | Anon key Supabase |
-| `SUPABASE_SERVICE_KEY` | Service role key Supabase |
+| `SUPABASE_ANON_KEY` | Anon key (SELECT publik via RLS) |
+| `SUPABASE_SERVICE_KEY` | Service role key (INSERT, admin) |
 | `TURNSTILE_SECRET` | Secret key Cloudflare Turnstile |
-| `HMAC_SECRET` | String random (min 32 char) |
-| `AES_KEY` | Hex string 32 byte (64 karakter hex) |
-| `ALERT_SECRET` | String random untuk proteksi endpoint |
-| `ADMIN_TOKEN` | Token auth dashboard admin |
+| `HMAC_SECRET` | Random string min 32 char |
+| `AES_KEY` | Hex 32 byte (64 karakter) untuk enkripsi IP |
+| `ALERT_SECRET` | Proteksi endpoint alert/keepalive |
+| `ADMIN_TOKEN` | Auth dashboard internal |
 | `TELEGRAM_BOT_TOKEN` | Token dari @BotFather |
-| `TELEGRAM_CHAT_ID` | Chat ID target notifikasi |
+| `TELEGRAM_CHAT_ID` | Target chat/channel ID |
 
-### 4. Cloudflare Turnstile
-
-1. Buka [dash.cloudflare.com](https://dash.cloudflare.com) → Turnstile → Add site
-2. Pilih "Invisible"
-3. Catat Site Key (masuk ke `index.html`) dan Secret Key (masuk ke env `TURNSTILE_SECRET`)
-
-### 5. Telegram Bot
-
-```bash
-# 1. Chat @BotFather → /newbot → catat token
-# 2. Tambah bot ke group/channel
-# 3. Ambil Chat ID
-curl "https://api.telegram.org/bot<TOKEN>/getUpdates"
+### 3. GitHub Actions Secrets
+```
+ADMIN_TOKEN          — sama dengan CF Pages
+SITE_URL             — https://slololow.pages.dev
+SUPABASE_DB_PASSWORD — untuk import GADM via psycopg2
+SUPABASE_URL         — untuk archive nightly
+SUPABASE_SERVICE_KEY — untuk archive nightly
 ```
 
-### 6. GitHub Actions Secrets
-
-Tambahkan di repo → Settings → Secrets → Actions:
-- `ADMIN_TOKEN` — sama dengan env CF Pages
-- `SITE_URL` — URL produksi (misal: `https://slololow.pages.dev`)
-- `SUPABASE_DB_PASSWORD` — password database Supabase (untuk import GADM)
-
----
-
-## Import GADM Level 4
-
-GADM Level 4 Indonesia berisi 77.473 polygon kelurahan/desa untuk reverse geocoding lokal.
-
-**Via GitHub Actions (direkomendasikan, bisa dari HP):**
-1. Repo → Actions → "Import GADM IDN Level 4 ke Supabase PostGIS"
-2. Run workflow → tunggu ~15–20 menit
-
-**Manual (butuh Python + psycopg2):**
-```bash
-pip install psycopg2-binary requests tqdm shapely
-python scripts/import-gadm.py
+### 4. Import GADM Level 4
+```
+GitHub → Actions → "Import GADM IDN Level 4 ke Supabase PostGIS" → Run workflow
+Durasi: ~15–20 menit · Hasil: 77.473 polygon kelurahan/desa
 ```
 
-Setelah import selesai, jalankan query backfill di SQL Editor untuk mengisi data lama:
-```sql
-UPDATE test_samples t
-SET kelurahan = g.name_4,
-    kecamatan = g.name_3,
-    kabupaten = REGEXP_REPLACE(g.name_2, '^(Kabupaten |Kota )', '', 'i')
-FROM gadm_id4 g
-WHERE ST_Contains(g.geom, ST_SetSRID(ST_Point(t.longitude, t.latitude), 4326))
-  AND t.latitude IS NOT NULL AND t.longitude IS NOT NULL AND t.kecamatan IS NULL;
+### 5. Supabase Storage Bucket
+```
+Supabase Dashboard → Storage → Files → New bucket
+Nama: archive-slololow · Private: ON
 ```
 
 ---
@@ -197,73 +238,22 @@ WHERE ST_Contains(g.geom, ST_SetSRID(ST_Point(t.longitude, t.latitude), 4326))
 ## Development
 
 ```bash
-# Install dev dependencies
-npm install
-
-# Jalankan unit test
-npm test
-
-# Watch mode
-npm run test:watch
-
-# Regenerate Tailwind CSS (setelah ubah class di HTML/JS)
-npm run build:css
-```
-
-Test ada di `functions/_lib/*.test.js` — 35 test cases mencakup geo, supabase, nominatim, telegram.
-
----
-
-## Alert Degradasi ISP
-
-- Endpoint `GET /api/alert-check?secret=<ALERT_SECRET>` mendeteksi degradasi ISP
-- Ambang batas: download turun >30% ATAU ping naik >50% vs baseline 1–7 jam sebelumnya
-- Cooldown 2 jam per ISP via CF Cache (cegah spam)
-- Backfill geo cron via GitHub Actions tiap jam (menit ke-17 UTC)
-
-```bash
-# Test manual
-curl "https://slololow.pages.dev/api/alert-check?secret=<ALERT_SECRET>"
-# → {"ok":true,"alerts_sent":0,"message":"No degradation detected"}
+npm install          # install dev dependencies
+npm test             # 35 unit tests (Vitest v5)
+npm run test:watch   # watch mode
+npm run build:css    # regenerate public/tw.css setelah ubah Tailwind classes
 ```
 
 ---
 
-## Anti-Pause Supabase
+## Prinsip Desain
 
-Supabase free tier pause setelah 7 hari tidak aktif. `keepalive.js` di-hit via cron.
-
-```bash
-# Test manual
-curl "https://slololow.pages.dev/api/keepalive?secret=<ALERT_SECRET>"
-# → {"ok":true,"latency_ms":120,"message":"Supabase alive","ts":"..."}
-```
-
-Cron otomatis via GitHub Actions backfill-geo (tiap jam) sudah cukup menjaga Supabase tetap aktif.
-
----
-
-## API Publik
-
-Dokumentasi lengkap di [slololow.pages.dev/api-docs.html](https://slololow.pages.dev/api-docs.html).
-
-**Endpoint publik (tanpa auth):**
-- `GET /api/ping` — Nonce + CF geo metadata
-- `POST /api/analyze` — Submit hasil tes
-- `GET /api/result?id=UUID` — Ambil hasil tes by ID
-- `GET /api/stats` — Statistik per kota 24h
-- `GET /api/stats-national` — Statistik ISP nasional 7d
-- `GET /api/stats-trend` — Tren per provinsi
-- `GET /api/public/isp` — Agregat per kota tanpa nama ISP
-
----
-
-## Prinsip Utama
-
-- **Zero-cost infrastructure** — tidak ada layanan berbayar wajib
-- **Privacy by design** — IP tidak pernah plain text, GPS hanya dengan izin user
-- **Netralitas data** — statistik publik tidak menyebut nama ISP
-- **Self-hosted assets** — tidak ada CDN eksternal untuk aset frontend
+- **Zero-cost by default** — tidak ada layanan berbayar wajib dalam happy path
+- **Edge-first** — semua compute di CF edge, bukan origin server
+- **Spatial precision** — geocoding ke level kelurahan via PostGIS lokal
+- **Privacy by design** — IP hashed/encrypted, GPS opt-in, soft delete
+- **Self-hosted assets** — zero CDN eksternal untuk aset frontend
+- **Netralitas** — statistik publik tidak mengekspos nama ISP
 
 ---
 
