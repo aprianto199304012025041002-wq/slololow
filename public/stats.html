@@ -963,7 +963,7 @@ for (const feature of geo.features) {
         });
     }
 
-    window.refreshStats = fetchStats;
+    window.refreshStats = function() { _arCountdown = 60; fetchStats(); };
     fetchStats();
 
     // Auto-refresh every 60 seconds
