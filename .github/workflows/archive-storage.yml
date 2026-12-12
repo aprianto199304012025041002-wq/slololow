@@ -1,0 +1,41 @@
+name: Archive test_samples ke Supabase Storage
+
+on:
+  schedule:
+    # Tiap malam jam 01:00 WIB (18:00 UTC) — setelah pg_cron daily rollup
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (tidak upload/hapus data)'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+      retention_days:
+        description: 'Hapus data lebih tua dari N hari (default: 90)'
+        required: false
+        default: '90'
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run archive script
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          ARCHIVE_BUCKET: archive-slololow
+          RETENTION_DAYS: ${{ github.event.inputs.retention_days || '90' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
+        run: node scripts/archive-to-storage.mjs
