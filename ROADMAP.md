@@ -40,8 +40,14 @@
 | **9 — Visualisasi** | Choropleth peta provinsi Indonesia | M | Nol | ✅ Done | SVG choropleth 33 provinsi. GeoJSON lokal (tidak ada CDN). Color ramp indigo by avg download. Tooltip hover. |
 | **9 — Visualisasi** | Export CSV wilayah di admin dashboard | S | Nol | ✅ Done | Tombol ↓ CSV di section Sebaran Wilayah. Export tree provinsi→kab→kec→kel. |
 | **9 — Visualisasi** | Export PDF laporan admin | S | Nol | ✅ Done | Tombol ↓ PDF di toolbar admin. Popup A4 print-ready: 4 summary cards, tabel ISP nasional, tabel kab/kota. window.print() tanpa library eksternal. |
+| **10 — Kualitas Jaringan Lanjutan** | Quality score browsing (DNS time + TTFB ke endpoint sendiri) | S | Nol | 🔵 Planned | Ukur DNS resolution time (DoH ke 1.1.1.1) + TTFB ke CF Pages endpoint. Pure client-side, zero infra change. |
+| **10 — Kualitas Jaringan Lanjutan** | Quality score video call (WebRTC tier rating) | S | Nol | 🔵 Planned | Kalkulasi dari upload + latency + jitter → tier: Excellent/Good/Fair/Poor. Zero infra change. |
+| **10 — Kualitas Jaringan Lanjutan** | Quality score gaming (latency + jitter tier rating) | S | Nol | 🔵 Planned | Latency < 50ms + jitter < 10ms → tier: Pro/Casual/Playable/Laggy. Zero infra change. |
+| **10 — Kualitas Jaringan Lanjutan** | Actual streaming buffer test (video clip self-hosted) | M | ~5–10 MB Storage | 🔵 Planned | Host video test clip di CF Pages atau Supabase Storage. Ukur throughput + stall events. Butuh video file self-hosted. |
+| **10 — Kualitas Jaringan Lanjutan** | IPv6 connectivity check | S | Nol | 🔵 Planned | Fetch ke endpoint IPv6-only → deteksi apakah ISP sudah dukung IPv6. |
 | **Tidak diprioritaskan** | Distributed tracing (OTEL collector) | L | Butuh server persistent | — | CF Workers stateless — CF-Ray header di log sudah cukup sebagai workaround. |
 | **Tidak diprioritaskan** | Chaos engineering tooling | L | Tidak bisa di CF/Supabase | — | Simulasi manual (cabut env var sementara) sebagai pengganti. |
+| **Tidak diprioritaskan** | ISP throttling detection | L | Butuh server baru | — | Butuh endpoint di berbagai port/protokol di luar CF. Tidak mungkin di free tier. |
 
 **Effort:** S = < 1 hari, M = 1–3 hari, L = > 3 hari
 
