@@ -9,6 +9,9 @@ module.exports = {
         border:  '#1f2937',
         muted:   '#374151',
       },
+      fontFamily: {
+        mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'],
+      },
     },
   },
   plugins: [],
