@@ -607,7 +607,7 @@
         document.body.appendChild(tip);
       }
 
-      fetch('https://cdn.jsdelivr.net/gh/superpikar/indonesia-geojson@master/indonesia-en.geojson', {
+      fetch('/indonesia-provinces.geojson', {
         signal: AbortSignal.timeout(10000),
       })
         .then(r => { if (!r.ok) throw new Error('geo_fetch'); return r.json(); })
