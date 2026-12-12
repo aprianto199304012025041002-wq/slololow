@@ -3,9 +3,12 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:css": "tailwindcss -i tailwind.input.css -o public/tw.css --minify",
+    "build": "npm run build:css"
   },
   "devDependencies": {
+    "tailwindcss": "^3.4.19",
     "vitest": "^5.1.2"
   }
 }

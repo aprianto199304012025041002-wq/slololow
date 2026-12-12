@@ -5,7 +5,7 @@
  * Offline: serve /offline.html when navigation fails
  */
 
-const CACHE_NAME = 'slololow-v5';
+const CACHE_NAME = 'slololow-v6';
 const SHELL_URLS = ['/', '/index.html', '/app.js', '/manifest.json', '/offline.html'];
 
 // Install: pre-cache the app shell + offline page
