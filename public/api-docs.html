@@ -138,7 +138,7 @@
               <tr>
                 <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">limit</td>
                 <td class="px-4 py-2.5 text-xs text-gray-500">integer, opsional</td>
-                <td class="px-4 py-2.5">Jumlah hasil maksimum. Default 20, maks 100.</td>
+                <td class="px-4 py-2.5">Jumlah hasil maksimum. Default 100, maks 500.</td>
               </tr>
             </tbody>
           </table>
@@ -161,6 +161,8 @@
     "city": "Yogyakarta",
     "region": "DI Yogyakarta",
     "kecamatan": "Gondomanan",
+    "kelurahan": "Prawirodirjan",
+    "location_source": "gps",
     "avg_download_mbps": 24.4,
     "avg_upload_mbps": 12.9,
     "avg_idle_ping_ms": 46.3,
@@ -181,6 +183,8 @@
       <section class="space-y-3">
         <h2 class="text-base font-semibold text-white">Endpoint Lain</h2>
         <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li><code class="text-xs text-teal-400">/api/stats</code> - leaderboard per kota, 24 jam terakhir</li>
+          <li><code class="text-xs text-teal-400">/api/stats-national</code> - leaderboard ISP nasional, 7 hari terakhir</li>
           <li><code class="text-xs text-teal-400">/api/stats-trend</code> - tren harian per provinsi, 30 hari</li>
         </ul>
         <p class="text-sm text-gray-400">Implementasi lengkap: <a href="https://github.com/aprianto199304012025041002-wq/slololow" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">GitHub</a>.</p>
@@ -228,7 +232,7 @@
               <tr>
                 <td class="px-4 py-2.5 font-mono text-xs text-indigo-300">limit</td>
                 <td class="px-4 py-2.5 text-xs text-gray-500">integer, optional</td>
-                <td class="px-4 py-2.5">Maximum results. Default 20, max 100.</td>
+                <td class="px-4 py-2.5">Maximum results. Default 100, max 500.</td>
               </tr>
             </tbody>
           </table>
@@ -251,6 +255,8 @@
     "city": "Yogyakarta",
     "region": "DI Yogyakarta",
     "kecamatan": "Gondomanan",
+    "kelurahan": "Prawirodirjan",
+    "location_source": "gps",
     "avg_download_mbps": 24.4,
     "avg_upload_mbps": 12.9,
     "avg_idle_ping_ms": 46.3,
@@ -271,6 +277,8 @@
       <section class="space-y-3">
         <h2 class="text-base font-semibold text-white">Other Endpoints</h2>
         <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
+          <li><code class="text-xs text-teal-400">/api/stats</code> - leaderboard by city, last 24 hours</li>
+          <li><code class="text-xs text-teal-400">/api/stats-national</code> - national ISP leaderboard, last 7 days</li>
           <li><code class="text-xs text-teal-400">/api/stats-trend</code> - daily trend by province, 30 days</li>
         </ul>
         <p class="text-sm text-gray-400">Full implementation: <a href="https://github.com/aprianto199304012025041002-wq/slololow" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">GitHub</a>.</p>
@@ -290,7 +298,7 @@
               class="bg-surface border border-border rounded-lg px-3 py-2 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500">
           </div>
           <div class="flex flex-col gap-1">
-            <label class="text-xs text-gray-500">limit (1–100)</label>
+            <label class="text-xs text-gray-500">limit (1–500)</label>
             <input id="pLimit" type="number" placeholder="20" min="1" max="100" value="10"
               class="bg-surface border border-border rounded-lg px-3 py-2 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-indigo-500">
           </div>
