@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Kebijakan privasi SlololoW - data yang dikumpulkan, retensi 30 hari, hak pengguna sesuai UU PDP Indonesia dan GDPR.">
+  <meta name="description" content="Kebijakan privasi SlololoW - data yang dikumpulkan, retensi 90 hari, hak pengguna sesuai UU PDP Indonesia dan GDPR.">
   <meta name="theme-color" content="#0a0f1e">
   <title>Kebijakan Privasi - SlololoW</title>
   <link rel="manifest" href="/manifest.json">
@@ -112,7 +112,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-border text-gray-300">
-              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Alamat IP</td><td class="px-4 py-2.5">Dienkripsi (AES-256-GCM) sebelum disimpan. Di-hash satu arah (SHA-256, berputar harian) untuk rate limiting. IP asli tidak pernah disimpan plain text.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Alamat IP</td><td class="px-4 py-2.5">Dienkripsi (AES-256-GCM) sebelum disimpan. Di-hash satu arah (SHA-256, berputar harian) untuk rate limiting. IP asli tidak pernah disimpan plain text. Versi terenkripsi hanya dapat dibuka kembali oleh pengelola sistem dalam kondisi investigasi penyalahgunaan layanan.</td></tr>
               <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Lokasi geografis</td><td class="px-4 py-2.5">Koordinat GPS perangkat (jika diizinkan), atau koordinat kota dari Cloudflare sebagai fallback. Diproses via Nominatim/OpenStreetMap untuk mendapat nama kelurahan/kecamatan/kabupaten.</td></tr>
               <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Informasi ISP &amp; jaringan</td><td class="px-4 py-2.5">Nomor ASN, nama ISP, kota/wilayah, kode pos, zona waktu, protokol HTTP, dan edge Cloudflare yang melayani permintaanmu.</td></tr>
               <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Hasil pengukuran</td><td class="px-4 py-2.5">Kecepatan unduh/unggah, ping, jitter, packet loss, grade bufferbloat, dan jenis jaringan yang diinferensi.</td></tr>
@@ -148,7 +148,7 @@
       <section class="space-y-3">
         <h2 class="text-base font-semibold text-white">5. Retensi Data</h2>
         <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-          <li>Data mentah individual (termasuk IP terenkripsi dan koordinat) disimpan <strong class="text-gray-200">30 hari</strong>, lalu dihapus otomatis.</li>
+          <li>Data mentah individual (termasuk IP terenkripsi dan koordinat) disimpan <strong class="text-gray-200">90 hari</strong> di database utama, lalu diarsipkan dan dihapus otomatis dari database aktif.</li>
           <li>Hanya ringkasan agregat harian per ISP/wilayah yang disimpan permanen untuk tren historis - tanpa data individual.</li>
         </ul>
       </section>
@@ -157,7 +157,7 @@
         <h2 class="text-base font-semibold text-white">6. Hak Kamu (UU PDP &amp; GDPR)</h2>
         <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
           <li>Meminta informasi tentang data yang kami simpan terkait kamu.</li>
-          <li>Meminta penghapusan data sebelum 30 hari berakhir.</li>
+          <li>Meminta penghapusan data sebelum 90 hari berakhir.</li>
           <li>Menolak izin GPS kapan saja - layanan tetap berfungsi dengan fallback lokasi kota.</li>
         </ul>
         <p class="text-sm text-gray-300 leading-relaxed">Karena tidak ada akun/login, permintaan penghapusan memerlukan perkiraan waktu tes dan ISP yang digunakan. Hubungi kami lewat repositori GitHub proyek ini.</p>
@@ -198,7 +198,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-border text-gray-300">
-              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">IP address</td><td class="px-4 py-2.5">Encrypted (AES-256-GCM) before storage. Also hashed one-way (SHA-256, daily rotation) for rate limiting. The raw IP is never stored in plain text.</td></tr>
+              <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">IP address</td><td class="px-4 py-2.5">Encrypted (AES-256-GCM) before storage. Also hashed one-way (SHA-256, daily rotation) for rate limiting. The raw IP is never stored in plain text. The encrypted version can only be decrypted by system operators when investigating service abuse.</td></tr>
               <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Geographic location</td><td class="px-4 py-2.5">Your device's GPS coordinates (if you grant permission), or city-level coordinates from Cloudflare as a fallback. Processed via Nominatim/OpenStreetMap for reverse geocoding.</td></tr>
               <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">ISP &amp; network info</td><td class="px-4 py-2.5">ASN number, ISP name, city/region, postal code, timezone, HTTP protocol, and Cloudflare edge location.</td></tr>
               <tr><td class="px-4 py-2.5 align-top font-medium text-gray-200">Measurement results</td><td class="px-4 py-2.5">Download/upload speed, ping, jitter, packet loss, bufferbloat grade, and inferred network type.</td></tr>
@@ -234,7 +234,7 @@
       <section class="space-y-3">
         <h2 class="text-base font-semibold text-white">5. Data Retention</h2>
         <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
-          <li>Raw individual test data (including encrypted IP and coordinates) is stored for <strong class="text-gray-200">30 days</strong>, then automatically deleted.</li>
+          <li>Raw individual test data (including encrypted IP and coordinates) is stored for <strong class="text-gray-200">90 days</strong> in the active database, then archived and automatically removed from the active database.</li>
           <li>Only daily aggregate summaries per ISP/region are retained permanently for historical trends - no individual data.</li>
         </ul>
       </section>
@@ -243,7 +243,7 @@
         <h2 class="text-base font-semibold text-white">6. Your Rights (UU PDP &amp; GDPR)</h2>
         <ul class="list-disc list-inside text-sm text-gray-300 space-y-1.5">
           <li>Request information about the data we hold relating to you.</li>
-          <li>Request deletion of your data before the 30-day retention period ends.</li>
+          <li>Request deletion of your data before the 90-day retention period ends.</li>
           <li>Revoke GPS permission at any time - the service will fall back to city-level location.</li>
         </ul>
         <p class="text-sm text-gray-300 leading-relaxed">Since we require no account or login, deletion requests need an approximate test time and ISP name to identify the relevant row. Contact us via the project's GitHub repository.</p>
