@@ -720,6 +720,7 @@ for (const feature of geo.features) {
     let _cityPage = 1;
     const CITY_PER_PAGE = 15;
     const _open = new Set(); // key kota/kecamatan yang sedang dibuka
+    let _citySort = { col: 'n', asc: false }; // default: sort by jumlah tes desc
 
     function avg(rows, field) {
       const valid = rows.filter(r => r[field] != null);
@@ -776,6 +777,17 @@ for (const feature of geo.features) {
         <td class="px-3 py-2 text-right text-gray-500">${n}</td>`;
     }
 
+    function citySort(col) {
+      if (_citySort.col === col) _citySort.asc = !_citySort.asc;
+      else { _citySort.col = col; _citySort.asc = col === 'city'; }
+      _cityPage = 1;
+      renderCity(document.getElementById('citySearch')?.value || '');
+    }
+    function sortThCity(label, col, extraClass) {
+      const icon = _citySort.col === col ? (_citySort.asc ? ' ▲' : ' ▼') : '';
+      return `<th class="px-3 py-2 ${extraClass || ''} cursor-pointer select-none hover:text-gray-300 transition-colors" onclick="citySort('${col}')">${label}${icon}</th>`;
+    }
+
     function renderCity(filter) {
       const wrap = $('cityWrap');
       const q = (filter || '').toLowerCase().trim();
@@ -812,7 +824,18 @@ for (const feature of geo.features) {
       }
 
       let rows_html = '';
-      const kotaList = Object.keys(tree);
+      const kotaList = Object.keys(tree).sort((a, b) => {
+        const ka = tree[a], kb = tree[b];
+        const col = _citySort.col;
+        let va, vb;
+        if (col === 'city') { va = a; vb = b; }
+        else if (col === 'dl') { va = avg(ka.rows, 'avg_download_mbps'); vb = avg(kb.rows, 'avg_download_mbps'); }
+        else if (col === 'ul') { va = avg(ka.rows, 'avg_upload_mbps'); vb = avg(kb.rows, 'avg_upload_mbps'); }
+        else if (col === 'ping') { va = avg(ka.rows, 'avg_idle_ping_ms'); vb = avg(kb.rows, 'avg_idle_ping_ms'); }
+        else { va = ka.rows.reduce((s, r) => s + (r.total_samples || 0), 0); vb = kb.rows.reduce((s, r) => s + (r.total_samples || 0), 0); }
+        if (va == null) return 1; if (vb == null) return -1;
+        return _citySort.asc ? (va > vb ? 1 : -1) : (va < vb ? 1 : -1);
+      });
       const { p25, p75 } = buildCityPercentiles(tree);
       const totalCityPages = Math.max(1, Math.ceil(kotaList.length / CITY_PER_PAGE));
       if (_cityPage > totalCityPages) _cityPage = totalCityPages;
@@ -891,13 +914,13 @@ for (const feature of geo.features) {
       wrap.innerHTML = `
         <table class="w-full text-xs">
           <thead><tr class="border-b border-border text-gray-500">
-            <th class="px-3 py-2 text-left">${t('col_city')}</th>
+            ${sortThCity(t('col_city'), 'city', 'text-left')}
             <th class="px-3 py-2 text-left text-gray-600">${t('col_prov')}</th>
-            <th class="px-3 py-2 text-left hidden sm:table-cell">${t('col_dl')}</th>
-            <th class="px-3 py-2 text-right sm:hidden">${t('col_dl')}</th>
-            <th class="px-3 py-2 text-right hidden sm:table-cell">${t('col_ul')}</th>
-            <th class="px-3 py-2 text-right">${t('col_ping')}</th>
-            <th class="px-3 py-2 text-right">${t('col_n')}</th>
+            ${sortThCity(t('col_dl'), 'dl', 'text-left hidden sm:table-cell')}
+            ${sortThCity(t('col_dl'), 'dl', 'text-right sm:hidden')}
+            ${sortThCity(t('col_ul'), 'ul', 'text-right hidden sm:table-cell')}
+            ${sortThCity(t('col_ping'), 'ping', 'text-right')}
+            ${sortThCity(t('col_n'), 'n', 'text-right')}
           </tr></thead>
           <tbody class="text-gray-300">${rows_html}</tbody>
         </table>
