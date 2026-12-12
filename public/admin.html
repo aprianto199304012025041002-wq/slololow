@@ -386,6 +386,7 @@
     <section class="card bg-[#111827] border border-[#1f2937] bdr rounded-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-[#1f2937] flex items-center justify-between gap-3 flex-wrap">
         <h2 class="text-sm font-semibold" data-i18n="tree_title">Sebaran Wilayah</h2>
+        <button onclick="exportCsv('wilayah')" class="text-xs text-indigo-400 hover:text-indigo-300 border border-indigo-900/50 px-2 py-1.5 rounded-lg transition-colors whitespace-nowrap" data-i18n="isp_csv">↓ CSV</button>
         <input id="treeSearch" type="text" placeholder="Cari provinsi / kab / kec..." data-i18n-placeholder="tree_search" class="bg-[#1f2937] border border-[#374151] rounded-lg px-3 py-1.5 text-xs text-gray-200 w-52 focus:outline-none focus:border-indigo-500" oninput="filterTree(this.value)">
       </div>
       <div id="treeWrap" class="p-4"><div class="h-32 skeleton rounded-xl"></div></div>
@@ -1536,7 +1537,22 @@
     // ── Export CSV ────────────────────────────────────────────────────────────
     function exportCsv(type) {
       let headers, rows;
-      if (type==='isp') {
+      if (type==='wilayah') {
+        if (!_treeData?.tree?.length) return;
+        headers=['Provinsi','Kabupaten/Kota','Kecamatan','Kelurahan','Avg_DL_Mbps','N_Sampel'];
+        rows=[];
+        for (const prov of _treeData.tree) {
+          for (const kab of (prov.kabs||[])) {
+            for (const kec of (kab.kecs||[])) {
+              for (const kel of (kec.kels||[])) {
+                rows.push([prov.prov,kab.kab,kec.kec,kel.kel,kel.avg_dl!=null?kel.avg_dl.toFixed(1):'',kel.n]);
+              }
+              if (!(kec.kels?.length)) rows.push([prov.prov,kab.kab,kec.kec,'',kec.avg_dl!=null?(kec.avg_dl||0).toFixed(1):'',kec.n]);
+            }
+            if (!(kab.kecs?.length)) rows.push([prov.prov,kab.kab,'','','',kab.n]);
+          }
+        }
+      } else if (type==='isp') {
         if (!_data?.national?.length) return;
         headers=[t('th_no'),t('th_isp'),t('th_prov'),t('th_city'),'DL_Mbps','UL_Mbps','Ping_ms','Loss_pct','Bufferbloat',t('th_samples')];
         rows=_data.national.map((r,i)=>[i+1,r.isp_name,r.region,r.city,r.avg_download_mbps,r.avg_upload_mbps,r.avg_idle_ping_ms,r.avg_packet_loss_pct,r.common_bloat_grade,r.total_samples]);
